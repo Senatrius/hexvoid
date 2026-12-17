@@ -7,12 +7,16 @@
 [ext_resource type="Resource" uid="uid://drsgm1mjvef3e" path="res://game/farm/craft/smelter.tres" id="4_nrqk6"]
 [ext_resource type="Resource" uid="uid://c0yoryabkuw5e" path="res://game/farm/craft/goldsmith.tres" id="5_h7psi"]
 [ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="6_0cjfd"]
+[ext_resource type="Script" uid="uid://c6fgl8cydi0un" path="res://game/farm/home_definition.gd" id="6_qctgt"]
+[ext_resource type="Resource" uid="uid://dcy1h0pkxys8g" path="res://game/farm/homes/house.tres" id="7_1yj2x"]
 [ext_resource type="Resource" uid="uid://b8o3qitysbpyu" path="res://game/farm/minerals/coal.tres" id="7_qctgt"]
 [ext_resource type="Resource" uid="uid://cbxwwjmcj3ri1" path="res://game/farm/minerals/iron_ore.tres" id="8_1yj2x"]
+[ext_resource type="Resource" uid="uid://ce6tu8mpc7er6" path="res://game/farm/homes/manor.tres" id="8_xb7cs"]
 [ext_resource type="Resource" uid="uid://c0pbywimq0ssl" path="res://game/farm/minerals/gold_ore.tres" id="9_xb7cs"]
 
 [resource]
 script = ExtResource("1_script")
+homes = Array[ExtResource("6_qctgt")]([ExtResource("7_1yj2x"), ExtResource("8_xb7cs")])
 minerals = Array[ExtResource("6_0cjfd")]([ExtResource("7_qctgt"), ExtResource("8_1yj2x"), ExtResource("9_xb7cs")])
 mining_equipment = ExtResource("3_7n7h2")
 craft_buildings = Array[ExtResource("1_g84bl")]([ExtResource("2_siisb"), ExtResource("3_7n7h2"), ExtResource("4_nrqk6"), ExtResource("5_h7psi")])

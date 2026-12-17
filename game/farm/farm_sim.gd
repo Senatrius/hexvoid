@@ -36,8 +36,8 @@ var lumber_camps: Dictionary[Vector2i, GatheringPlace] = {}
 var mines: Dictionary[Vector2i, Mine] = {}
 ## What the player knows each explored cave holds.
 var explored_caves: Dictionary[Vector2i, MineralDefinition] = {}
-## Set of hexes with a hut.
-var huts: Dictionary[Vector2i, bool] = {}
+## How good each home is: 0 is a plain hut, 1 the first of balance.homes.
+var huts: Dictionary[Vector2i, int] = {}
 var craft_buildings: Dictionary[Vector2i, CraftBuilding] = {}
 var are_lumber_camps_unlocked := false
 var ruins_explored_count := 0
@@ -108,7 +108,7 @@ func to_save_data() -> Dictionary:
 		"revealed": revealed.keys(),
 		"farmsteads": _gathering_places_to_data(farmsteads),
 		"lumber_camps": _gathering_places_to_data(lumber_camps),
-		"huts": huts.keys(),
+		"huts": Dictionary(huts),
 		"explored_caves": explored_caves.keys(),
 		"mines": _map_values(mines, func(mine: Mine) -> Dictionary:
 			return {"workers": mine.worker_count, "progress": mine.progress}),
@@ -137,7 +137,9 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	for hex: Vector2i in data.ruins:
 		sim.ruins[hex] = true
 	for hex: Vector2i in data.huts:
-		sim.huts[hex] = true
+		# Saves from before better homes only list where the huts are.
+		var level: int = data.huts[hex] if data.huts is Dictionary else 0
+		sim.huts[hex] = mini(level, farm_balance.homes.size())
 	_load_gathering_places(sim.farmsteads, data.farmsteads)
 	_load_gathering_places(sim.lumber_camps, data.lumber_camps)
 	for hex: Vector2i in data.explored_caves:
@@ -505,9 +507,12 @@ func get_worker_cost() -> int:
 	return ceili(full_price / (1.0 + _get_bonus(UpgradeDefinition.Effect.WORKER_PRICE)))
 
 
-## How many workers the camp and huts have room for.
+## How many workers the camp and all homes have room for.
 func get_housing() -> int:
-	return balance.settlement_housing + huts.size() * get_hut_housing()
+	var housing := balance.settlement_housing
+	for hex in huts:
+		housing += get_home_housing(huts[hex])
+	return housing
 
 
 func can_hire_worker() -> bool:
@@ -610,11 +615,73 @@ func buy_hut_at(hex: Vector2i) -> bool:
 		return false
 	food -= get_hut_cost()
 	wood -= get_hut_wood_cost()
-	huts[hex] = true
+	huts[hex] = 0
 	reveal_around(hex, balance.village_sight)
 	_clear_forest(hex)
 	changed.emit()
 	return true
+
+
+# --- Better homes ---
+
+## What the home on a hex can be rebuilt into, or null.
+func get_next_home(hex: Vector2i) -> HomeDefinition:
+	if not huts.has(hex) or huts[hex] >= balance.homes.size():
+		return null
+	return balance.homes[huts[hex]]
+
+
+## Better homes become known with the first building whose product they need.
+func are_homes_unlocked() -> bool:
+	return not huts.is_empty() and not balance.homes.is_empty() \
+			and balance.homes[0].product_costs.keys().all(
+					func(product: CraftBuildingDefinition) -> bool:
+						return count_craft_buildings(product) > 0)
+
+
+func get_home_food_cost(home: HomeDefinition) -> int:
+	return _scaled_cost(home.food_cost, home.cost_growth, _count_homes(home))
+
+
+func get_home_wood_cost(home: HomeDefinition) -> int:
+	return _scaled_cost(home.wood_cost, home.cost_growth, _count_homes(home))
+
+
+func get_home_product_cost(home: HomeDefinition, product: CraftBuildingDefinition) -> int:
+	return _scaled_cost(home.product_costs[product], home.cost_growth, _count_homes(home))
+
+
+func can_improve_home(hex: Vector2i) -> bool:
+	var home := get_next_home(hex)
+	if home == null or food < get_home_food_cost(home) or wood < get_home_wood_cost(home):
+		return false
+	for product in home.product_costs:
+		if get_product_count(product) < get_home_product_cost(home, product):
+			return false
+	return true
+
+
+func get_improvable_homes() -> Array[Vector2i]:
+	return huts.keys().filter(can_improve_home)
+
+
+func improve_home(hex: Vector2i) -> bool:
+	if not can_improve_home(hex):
+		return false
+	var home := get_next_home(hex)
+	food -= get_home_food_cost(home)
+	wood -= get_home_wood_cost(home)
+	for product in home.product_costs:
+		_products[product] -= get_home_product_cost(home, product)
+	huts[hex] += 1
+	changed.emit()
+	return true
+
+
+# Homes that are this good or better already.
+func _count_homes(home: HomeDefinition) -> int:
+	var level := balance.homes.find(home) + 1
+	return huts.values().filter(func(each: int) -> bool: return each >= level).size()
 
 
 # --- Craft buildings ---
@@ -758,8 +825,10 @@ func get_wood_per_chop() -> int:
 	return balance.wood_per_chop + roundi(_get_bonus(UpgradeDefinition.Effect.WOOD_PER_CHOP))
 
 
-func get_hut_housing() -> int:
-	return balance.hut_housing + roundi(_get_bonus(UpgradeDefinition.Effect.HUT_HOUSING))
+## Room in a home. Level 0 is a plain hut.
+func get_home_housing(level: int) -> int:
+	var basic_room := balance.hut_housing if level == 0 else balance.homes[level - 1].housing
+	return basic_room + roundi(_get_bonus(UpgradeDefinition.Effect.HUT_HOUSING))
 
 
 # --- Lumber camps ---

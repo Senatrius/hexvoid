@@ -80,7 +80,8 @@ static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
 	var contents := _pick_cave_contents(minerals, cave_hexes.size(), rng)
 	var guaranteed := 0
 	for mineral in minerals:
-		guaranteed += mineral.guaranteed_caves
+		if mineral.is_near_camp:
+			guaranteed += mineral.guaranteed_caves
 	var swap_with := rng.randi_range(0, mini(guaranteed, contents.size() - 1))
 	for i in contents.size():
 		# Moving the random one to any of the first places hides which is which.
@@ -113,19 +114,27 @@ static func from_save_data(data: Dictionary, balance: FarmBalance) -> StartingLa
 	return layout
 
 
-# The guaranteed minerals come first, so every map can make its basic metals.
+# The minerals guaranteed near the camp come first. The others follow in random
+# order, including those that only have to be somewhere.
 static func _pick_cave_contents(minerals: Array[MineralDefinition], count: int,
 		rng: RandomNumberGenerator) -> Array[MineralDefinition]:
 	var contents: Array[MineralDefinition] = []
 	if minerals.is_empty():
 		return contents
 	var weights := PackedFloat32Array()
+	var elsewhere: Array[MineralDefinition] = []
 	for mineral in minerals:
 		weights.append(mineral.weight)
 		for i in mineral.guaranteed_caves:
-			contents.append(mineral)
-	while contents.size() < count:
-		contents.append(minerals[rng.rand_weighted(weights)])
+			if mineral.is_near_camp:
+				contents.append(mineral)
+			else:
+				elsewhere.append(mineral)
+	while contents.size() + elsewhere.size() < count:
+		elsewhere.append(minerals[rng.rand_weighted(weights)])
+	# Drawing them one by one shuffles with the layout's own random numbers.
+	while not elsewhere.is_empty():
+		contents.append(elsewhere.pop_at(rng.randi_range(0, elsewhere.size() - 1)))
 	return contents.slice(0, count)
 
 

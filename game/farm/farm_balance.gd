@@ -72,10 +72,12 @@ extends Resource
 @export_range(0, 10000, 1, "or_greater") var hut_base_wood_cost := 25
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 5.0, 0.01) var hut_cost_growth := 1.6
+## What huts can be rebuilt into, one after the other.
+@export var homes: Array[HomeDefinition] = []
 
 @export_group("Workers")
 @export_range(1, 1000, 1, "or_greater") var worker_base_cost := 80
-@export_range(1.0, 3.0, 0.01) var worker_cost_growth := 1.2
+@export_range(1.0, 3.0, 0.01) var worker_cost_growth := 1.1
 ## Seconds a worker needs between two harvests.
 @export_range(0.1, 60.0, 0.1, "or_greater") var worker_harvest_seconds := 2.0
 

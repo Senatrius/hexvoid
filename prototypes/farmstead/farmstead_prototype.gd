@@ -5,7 +5,7 @@ extends Node2D
 ## hidden until buildings stand close enough to see it.
 ## Connects FarmSim to the board and the side panels. No game rules live here.
 
-enum Placing { NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT, CRAFT_BUILDING }
+enum Placing { NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT, CRAFT_BUILDING, BETTER_HOME }
 
 const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 	TerrainMap.Soil.POOR: "Poor soil",
@@ -51,6 +51,7 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _worker_button: Button = %WorkerButton
 @onready var _camp_button: Button = %CampButton
 @onready var _hut_button: Button = %HutButton
+@onready var _home_button: Button = %HomeButton
 @onready var _hover_label: Label = %HoverLabel
 @onready var _autosave_timer: Timer = %AutosaveTimer
 @onready var _away_dialog: AcceptDialog = %AwayDialog
@@ -69,6 +70,7 @@ func _ready() -> void:
 	_farmland_button.pressed.connect(_toggle_placing.bind(Placing.FARMLAND))
 	_camp_button.pressed.connect(_toggle_placing.bind(Placing.LUMBER_CAMP))
 	_hut_button.pressed.connect(_toggle_placing.bind(Placing.HUT))
+	_home_button.pressed.connect(_toggle_placing.bind(Placing.BETTER_HOME))
 	_worker_button.pressed.connect(func() -> void: _sim.hire_worker())
 	_restart_button.pressed.connect(_start_settlement)
 	_new_map_button.pressed.connect(_start_new_map)
@@ -254,6 +256,10 @@ func _refresh() -> void:
 	_worker_button.visible = has_farmstead
 	_camp_button.visible = _sim.are_lumber_camps_unlocked
 	_hut_button.visible = _sim.are_huts_unlocked()
+	_home_button.visible = _sim.are_homes_unlocked()
+	_home_button.text = "Cancel" if _placing == Placing.BETTER_HOME else "Improve a home"
+	_home_button.disabled = _placing != Placing.BETTER_HOME \
+			and _sim.get_improvable_homes().is_empty()
 
 	_refresh_panels()
 	if _sim.revealed.size() != _known_hex_count:
@@ -315,6 +321,8 @@ func _get_placeable_hexes() -> Array[Vector2i]:
 			return _sim.get_lumber_camp_sites()
 		Placing.HUT, Placing.CRAFT_BUILDING:
 			return _sim.get_village_sites()
+		Placing.BETTER_HOME:
+			return _sim.get_improvable_homes()
 		_:
 			return []
 
@@ -353,6 +361,8 @@ func _get_hint() -> String:
 			return "Pick a blue-edged hex. Huts touch the rest of the village. Trees there are cleared."
 		Placing.CRAFT_BUILDING:
 			return "Pick a blue-edged hex in the village. Trees there are cleared."
+		Placing.BETTER_HOME:
+			return "Pick a blue-edged home to rebuild. Point at it to see the cost."
 	if _sim.farmsteads.is_empty():
 		if _sim.can_afford_farmstead():
 			return "Enough food for a farmstead. Build it near the field."
@@ -375,6 +385,8 @@ func _get_hint() -> String:
 		if _sim.get_unexplored_caves().is_empty():
 			return "Mountains can hide caves. Build outward to reveal more of the land."
 		return "With tools, someone could explore the caves in the mountains."
+	if _sim.are_homes_unlocked() and not _sim.get_improvable_homes().is_empty():
+		return "You can rebuild a home to house more workers."
 	return "The land is yours. Click fields and bright trees to speed them up."
 
 
@@ -384,7 +396,7 @@ func _describe_hex(hex: Variant) -> String:
 	if hex == _sim.settlement_hex:
 		return "Your camp: room for %d workers" % balance.settlement_housing
 	if _sim.huts.has(hex):
-		return "Hut: room for %d workers" % _sim.get_hut_housing()
+		return _describe_home(hex)
 	if _sim.ruins.has(hex):
 		return "Ancient ruins\n%s" % ("Click to explore" if _sim.can_explore_ruins()
 				else "You need a worker to explore them")
@@ -411,6 +423,22 @@ func _describe_hex(hex: Variant) -> String:
 			and (_sim.farmland.has(hex) or _placing == Placing.FARMLAND):
 		lines.append("No farmstead in reach: grows only when clicked")
 	return "\n".join(lines)
+
+
+func _describe_home(hex: Vector2i) -> String:
+	var level := _sim.huts[hex]
+	var display_name := "Hut" if level == 0 else balance.homes[level - 1].display_name
+	var text := "%s: room for %d workers" % [display_name, _sim.get_home_housing(level)]
+	var next_home := _sim.get_next_home(hex)
+	if next_home == null or not _sim.are_homes_unlocked():
+		return text
+	var costs := PackedStringArray([
+			_format_cost(_sim.get_home_food_cost(next_home), _sim.get_home_wood_cost(next_home))])
+	for product in next_home.product_costs:
+		costs.append("%d %s" % [_sim.get_home_product_cost(next_home, product),
+				product.product_name.to_lower()])
+	return "%s\nNext: %s, room for %d\n%s" % [text, next_home.display_name,
+			_sim.get_home_housing(level + 1), ", ".join(costs)]
 
 
 func _describe_craft_building(building: FarmSim.CraftBuilding) -> String:
@@ -512,6 +540,8 @@ func _try_place(hex: Vector2i) -> bool:
 			return _sim.buy_hut_at(hex)
 		Placing.CRAFT_BUILDING:
 			return _sim.buy_craft_building_at(hex, _placing_definition)
+		Placing.BETTER_HOME:
+			return _sim.improve_home(hex)
 		_:
 			return false
 

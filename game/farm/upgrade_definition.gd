@@ -9,7 +9,7 @@ enum Effect {
 	FARMSTEAD_REACH, ## Hexes added to every farmstead's reach.
 	HARVEST_SPEED, ## Share added to the speed of farm workers.
 	WOOD_PER_CHOP, ## Wood added to every chop.
-	HUT_HOUSING, ## Workers added to every hut's room.
+	HUT_HOUSING, ## Workers added to the room in every hut and better home.
 	MINING_SPEED, ## Share added to the speed of miners.
 	CHOP_SPEED, ## Share added to the speed of lumber workers.
 	CRAFT_SPEED, ## Share added to the speed of workers in craft buildings.

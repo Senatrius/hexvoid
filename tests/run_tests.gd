@@ -261,8 +261,8 @@ func test_workers_only_harvest_around_their_farmstead() -> void:
 func test_useful_worker_count_is_enough_and_not_too_many() -> void:
 	var sim := _new_farm_with_fields(9)
 	var useful := sim.get_useful_worker_count(Vector2i.ZERO)
-	sim.huts[Vector2i(0, -4)] = true
-	sim.huts[Vector2i(1, -5)] = true
+	sim.huts[Vector2i(0, -4)] = 0
+	sim.huts[Vector2i(1, -5)] = 0
 	for i in useful - 1:
 		_staff(sim, Vector2i.ZERO)
 	var understaffed := _measure_food(sim)
@@ -502,6 +502,13 @@ func test_craft_building_files_are_complete() -> void:
 	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
 	_check_equal(balance.craft_buildings.is_empty(), false, "has craft buildings")
 	var used_effects: Dictionary[UpgradeDefinition.Effect, bool] = {}
+	var last_housing := balance.hut_housing
+	for home in balance.homes:
+		_check_equal(home.display_name.is_empty() or home.map_letter.is_empty(), false, "home names")
+		_check_equal(home.housing > last_housing, true, "%s is bigger" % home.display_name)
+		last_housing = home.housing
+		for product in home.product_costs:
+			_check_equal(balance.craft_buildings.has(product), true, "its materials can be made")
 	var used_ids: Dictionary[StringName, bool] = {}
 	var definitions: Array[Resource] = []
 	definitions.append_array(balance.minerals)
@@ -525,6 +532,69 @@ func test_craft_building_files_are_complete() -> void:
 					"texts in %s" % upgrade.resource_path)
 			_check_equal(used_effects.has(upgrade.effect), false, "one upgrade per effect")
 			used_effects[upgrade.effect] = true
+
+
+func test_homes_improve_step_by_step() -> void:
+	var smelter := _new_craft([])
+	var goldsmith := _new_craft([])
+	var house := _new_home(7, {smelter: 10})
+	var manor := _new_home(15, {smelter: 40, goldsmith: 10})
+	var sim := _new_farm()
+	sim.balance.homes = [house, manor]
+	_build_hut(sim)
+	var hex: Vector2i = sim.huts.keys()[0]
+	var rest := sim.balance.settlement_housing
+	_check_equal(sim.are_homes_unlocked(), false, "nobody makes iron bars yet")
+	_add_craft_building(sim, smelter)
+	_check_equal(sim.are_homes_unlocked(), true, "known with the first smelter")
+
+	sim.food = house.food_cost
+	sim.wood = house.wood_cost
+	sim._products = {smelter: 9, goldsmith: 0}
+	_check_equal(sim.improve_home(hex), false, "one bar short")
+	sim._products[smelter] = 10
+	_check_equal(sim.improve_home(SETTLEMENT), false, "not a home")
+	_check_equal(sim.improve_home(hex), true, "house built")
+	_check_equal([sim.food, sim.wood, sim._products[smelter]], [0, 0, 0], "everything spent")
+	_check_equal(sim.get_housing(), rest + 7, "room in a house")
+
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	sim._products = {smelter: 1000, goldsmith: 9}
+	_check_equal(sim.improve_home(hex), false, "jewelry missing")
+	sim._products[goldsmith] = 10
+	_check_equal(sim.improve_home(hex), true, "manor built")
+	_check_equal(sim.get_housing(), rest + 15, "room in a manor")
+	_check_equal(sim.improve_home(hex), false, "nothing better")
+
+
+func test_each_better_home_makes_the_next_one_pricier() -> void:
+	var smelter := _new_craft([])
+	var house := _new_home(7, {smelter: 10})
+	var sim := _new_farm()
+	sim.balance.homes = [house]
+	for i in 2:
+		_build_hut(sim)
+	_add_craft_building(sim, smelter)
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	sim._products[smelter] = 1000
+	sim.improve_home(sim.huts.keys()[0])
+	_check_equal(sim.get_home_food_cost(house) > house.food_cost, true, "food")
+	_check_equal(sim.get_home_wood_cost(house) > house.wood_cost, true, "wood")
+	_check_equal(sim.get_home_product_cost(house, smelter) > 10, true, "bars")
+
+
+func test_huts_from_older_saves_stay_huts() -> void:
+	var sim := _new_farm()
+	_build_hut(sim)
+	var data := sim.to_save_data()
+	data.huts = data.huts.keys()
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	var loaded := FarmSim.from_save_data(data, _new_flat_terrain(), layout, sim.balance)
+	_check_equal(loaded.huts, sim.huts, "same plain hut")
 
 
 func test_clicks_craft_without_workers_but_not_without_ingredients() -> void:
@@ -870,7 +940,8 @@ func test_starting_layout_is_always_playable() -> void:
 					< HexMath.distance(b, layout.settlement_hex))
 		var farthest_basic := 0
 		for mineral in balance.minerals.filter(
-				func(each: MineralDefinition) -> bool: return each.guaranteed_caves > 0):
+				func(each: MineralDefinition) -> bool:
+					return each.guaranteed_caves > 0 and each.is_near_camp):
 			for hex: Vector2i in by_distance:
 				if layout.caves[hex] == mineral:
 					farthest_basic = maxi(farthest_basic,
@@ -965,6 +1036,14 @@ func _new_craft(upgrades: Array[UpgradeDefinition]) -> CraftBuildingDefinition:
 	return craft
 
 
+func _new_home(housing: int,
+		product_costs: Dictionary[CraftBuildingDefinition, int]) -> HomeDefinition:
+	var home := HomeDefinition.new()
+	home.housing = housing
+	home.product_costs = product_costs
+	return home
+
+
 func _new_upgrade(effect: UpgradeDefinition.Effect, amount: float) -> UpgradeDefinition:
 	var upgrade := UpgradeDefinition.new()
 	upgrade.effect = effect
@@ -1027,6 +1106,8 @@ func _new_busy_settlement(terrain: TerrainMap, layout: StartingLayout,
 	for i in 16:
 		refill.call()
 		sim.hire_worker()
+	refill.call()
+	sim.improve_home(sim.huts.keys()[0])
 	for hexes: Array in [sim.farmsteads.keys(), sim.lumber_camps.keys(), sim.mines.keys(),
 			sim.craft_buildings.keys(), sim.farmsteads.keys(), sim.farmsteads.keys()]:
 		for hex: Vector2i in hexes:

@@ -131,7 +131,12 @@ func _draw() -> void:
 		_draw_hex(hex, 0.86, IN_REACH, false)
 	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
 	for hex in _sim.huts:
-		_draw_building(hex, HUT, "H")
+		var level := _sim.huts[hex]
+		if level == 0:
+			_draw_building(hex, HUT, "H")
+		else:
+			var home := _sim.balance.homes[level - 1]
+			_draw_building(hex, home.map_color, home.map_letter)
 	for hex in _sim.craft_buildings:
 		var building := _sim.craft_buildings[hex]
 		_draw_building(hex, building.definition.map_color,

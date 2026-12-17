@@ -40,7 +40,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="Rows" type="VBoxContainer" parent="Hud/Panel/Margin" unique_id=146817184]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="HintLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=2036662043]
 unique_name_in_owner = true
@@ -65,32 +65,38 @@ layout_mode = 2
 [node name="FarmsteadButton" type="Button" parent="Hud/Panel/Margin/Rows"]
 focus_mode = 0
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
 [node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1113660904]
 focus_mode = 0
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
 [node name="WorkerButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2006192272]
 focus_mode = 0
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
 [node name="CampButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=525005826]
 focus_mode = 0
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 
 [node name="HutButton" type="Button" parent="Hud/Panel/Margin/Rows"]
 focus_mode = 0
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
+
+[node name="HomeButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+focus_mode = 0
 
 [node name="HoverLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=1133660546]
 unique_name_in_owner = true

@@ -6,7 +6,7 @@
 script = ExtResource("1_ihd1b")
 id = &"bunk_beds"
 display_name = "Bunk beds"
-description = "+1 worker in every hut"
+description = "+1 worker in every home"
 effect = 5
 max_level = 5
 base_cost = 12

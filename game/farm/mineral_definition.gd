@@ -15,5 +15,7 @@ extends Resource
 @export_group("Occurrence")
 ## Caves on every map that are certain to hold this mineral.
 @export_range(0, 10) var guaranteed_caves := 0
+## Whether the guaranteed ones are close to the camp or can be anywhere.
+@export var is_near_camp := true
 ## Chance of filling any other cave, compared with the other minerals.
 @export_range(0.0, 100.0, 0.1) var weight := 1.0
