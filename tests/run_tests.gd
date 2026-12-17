@@ -656,6 +656,7 @@ func test_craft_building_files_are_complete() -> void:
 	for home in balance.homes:
 		_check_equal(home.display_name.is_empty() or home.map_letter.is_empty(), false, "home names")
 		_check_equal(home.housing > last_housing, true, "%s is bigger" % home.display_name)
+		_check_equal(home.needs.get_per_minute().size() > 2, true, "needs more than a hut")
 		last_housing = home.housing
 		for product in home.product_costs:
 			_check_equal(balance.craft_buildings.has(product), true, "its materials can be made")
@@ -909,6 +910,201 @@ func test_saves_from_before_better_workplaces_still_load() -> void:
 		for hex: Vector2i in hexes:
 			_check_equal(sim.get_building_level(hex), 0, "plain")
 	_advance(sim, 5.0)
+
+
+func test_homes_use_up_what_they_need() -> void:
+	var sim := _new_farm()
+	_build_hut(sim)
+	sim.balance.hut_needs = _new_needs(60.0, 6.0)
+	sim.food = 1000
+	sim.wood = 1000
+	_advance(sim, 60.0)
+	_check_equal([1000 - sim.food, 1000 - sim.wood], [60, 6], "used in a minute")
+	_check_equal(sim.get_work_speed(), 1.0, "full speed")
+	_check_equal(sim.get_missing_home_needs(), [], "nothing missing")
+
+
+func test_shortage_slows_workers_but_never_stops_them() -> void:
+	var sim := _new_farm()
+	_build_hut(sim)
+	sim.balance.settlement_housing = 0
+	sim.balance.hut_needs = _new_needs(60.0, 60.0)
+	sim.food = 0
+	sim.wood = 100_000
+	_advance(sim, 200.0)
+	_check_equal(is_equal_approx(snappedf(sim.get_work_speed(), 0.01), 0.75), true, "half the needs")
+	_check_equal(sim.get_missing_home_needs(), [&"food"], "food is missing")
+	sim.wood = 0
+	_advance(sim, 200.0)
+	_check_equal(is_equal_approx(snappedf(sim.get_work_speed(), 0.01), 0.5), true, "nothing at all")
+	_check_equal([sim.food, sim.wood], [0, 0], "never negative")
+	sim.food = 1000
+	sim.wood = 1000
+	_advance(sim, 120.0)
+	_check_equal(sim.get_work_speed() > 0.99, true, "recovers")
+	_check_equal(sim.food, 1000 - 120, "no debt to pay back")
+
+
+func test_slow_workers_make_less() -> void:
+	var sim := _new_sim()
+	sim.mines[Vector2i(9, 9)] = FarmSim.Mine.new(_new_mineral_named("ore"))
+	sim.mines[Vector2i(9, 9)].worker_count = 1
+	_build_hut(sim)
+	sim.balance.settlement_housing = 0
+	var full := sim.get_output_per_minute(Vector2i(9, 9))
+	sim.balance.hut_needs = _new_needs(60.0, 0.0)
+	sim.food = 0
+	_advance(sim, 200.0)
+	_check_equal(snappedf(sim.get_output_per_minute(Vector2i(9, 9)) / full, 0.01), 0.5, "shown")
+	var mineral := sim.mines[Vector2i(9, 9)].mineral
+	var before := sim.get_mineral_count(mineral)
+	_advance(sim, 600.0)
+	_check_close(sim.get_mineral_count(mineral) - before, roundi(full * 5.0), "dug up")
+
+
+func test_more_room_in_homes_means_more_needs() -> void:
+	var sim := _new_farm()
+	_build_hut(sim)
+	sim.balance.hut_needs = _new_needs(30.0, 0.0)
+	_upgrade_once(sim, UpgradeDefinition.Effect.HUT_HOUSING, float(sim.balance.hut_housing))
+	_check_equal(sim.get_home_needs(0), {&"food": 60.0}, "twice the room")
+
+
+func test_crafts_leave_what_homes_need() -> void:
+	var sim := _new_farm()
+	var craft := _new_craft()
+	craft.food_per_product = 50
+	var hex := _add_craft_building(sim, craft)
+	sim.balance.hut_needs = _new_needs(80.0, 0.0)
+	sim.craft_buildings[hex].worker_count = 50
+	# The developer's example: 100 food, homes need 80, a craft would use 50.
+	sim.food = 100
+	_check_equal(sim.can_craft(hex), false, "not for clicks either")
+	_advance(sim, 55.0)
+	_check_equal(sim.get_product_count(craft), 0, "nothing crafted")
+	_check_equal(sim.get_missing_home_needs(), [], "homes got theirs")
+	sim.food = 80 + 50
+	_check_equal(sim.can_craft(hex), true, "enough for both")
+
+
+func test_homes_can_need_minerals_and_products() -> void:
+	var sim := _new_farm()
+	var goldsmith := _new_craft()
+	var coal := _new_mineral_named("coal")
+	_build_hut(sim)
+	sim.balance.hut_needs = HomeNeeds.new()
+	sim.balance.hut_needs.minerals = {coal: 6.0}
+	sim.balance.hut_needs.products = {goldsmith: 3.0}
+	sim.set_stock(coal, 10)
+	sim.set_stock(goldsmith, 10)
+	_advance(sim, 60.0)
+	_check_equal([sim.get_stock(coal), sim.get_stock(goldsmith)], [4, 7], "both used")
+
+
+func test_needs_while_away_match_playing() -> void:
+	# Plenty, a shortage, and idle crafts while homes are short.
+	for setup: Array in [[60.0, 5, 3], [400.0, 5, 3], [400.0, 5, 0]]:
+		var results: Array[Array] = []
+		for is_away: bool in [false, true]:
+			var sim := _new_farm_with_fields(10)
+			_build_hut(sim)
+			var craft := _new_craft()
+			sim.craft_buildings[Vector2i(7, 7)] = FarmSim.CraftBuilding.new(craft)
+			sim.craft_buildings[Vector2i(7, 7)].worker_count = setup[2]
+			sim.balance.hut_needs = _new_needs(setup[0], 0.0)
+			for i: int in setup[1]:
+				sim.farmsteads[Vector2i.ZERO].cooldowns.append(0.0)
+				sim.farmsteads[Vector2i.ZERO].worker_count += 1
+			sim.food = 100
+			if is_away:
+				OfflineProgress.apply(sim, 3600.0)
+			else:
+				_advance(sim, 3600.0)
+			results.append([sim.food, sim.get_product_count(craft),
+					roundi(sim.get_work_speed() * 100.0)])
+		_check_close(results[1][0], results[0][0], "food with %s" % [setup])
+		_check_close(results[1][1], results[0][1], "products with %s" % [setup])
+		_check_close(results[1][2], results[0][2], "work speed with %s" % [setup])
+
+
+func test_taking_down_returns_a_share_of_what_was_spent() -> void:
+	var sim := _new_farm()
+	var workshop := _new_craft()
+	sim.balance.building_materials = [
+		_new_material(UpgradeDefinition.Place.FARMSTEADS, workshop, 2, 50)]
+	sim.balance.farmstead_tiers = [_new_tier(WorkplaceTier.Ability.FIELDS_PER_TRIP, 3.0)]
+	var hex := Vector2i(-4, 3)
+	var cost := sim.get_farmstead_cost()
+	var wood_cost := sim.get_farmstead_wood_cost()
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	sim._products[workshop] = 50
+	_check_equal(sim.buy_farmstead_at(hex), true, "built")
+	_staff(sim, hex)
+	var tier := sim.get_next_tier(hex)
+	cost += sim.get_tier_food_cost(tier)
+	wood_cost += sim.get_tier_wood_cost(tier)
+	_improve(sim, hex)
+	var price_before := sim.get_farmstead_cost()
+	sim.food = 0
+	sim.wood = 0
+	_check_equal(sim.demolish(hex), true, "taken down")
+	_check_equal([sim.food, sim.wood, sim.get_product_count(workshop)],
+			[floori(cost * 0.2), floori(wood_cost * 0.2), 10], "a fifth of everything")
+	_check_equal(sim.idle_worker_count, 1, "worker is free again")
+	_check_equal(sim.get_farmstead_sites().has(hex), true, "land is free again")
+	_check_equal(sim.get_farmstead_cost() < price_before, true, "the next one is cheaper again")
+	_check_equal(sim.demolish(hex), false, "nothing left")
+	_check_equal(sim.get_refund(hex), {}, "a rebuilt one starts from nothing")
+
+
+func test_rebuilding_never_pays() -> void:
+	var sim := _new_farm_with_fields(6)
+	var field: Vector2i = sim.farmland.keys().back()
+	sim.food = 1000
+	sim.demolish(field)
+	# Fields get pricier with every farmstead, the refund must not.
+	sim.farmsteads[Vector2i(30, 0)] = FarmSim.GatheringPlace.new()
+	_check_equal(sim.buy_farmland_at(field), true, "bought again")
+	_check_equal(sim.food < 1000, true, "at a loss")
+	var refund: int = sim.get_refund(field).get(&"food", 0)
+	for i in 5:
+		sim.farmsteads[Vector2i(40 + i, 0)] = FarmSim.GatheringPlace.new()
+	_check_equal(sim.get_refund(field).get(&"food", 0), refund, "based on the price paid")
+
+
+func test_some_things_can_not_be_taken_down() -> void:
+	var problems := FarmSim.DemolishProblem
+	var sim := _new_farm()
+	_check_equal(sim.get_demolish_problem(FIELD), problems.LAST_FIELD, "last field")
+	_check_equal(sim.demolish(FIELD), false, "it stays")
+	_check_equal(sim.get_demolish_problem(SETTLEMENT), problems.NOTHING_THERE, "camp")
+	_build_hut(sim)
+	var hut: Vector2i = sim.huts.keys()[0]
+	for i in sim.balance.settlement_housing:
+		_hire(sim)
+	_check_equal(sim.get_demolish_problem(hut), problems.NONE, "nobody lives there")
+	_hire(sim)
+	_check_equal(sim.demolish(hut), false, "somebody does now")
+	_check_equal(sim.get_demolish_problem(hut), problems.WORKERS_NEED_ROOM, "and the reason")
+
+
+func test_every_kind_of_building_can_be_taken_down() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 256), 4)
+	var layout := StartingLayout.generate(terrain, 4, balance.minerals)
+	var sim := _new_busy_settlement(terrain, layout, balance)
+	sim.worker_count = 0
+	for buildings: Dictionary in [sim.mines, sim.huts, sim.craft_buildings, sim.lumber_camps,
+			sim.farmsteads]:
+		for hex: Vector2i in buildings.keys():
+			_check_equal(sim.get_refund(hex).is_empty(), false, "returns something")
+			_check_equal(sim.demolish(hex), true, "taken down")
+	_check_equal(sim.get_housing(), balance.settlement_housing, "only the camp is left")
+	_advance(sim, 5.0)
+	OfflineProgress.apply(sim, 60.0)
+	sim.food = sim.get_farmstead_cost()
+	_check_equal(sim.buy_farmstead_at(sim.get_farmstead_sites()[0]), true, "and it starts again")
 
 
 func test_each_better_home_makes_the_next_one_pricier() -> void:
@@ -1165,6 +1361,9 @@ func test_settlement_survives_saving_and_loading() -> void:
 		_advance(each, 90.0)
 		each.hire_worker()
 	_check_equal(_rounded(loaded.to_save_data()), _rounded(sim.to_save_data()), "same future")
+	for hex: Vector2i in sim.farmsteads:
+		_check_equal(loaded.get_refund(hex).is_empty(), false, "remembers prices")
+		_check_equal(loaded.get_refund(hex), sim.get_refund(hex), "same refund")
 
 
 func test_loading_skips_things_that_no_longer_exist() -> void:
@@ -1197,7 +1396,19 @@ func test_damaged_saves_are_set_aside() -> void:
 
 
 func test_offline_progress_matches_playing() -> void:
-	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	# A copy, so other tests keep homes that need something.
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres").duplicate()
+	balance.homes = []
+	balance.hut_needs = null
+	_compare_playing_and_away(balance, 0.05, 4)
+
+
+func test_offline_progress_matches_playing_with_hungry_homes() -> void:
+	# Little is made here, so a single harvest more or less matters more.
+	_compare_playing_and_away(load("res://game/farm/farm_balance.tres"), 0.1, 20)
+
+
+func _compare_playing_and_away(balance: FarmBalance, tolerance: float, slack: int) -> void:
 	for map_seed: int in [4, 11, 23]:
 		var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 256), map_seed)
 		var layout := StartingLayout.generate(terrain, map_seed, balance.minerals)
@@ -1207,14 +1418,14 @@ func test_offline_progress_matches_playing() -> void:
 		for i in 1800 * 10:
 			played.tick(0.1)
 		OfflineProgress.apply(away, 1800.0)
-		_check_close(away.food, played.food, "food, seed %d" % map_seed)
-		_check_close(away.wood, played.wood, "wood, seed %d" % map_seed)
+		_check_close(away.food, played.food, "food, seed %d" % map_seed, tolerance, slack)
+		_check_close(away.wood, played.wood, "wood, seed %d" % map_seed, tolerance, slack)
 		for mineral in balance.minerals:
 			_check_close(away.get_mineral_count(mineral), played.get_mineral_count(mineral),
-					"%s, seed %d" % [mineral.display_name, map_seed])
+					"%s, seed %d" % [mineral.display_name, map_seed], tolerance, slack)
 		for definition in balance.craft_buildings:
 			_check_close(away.get_product_count(definition), played.get_product_count(definition),
-					"%s, seed %d" % [definition.product_name, map_seed])
+					"%s, seed %d" % [definition.product_name, map_seed], tolerance, slack)
 
 
 func test_offline_crafting_stops_when_ingredients_run_out() -> void:
@@ -1406,6 +1617,13 @@ func _amounts(source: Dictionary) -> Dictionary[CraftBuildingDefinition, int]:
 	return result
 
 
+func _new_needs(food: float, wood: float) -> HomeNeeds:
+	var needs := HomeNeeds.new()
+	needs.food = food
+	needs.wood = wood
+	return needs
+
+
 func _new_mineral_named(id: String) -> MineralDefinition:
 	var mineral := MineralDefinition.new()
 	mineral.id = StringName(id)
@@ -1551,9 +1769,9 @@ func _rounded(value: Variant) -> Variant:
 	return value
 
 
-## Allows 5 percent, or a few pieces for small numbers.
-func _check_close(actual: int, expected: int, what: String) -> void:
-	if absi(actual - expected) > maxi(roundi(expected * 0.05), 4):
+## Allows a share of the expected number, or a few pieces for small ones.
+func _check_close(actual: int, expected: int, what: String, tolerance := 0.05, slack := 4) -> void:
+	if absi(actual - expected) > maxi(roundi(expected * tolerance), slack):
 		_failures += 1
 		printerr("  %s: expected about %d, got %d" % [what, expected, actual])
 

@@ -25,7 +25,7 @@ var _sim: FarmSim
 var _terrain: TerrainMap
 var _layout: StartingLayout
 var _hovered_hex: Variant = null # Vector2i, or null.
-var _selected_hex: Variant = null # Vector2i of a building, or null.
+var _selected_hex: Variant = null # Vector2i of a building or field, or null.
 var _placing := Placing.NOTHING
 # When the simulation last ran, to notice gaps such as a sleeping computer.
 var _last_tick_at := 0.0
@@ -80,6 +80,8 @@ func _ready() -> void:
 			func() -> void: _sim.unassign_worker(_selected_hex))
 	_building_section.improve_pressed.connect(
 			func() -> void: _sim.improve(_selected_hex))
+	_building_section.demolish_confirmed.connect(
+			func() -> void: _sim.demolish(_selected_hex))
 	_farmstead_button.pressed.connect(_toggle_placing.bind(Placing.FARMSTEAD))
 	_farmland_button.pressed.connect(_toggle_placing.bind(Placing.FARMLAND))
 	_camp_button.pressed.connect(_toggle_placing.bind(Placing.LUMBER_CAMP))
@@ -235,13 +237,13 @@ func _toggle_placing(what: Placing) -> void:
 
 
 func _refresh() -> void:
+	if _selected_hex != null and not _can_select(_selected_hex):
+		_selected_hex = null
 	var has_farmstead := not _sim.farmsteads.is_empty()
 	_food_label.text = "Food: " + CostText.amount(_sim.food)
 	_wood_label.text = "Wood: " + CostText.amount(_sim.wood)
 	_wood_label.visible = _sim.wood > 0 or _sim.are_lumber_camps_unlocked
-	_counts_label.text = "Workers %d of %d, %d idle\nFarmland %d" % [
-			_sim.worker_count, _sim.get_housing(), _sim.idle_worker_count,
-			_sim.farmland.size()]
+	_counts_label.text = _describe_settlement()
 	_counts_label.visible = has_farmstead
 	_hint_label.text = _get_hint()
 
@@ -301,7 +303,7 @@ func _refresh_tabs() -> void:
 	if _selected_hex != null:
 		_building_section.refresh(_sim, _selected_hex, _describe_building(_selected_hex),
 				"" if _sim.get_next_tier(_selected_hex) == null
-				else _describe_next_tier(_selected_hex))
+				else _describe_next_tier(_selected_hex), _describe_demolition(_selected_hex))
 
 
 func _set_tab(tab: Control, title: String, is_available: bool) -> void:
@@ -393,7 +395,8 @@ func _get_hint() -> String:
 		Placing.LUMBER_CAMP:
 			return "Pick a green-edged hex. Orange marks the trees its workers will chop. Right-click cancels."
 		Placing.HUT:
-			return "Pick a green-edged hex. Huts touch the rest of the village. Trees there are cleared."
+			return "Pick a green-edged hex. Each hut uses %s." % _describe_needs(
+					_sim.get_home_needs(0))
 		Placing.CRAFT_BUILDING:
 			return "Pick a green-edged hex in the village. Trees there are cleared."
 		Placing.BETTER_BUILDING:
@@ -410,6 +413,10 @@ func _get_hint() -> String:
 		return "Your worker can explore the ancient ruins (?). Click them."
 	if _sim.lumber_camps.is_empty():
 		return "The ruins taught you to build lumber camps. Place one near a forest."
+	var missing := _sim.get_missing_home_needs()
+	if not missing.is_empty():
+		return "Your homes lack %s. Workers are slower until there is enough." % ", ".join(
+				missing.map(_get_ingredient_name))
 	if _sim.idle_worker_count > 0:
 		return "You have idle workers. Click a building and use + on the right to send them there."
 	if _sim.huts.is_empty():
@@ -449,6 +456,8 @@ func _describe_hex(hex: Variant) -> String:
 		lines.append("Forest: %d wood per chop" % _sim.get_wood_per_chop() if _sim.can_reach_forest(hex)
 				else "Forest: needs a lumber camp nearby")
 		lines.append("Clearing it gives up to %d wood once" % balance.wood_from_clearing)
+	if _sim.farmland.has(hex):
+		lines.append("Right-click for details")
 	if not _sim.has_farmstead_in_reach(hex) \
 			and (_sim.farmland.has(hex) or _placing == Placing.FARMLAND):
 		lines.append("No farmstead in reach: grows only when clicked")
@@ -459,7 +468,31 @@ func _is_building(hex: Vector2i) -> bool:
 	return _sim.huts.has(hex) or _sim.get_workplace(hex) != null
 
 
+## Everything that stands on a hex and can be taken down again.
+func _can_select(hex: Vector2i) -> bool:
+	return _is_building(hex) or _sim.farmland.has(hex)
+
+
+func _describe_demolition(hex: Vector2i) -> String:
+	match _sim.get_demolish_problem(hex):
+		FarmSim.DemolishProblem.LAST_FIELD:
+			return "Your last field has to stay"
+		FarmSim.DemolishProblem.WORKERS_NEED_ROOM:
+			return "Can't be taken down: its workers have nowhere else to live"
+	var refund := _sim.get_refund(hex)
+	if refund.is_empty():
+		return "Take down, nothing comes back"
+	var parts := PackedStringArray()
+	for ingredient: Variant in refund:
+		parts.append("%s %s" % [
+				CostText.amount(refund[ingredient]), _get_ingredient_name(ingredient)])
+	return "Take down, returns " + ", ".join(parts)
+
+
 func _describe_building(hex: Vector2i) -> String:
+	if _sim.farmland.has(hex):
+		return "Field on %s\n%d food per harvest" % [
+				SOIL_NAMES[_terrain.soil[hex]].to_lower(), _sim.get_food_per_harvest(hex)]
 	if _sim.huts.has(hex):
 		return _describe_home(hex)
 	if _sim.mines.has(hex):
@@ -478,8 +511,44 @@ func _describe_building(hex: Vector2i) -> String:
 
 func _describe_home(hex: Vector2i) -> String:
 	var tier := _sim.get_current_tier(hex)
-	return "%s: room for %d workers" % ["Hut" if tier == null else tier.display_name,
-			_sim.get_home_housing(_sim.huts[hex])]
+	var level := _sim.huts[hex]
+	var text := "%s: room for %d workers\nUses %s" % ["Hut" if tier == null else tier.display_name,
+			_sim.get_home_housing(level), _describe_needs(_sim.get_home_needs(level))]
+	var share := _sim.get_home_share(level)
+	if share < 0.995:
+		text += "\nSupplied: %d%%" % floori(share * 100.0)
+	return text
+
+
+func _describe_settlement() -> String:
+	var text := "Workers %d of %d, %d idle. Farmland %d" % [
+			_sim.worker_count, _sim.get_housing(), _sim.idle_worker_count, _sim.farmland.size()]
+	var needs := _sim.get_all_home_needs()
+	if not needs.is_empty():
+		text += "\nHomes use " + _describe_needs(needs)
+	var speed := _sim.get_work_speed()
+	if speed < 0.995:
+		text += "\nWork speed: %d%%" % floori(speed * 100.0)
+	return text
+
+
+## Amounts stay on the same line as names.
+func _describe_needs(needs: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for ingredient: Variant in needs:
+		var amount: float = needs[ingredient]
+		parts.append("%s %s" % [
+				CostText.amount(roundi(amount)) if amount >= 10.0 else str(snappedf(amount, 0.1)),
+				_get_ingredient_name(ingredient)])
+	return ", ".join(parts).replace(" ", "\u00a0").replace(",\u00a0", ", ") + " per minute"
+
+
+func _get_ingredient_name(ingredient: Variant) -> String:
+	if ingredient is MineralDefinition:
+		return ingredient.display_name.to_lower()
+	if ingredient is CraftBuildingDefinition:
+		return ingredient.product_name.to_lower()
+	return ingredient
 
 
 func _describe_next_tier(hex: Vector2i) -> String:
@@ -489,7 +558,9 @@ func _describe_next_tier(hex: Vector2i) -> String:
 		products[product] = _sim.get_tier_product_cost(tier, product)
 	var benefit := ""
 	if tier is HomeDefinition:
-		benefit = "Room for %d workers" % _sim.get_home_housing(_sim.huts[hex] + 1)
+		var level := _sim.huts[hex] + 1
+		benefit = "Room for %d workers\nUses %s" % [
+				_sim.get_home_housing(level), _describe_needs(_sim.get_home_needs(level))]
 	elif tier is WorkplaceTier:
 		benefit = tier.description
 	return "%s\n%s\n%s" % [tier.display_name, benefit, CostText.cost(
@@ -588,8 +659,12 @@ func _on_hex_clicked(hex: Vector2i) -> void:
 		_sim.work(hex)
 
 
-func _on_hex_right_clicked(_hex: Vector2i) -> void:
-	_set_placing(Placing.NOTHING)
+func _on_hex_right_clicked(hex: Vector2i) -> void:
+	if _placing != Placing.NOTHING:
+		_set_placing(Placing.NOTHING)
+	elif _can_select(hex):
+		# Selects without working the field, so it can also be taken down.
+		_select(hex)
 
 
 func _try_place(hex: Vector2i) -> bool:

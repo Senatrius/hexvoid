@@ -80,6 +80,11 @@ extends Resource
 @export_range(0, 10000, 1, "or_greater") var hut_base_wood_cost := 25
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 10.0, 0.01) var hut_cost_growth := 2.2
+@export var hut_needs: HomeNeeds
+## How much slower workers get when their home lacks everything: 0.5 is half.
+@export_range(0.0, 0.9, 0.05) var shortage_slowdown := 0.5
+## Crafts leave enough in stock for this many minutes of what homes need.
+@export_range(0.0, 60.0, 0.5, "or_greater") var home_reserve_minutes := 1.0
 ## What huts can be rebuilt into, one after the other.
 @export var homes: Array[HomeDefinition] = []
 
@@ -119,6 +124,11 @@ extends Resource
 @export_group("Materials")
 ## What buildings need besides food and wood.
 @export var building_materials: Array[BuildingMaterial] = []
+
+@export_group("Demolition")
+## Share of everything spent on a building or field that comes back when it is
+## taken down.
+@export_range(0.0, 1.0, 0.05) var refund_share := 0.2
 
 @export_group("Upgrades")
 ## Every upgrade, in the order the panel shows them.

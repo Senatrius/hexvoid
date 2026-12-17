@@ -16,11 +16,20 @@ signal produced(hex: Vector2i)
 ## The player clicked land or a craft building and sped it up a little.
 signal worked(hex: Vector2i)
 
+enum DemolishProblem {
+	NONE,
+	NOTHING_THERE,
+	LAST_FIELD, ## Without any field there could never be a farmstead again.
+	WORKERS_NEED_ROOM,
+}
+
 ## Adding up fractions can end just short of 1.0, which would cost an extra
 ## click, so anything this close counts as finished.
 const DONE := 0.9999
 ## Keeps absurdly high prices within what an int can hold.
 const MAX_COST := 1e15
+## Homes take what they need in beats of this length.
+const HOME_SECONDS := 1.0
 
 var balance: FarmBalance
 
@@ -48,6 +57,7 @@ var ruins_explored_count := 0
 var revealed: Dictionary[Vector2i, bool] = {}
 ## All workers, whether they are assigned somewhere or not.
 var worker_count := 0
+var home_supply := HomeSupply.new()
 
 var idle_worker_count: int:
 	get:
@@ -62,6 +72,9 @@ var _caves: Dictionary[Vector2i, MineralDefinition] = {}
 var _minerals: Dictionary[MineralDefinition, int] = {}
 var _products: Dictionary[CraftBuildingDefinition, int] = {}
 var _upgrade_levels: Dictionary[UpgradeDefinition, int] = {}
+var _seconds_since_home_beat := 0.0
+# What each building and field cost, improvements included, by ingredient.
+var _spent: Dictionary[Vector2i, Dictionary] = {}
 
 
 func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalance) -> void:
@@ -83,16 +96,22 @@ func tick(delta: float) -> void:
 			farmland[hex] = minf(farmland[hex] + delta / get_grow_seconds(), 1.0)
 	for hex in forests:
 		forests[hex] = minf(forests[hex] + delta / get_forest_regrow_seconds(hex), 1.0)
+	_seconds_since_home_beat += delta
+	if _seconds_since_home_beat >= HOME_SECONDS * DONE:
+		supply_homes(_seconds_since_home_beat)
+		_seconds_since_home_beat = 0.0
+
+	var work := delta * get_work_speed()
 	for hex in farmsteads:
-		_tick_workers(farmsteads[hex], delta, get_harvest_seconds(),
+		_tick_workers(farmsteads[hex], work, get_harvest_seconds(),
 				get_fields_in_farmstead_reach.bind(hex), _harvest.bind(true),
 				get_fields_per_trip(hex))
 	for hex in lumber_camps:
-		_tick_workers(lumber_camps[hex], delta, get_chop_seconds(),
+		_tick_workers(lumber_camps[hex], work, get_chop_seconds(),
 				get_forests_in_camp_reach.bind(hex), _chop)
 	for hex in mines:
-		_advance_mine(hex, delta)
-	_tick_craft_buildings(delta)
+		_advance_mine(hex, work)
+	_tick_craft_buildings(work)
 
 
 # --- Saving ---
@@ -111,6 +130,10 @@ func to_save_data() -> Dictionary:
 		"farmsteads": _gathering_places_to_data(farmsteads),
 		"lumber_camps": _gathering_places_to_data(lumber_camps),
 		"huts": Dictionary(huts),
+		"spent": _map_values(_spent, func(price: Dictionary) -> Dictionary:
+			return _map_keys(price, _get_ingredient_id)),
+		"home_supply": home_supply.to_save_data(_get_ingredient_id),
+		"seconds_since_home_beat": _seconds_since_home_beat,
 		"explored_caves": explored_caves.keys(),
 		"mines": _map_values(mines, func(mine: Mine) -> Dictionary:
 			return {"workers": mine.worker_count, "progress": mine.progress, "level": mine.level,
@@ -145,6 +168,14 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 		# Saves from before better homes only list where the huts are.
 		var level: int = data.huts[hex] if data.huts is Dictionary else 0
 		sim.huts[hex] = mini(level, farm_balance.homes.size())
+	# Saves from before anything could be taken down have no prices.
+	var spent: Dictionary = data.get("spent", {})
+	for hex: Vector2i in spent:
+		sim._spent[hex] = _map_keys(spent[hex], sim._find_ingredient)
+		sim._spent[hex].erase(null)
+	# Saves from before homes needed anything have neither of these.
+	sim.home_supply.load_save_data(data.get("home_supply", {}), sim._find_ingredient)
+	sim._seconds_since_home_beat = data.get("seconds_since_home_beat", 0.0)
 	_load_gathering_places(sim.farmsteads, data.farmsteads, farm_balance.farmstead_tiers.size())
 	_load_gathering_places(
 			sim.lumber_camps, data.lumber_camps, farm_balance.lumber_camp_tiers.size())
@@ -182,18 +213,36 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	return sim
 
 
-## Sets what offline progress worked out.
-func set_stocks(new_food: int, new_wood: int,
-		new_minerals: Dictionary[MineralDefinition, int]) -> void:
-	food = new_food
-	wood = new_wood
-	_minerals = new_minerals
-	changed.emit()
+## How much there is of &"food", &"wood", a [MineralDefinition] or the product
+## of a [CraftBuildingDefinition].
+func get_stock(ingredient: Variant) -> int:
+	if ingredient is MineralDefinition:
+		return get_mineral_count(ingredient)
+	if ingredient is CraftBuildingDefinition:
+		return get_product_count(ingredient)
+	return food if ingredient == &"food" else wood
 
 
-func add_products(definition: CraftBuildingDefinition, amount: int) -> void:
-	_products[definition] = get_product_count(definition) + amount
-	changed.emit()
+func set_stock(ingredient: Variant, amount: int) -> void:
+	if ingredient is MineralDefinition:
+		_minerals[ingredient] = amount
+	elif ingredient is CraftBuildingDefinition:
+		_products[ingredient] = amount
+	elif ingredient == &"food":
+		food = amount
+	else:
+		wood = amount
+
+
+func _get_ingredient_id(ingredient: Variant) -> String:
+	return String(ingredient.id if ingredient is Resource else ingredient)
+
+
+func _find_ingredient(id: StringName) -> Variant:
+	if id == &"food" or id == &"wood":
+		return id
+	var mineral := balance.find_mineral(id)
+	return mineral if mineral != null else balance.find_craft_building(id)
 
 
 static func _gathering_places_to_data(places: Dictionary[Vector2i, GatheringPlace]) -> Dictionary:
@@ -218,6 +267,13 @@ static func _map_values(source: Dictionary, convert: Callable) -> Dictionary:
 	var result := {}
 	for key: Variant in source:
 		result[key] = convert.call(source[key])
+	return result
+
+
+static func _map_keys(source: Dictionary, convert: Callable) -> Dictionary:
+	var result := {}
+	for key: Variant in source:
+		result[convert.call(key)] = source[key]
 	return result
 
 
@@ -409,9 +465,7 @@ func build_mine(hex: Vector2i) -> bool:
 	if not can_build_mine(hex):
 		return false
 	var materials := get_mine_materials()
-	food -= get_mine_cost()
-	wood -= get_mine_wood_cost()
-	_spend_products(materials)
+	_pay_for(hex, get_mine_cost(), get_mine_wood_cost(), materials)
 	mines[hex] = Mine.new(explored_caves[hex])
 	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
@@ -467,9 +521,8 @@ func get_farmstead_sites() -> Array[Vector2i]:
 func buy_farmstead_at(hex: Vector2i) -> bool:
 	if not can_afford_farmstead() or not can_place_farmstead(hex):
 		return false
-	food -= get_farmstead_cost()
-	wood -= get_farmstead_wood_cost()
-	_spend_products(get_materials(UpgradeDefinition.Place.FARMSTEADS))
+	_pay_for(hex, get_farmstead_cost(), get_farmstead_wood_cost(),
+			get_materials(UpgradeDefinition.Place.FARMSTEADS))
 	farmsteads[hex] = GatheringPlace.new()
 	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
@@ -522,7 +575,7 @@ func can_buy_farmland() -> bool:
 func buy_farmland_at(hex: Vector2i) -> bool:
 	if not can_buy_farmland() or not get_expansion_hexes().has(hex):
 		return false
-	food -= get_farmland_cost()
+	_pay_for(hex, get_farmland_cost(), 0, {})
 	farmland[hex] = 0.0
 	reveal_around(hex, balance.farmland_sight)
 	_clear_forest(hex)
@@ -596,10 +649,11 @@ func unassign_worker(hex: Vector2i) -> bool:
 	return true
 
 
-## What a workplace makes per minute with its current workers. Assumes it never
-## waits for ingredients and shares its land with no other building.
+## What a workplace makes per minute with its current workers and their current
+## speed. Assumes it never waits for ingredients and shares its land with no
+## other building.
 func get_output_per_minute(hex: Vector2i) -> float:
-	var workers := get_workplace(hex).worker_count
+	var workers := get_workplace(hex).worker_count * get_work_speed()
 	if mines.has(hex):
 		return workers * 60.0 / get_mining_seconds(mines[hex].mineral)
 	if craft_buildings.has(hex):
@@ -671,14 +725,85 @@ func get_village_sites() -> Array[Vector2i]:
 func buy_hut_at(hex: Vector2i) -> bool:
 	if not can_afford_hut() or not can_place_in_village(hex):
 		return false
-	food -= get_hut_cost()
-	wood -= get_hut_wood_cost()
-	_spend_products(get_materials(UpgradeDefinition.Place.HOMES))
+	_pay_for(hex, get_hut_cost(), get_hut_wood_cost(),
+			get_materials(UpgradeDefinition.Place.HOMES))
 	huts[hex] = 0
 	reveal_around(hex, balance.village_sight)
 	_clear_forest(hex)
 	changed.emit()
 	return true
+
+
+# --- Needs of homes ---
+
+## What a home uses per minute, by ingredient. Level 0 is a plain hut. Extra
+## room from upgrades raises the needs along with it.
+func get_home_needs(level: int) -> Dictionary:
+	var needs := balance.hut_needs if level == 0 else balance.homes[level - 1].needs
+	if needs == null:
+		return {}
+	var basic_room := balance.hut_housing if level == 0 else balance.homes[level - 1].housing
+	var room_factor := float(get_home_housing(level)) / basic_room
+	var result := needs.get_per_minute()
+	for ingredient: Variant in result:
+		result[ingredient] *= room_factor
+	return result
+
+
+## What all homes together use per minute, by ingredient.
+func get_all_home_needs() -> Dictionary:
+	var result := {}
+	for level: int in huts.values():
+		var needs := get_home_needs(level)
+		for ingredient: Variant in needs:
+			result[ingredient] = result.get(ingredient, 0.0) + needs[ingredient]
+	return result
+
+
+## How well homes of a level are supplied, from 0.0 to 1.0. Everything they need
+## counts the same.
+func get_home_share(level: int) -> float:
+	var needs := get_home_needs(level)
+	if needs.is_empty():
+		return 1.0
+	var total := 0.0
+	for ingredient: Variant in needs:
+		total += home_supply.get_share(ingredient)
+	return total / needs.size()
+
+
+## What homes have been missing lately.
+func get_missing_home_needs() -> Array:
+	return get_all_home_needs().keys().filter(func(ingredient: Variant) -> bool:
+		return home_supply.get_share(ingredient) < 0.95)
+
+
+## Workers are slower when their homes lack something, but never stop. Nobody
+## lives in a particular home, so everyone shares the loss.
+func get_work_speed() -> float:
+	var badly_housed := 0.0
+	for level: int in huts.values():
+		badly_housed += get_home_housing(level) * (1.0 - get_home_share(level))
+	return 1.0 - balance.shortage_slowdown * badly_housed / get_housing()
+
+
+## Homes take what they need for [param seconds] before anything is crafted.
+func supply_homes(seconds: float) -> void:
+	var needs := get_all_home_needs()
+	if needs.is_empty():
+		return
+	home_supply.consume(needs, seconds, get_stock, func(ingredient: Variant, amount: int) -> void:
+		set_stock(ingredient, get_stock(ingredient) - amount))
+	changed.emit()
+
+
+## What crafts have to leave in stock for the homes, by ingredient.
+func get_home_reserve() -> Dictionary:
+	var result := {}
+	var needs := get_all_home_needs()
+	for ingredient: Variant in needs:
+		result[ingredient] = ceili(needs[ingredient] * balance.home_reserve_minutes)
+	return result
 
 
 # --- Better buildings ---
@@ -758,13 +883,10 @@ func improve(hex: Vector2i) -> bool:
 	if not can_improve(hex):
 		return false
 	var tier := get_next_tier(hex)
-	food -= get_tier_food_cost(tier)
-	wood -= get_tier_wood_cost(tier)
-	var product_costs: Dictionary[CraftBuildingDefinition, int] = {}
+	var products: Dictionary[CraftBuildingDefinition, int] = {}
 	for product in tier.product_costs:
-		product_costs[product] = get_tier_product_cost(tier, product)
-	for product in product_costs:
-		_products[product] -= product_costs[product]
+		products[product] = get_tier_product_cost(tier, product)
+	_pay_for(hex, get_tier_food_cost(tier), get_tier_wood_cost(tier), products)
 	if huts.has(hex):
 		huts[hex] += 1
 	else:
@@ -896,9 +1018,8 @@ func can_afford_craft_building(definition: CraftBuildingDefinition) -> bool:
 func buy_craft_building_at(hex: Vector2i, definition: CraftBuildingDefinition) -> bool:
 	if not can_afford_craft_building(definition) or not can_place_in_village(hex):
 		return false
-	food -= get_craft_building_cost(definition)
-	wood -= get_craft_building_wood_cost(definition)
-	_spend_products(get_materials(UpgradeDefinition.Place.CRAFT_BUILDINGS, definition))
+	_pay_for(hex, get_craft_building_cost(definition), get_craft_building_wood_cost(definition),
+			get_materials(UpgradeDefinition.Place.CRAFT_BUILDINGS, definition))
 	craft_buildings[hex] = CraftBuilding.new(definition)
 	reveal_around(hex, balance.village_sight)
 	_clear_forest(hex)
@@ -930,14 +1051,52 @@ func unassign_craft_worker(definition: CraftBuildingDefinition) -> bool:
 	return not hexes.is_empty() and unassign_worker(hexes.back())
 
 
-## Whether a craft building has everything its next product needs.
+## Whether a craft building has everything its next product needs, without
+## touching what homes need soon.
 func can_craft(hex: Vector2i) -> bool:
-	var definition := craft_buildings[hex].definition
-	if food < definition.food_per_product or wood < definition.wood_per_product:
+	var ingredients := get_ingredients(craft_buildings[hex].definition)
+	var reserve := get_home_reserve()
+	return ingredients.keys().all(func(ingredient: Variant) -> bool:
+		return get_stock(ingredient) - reserve.get(ingredient, 0) >= ingredients[ingredient])
+
+
+# --- Demolition ---
+
+## Why the building or field on a hex can't be taken down.
+func get_demolish_problem(hex: Vector2i) -> DemolishProblem:
+	if farmland.has(hex):
+		return DemolishProblem.LAST_FIELD if farmland.size() == 1 else DemolishProblem.NONE
+	if huts.has(hex):
+		var housing_left := get_housing() - get_home_housing(huts[hex])
+		return DemolishProblem.WORKERS_NEED_ROOM if housing_left < worker_count \
+				else DemolishProblem.NONE
+	return DemolishProblem.NOTHING_THERE if get_workplace(hex) == null else DemolishProblem.NONE
+
+
+## What comes back when the building or field on a hex is taken down, by
+## ingredient. Nothing for what was built before prices were remembered.
+func get_refund(hex: Vector2i) -> Dictionary:
+	var result := {}
+	var spent: Dictionary = _spent.get(hex, {})
+	for ingredient: Variant in spent:
+		var amount := floori(spent[ingredient] * balance.refund_share)
+		if amount > 0:
+			result[ingredient] = amount
+	return result
+
+
+## Takes down the building or field on a hex. Its workers become idle, and
+## cleared trees don't come back.
+func demolish(hex: Vector2i) -> bool:
+	if get_demolish_problem(hex) != DemolishProblem.NONE:
 		return false
-	for mineral in definition.minerals_per_product:
-		if get_mineral_count(mineral) < definition.minerals_per_product[mineral]:
-			return false
+	var refund := get_refund(hex)
+	for ingredient: Variant in refund:
+		set_stock(ingredient, get_stock(ingredient) + refund[ingredient])
+	for things: Dictionary in [farmland, farmsteads, lumber_camps, mines, huts, craft_buildings]:
+		things.erase(hex)
+	_spent.erase(hex)
+	changed.emit()
 	return true
 
 
@@ -1073,9 +1232,8 @@ func get_forests_in_camp_reach(camp_hex: Vector2i) -> Array[Vector2i]:
 func buy_lumber_camp_at(hex: Vector2i) -> bool:
 	if not can_afford_lumber_camp() or not can_place_lumber_camp(hex):
 		return false
-	food -= get_lumber_camp_cost()
-	wood -= get_lumber_camp_wood_cost()
-	_spend_products(get_materials(UpgradeDefinition.Place.LUMBER_CAMPS))
+	_pay_for(hex, get_lumber_camp_cost(), get_lumber_camp_wood_cost(),
+			get_materials(UpgradeDefinition.Place.LUMBER_CAMPS))
 	lumber_camps[hex] = GatheringPlace.new()
 	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
@@ -1126,15 +1284,16 @@ func _advance_mine(hex: Vector2i, delta: float) -> void:
 # Buildings take turns when an ingredient is scarce. The one waiting longest
 # comes first, and what it is short of is kept for it. Otherwise buildings that
 # need little at a time would always take it before the others have enough.
+# Homes come before all of them.
 func _tick_craft_buildings(delta: float) -> void:
-	var reserved := {}
+	var reserved := get_home_reserve()
 	for hex: Vector2i in craft_buildings.keys():
 		var building := craft_buildings[hex]
 		if building.worker_count == 0:
 			continue
-		var ingredients := _get_ingredients(building.definition)
+		var ingredients := get_ingredients(building.definition)
 		var missing := ingredients.keys().filter(func(ingredient: Variant) -> bool:
-			return _get_stock(ingredient) - reserved.get(ingredient, 0) < ingredients[ingredient])
+			return get_stock(ingredient) - reserved.get(ingredient, 0) < ingredients[ingredient])
 		if missing.is_empty():
 			_advance_craft(hex,
 					building.worker_count * delta / get_craft_seconds(building.definition))
@@ -1143,7 +1302,7 @@ func _tick_craft_buildings(delta: float) -> void:
 
 
 ## Amounts by ingredient: &"food", &"wood" or a [MineralDefinition].
-func _get_ingredients(definition: CraftBuildingDefinition) -> Dictionary:
+func get_ingredients(definition: CraftBuildingDefinition) -> Dictionary:
 	var result := {}
 	if definition.food_per_product > 0:
 		result[&"food"] = definition.food_per_product
@@ -1151,12 +1310,6 @@ func _get_ingredients(definition: CraftBuildingDefinition) -> Dictionary:
 		result[&"wood"] = definition.wood_per_product
 	result.merge(definition.minerals_per_product)
 	return result
-
-
-func _get_stock(ingredient: Variant) -> int:
-	if ingredient is MineralDefinition:
-		return get_mineral_count(ingredient)
-	return food if ingredient == &"food" else wood
 
 
 # Work only moves forward while the ingredients for the next product are there.
@@ -1283,6 +1436,17 @@ func _has_products(amounts: Dictionary[CraftBuildingDefinition, int]) -> bool:
 func _spend_products(amounts: Dictionary[CraftBuildingDefinition, int]) -> void:
 	for definition in amounts:
 		_products[definition] = get_product_count(definition) - amounts[definition]
+
+
+## Takes the price of something built on [param hex] and remembers it there.
+func _pay_for(hex: Vector2i, food_cost: int, wood_cost: int,
+		products: Dictionary[CraftBuildingDefinition, int]) -> void:
+	var price: Dictionary = {&"food": food_cost, &"wood": wood_cost}
+	price.merge(products)
+	var spent: Dictionary = _spent.get_or_add(hex, {})
+	for ingredient: Variant in price:
+		set_stock(ingredient, get_stock(ingredient) - price[ingredient])
+		spent[ingredient] = spent.get(ingredient, 0) + price[ingredient]
 
 
 func _scaled_cost(base: int, growth: float, owned: float) -> int:

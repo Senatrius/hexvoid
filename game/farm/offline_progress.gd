@@ -7,11 +7,13 @@ extends RefCounted
 ## More steps track the moment a resource runs out more precisely.
 const MAX_STEPS := 5000
 
+## Work speeds that production is worked out for. Others lie in between.
+const SPEED_STEPS := 20
+
 var _sim: FarmSim
-# Stocks as fractions, so slow production isn't rounded away in every step.
-var _food: float
-var _wood: float
-var _minerals: Dictionary[MineralDefinition, float] = {}
+# By ingredient, as fractions, so slow production isn't rounded away in every
+# step.
+var _stocks: Dictionary = {}
 
 
 ## Advances [param sim] by [param seconds].
@@ -22,18 +24,20 @@ static func apply(sim: FarmSim, seconds: float) -> void:
 
 func _init(sim: FarmSim) -> void:
 	_sim = sim
-	_food = sim.food
-	_wood = sim.wood
-	for mineral in sim.balance.minerals:
-		_minerals[mineral] = sim.get_mineral_count(mineral)
+	for ingredient: Variant in [&"food", &"wood"] + sim.balance.minerals \
+			+ sim.balance.craft_buildings:
+		_stocks[ingredient] = float(sim.get_stock(ingredient))
 
 
 func _run(seconds: float) -> void:
-	var food_per_second := _get_food_per_second()
-	var wood_per_second := _get_wood_per_second()
+	var food_per_second := PackedFloat64Array()
+	var wood_per_second := PackedFloat64Array()
+	for i in SPEED_STEPS + 1:
+		food_per_second.append(_get_food_per_second(float(i) / SPEED_STEPS))
+		wood_per_second.append(_get_wood_per_second(float(i) / SPEED_STEPS))
 	for hex in _sim.mines:
 		var mine := _sim.mines[hex]
-		_minerals[mine.mineral] = _minerals.get(mine.mineral, 0.0) + mine.progress
+		_add(mine.mineral, mine.progress)
 		mine.progress = 0.0
 
 	var step := maxf(seconds / MAX_STEPS, 1.0)
@@ -41,24 +45,43 @@ func _run(seconds: float) -> void:
 	while remaining > 0.0:
 		var delta := minf(step, remaining)
 		remaining -= delta
-		_food += food_per_second * delta
-		_wood += wood_per_second * delta
+		var speed := _sim.get_work_speed()
+		_add(&"food", _at_speed(food_per_second, speed) * delta)
+		_add(&"wood", _at_speed(wood_per_second, speed) * delta)
 		for hex in _sim.mines:
 			var mine := _sim.mines[hex]
-			var pieces := mine.worker_count * delta / _sim.get_mining_seconds(mine.mineral)
-			_minerals[mine.mineral] += pieces
+			var pieces := mine.worker_count * delta * speed \
+					/ _sim.get_mining_seconds(mine.mineral)
+			_add(mine.mineral, pieces)
 			if mine.second_mineral != null:
-				_minerals[mine.second_mineral] = _minerals.get(mine.second_mineral, 0.0) \
-						+ pieces * _sim.get_second_mineral_share(hex)
-		_craft(delta)
+				_add(mine.second_mineral, pieces * _sim.get_second_mineral_share(hex))
+		_sim.home_supply.consume(_sim.get_all_home_needs(), delta, _get_stock,
+				func(ingredient: Variant, amount: int) -> void: _add(ingredient, -amount))
+		_craft(delta * speed)
 
 	_grow_land(seconds)
-	_sim.set_stocks(floori(_food + 0.0001), floori(_wood + 0.0001), _floor_minerals())
+	for ingredient: Variant in _stocks:
+		_sim.set_stock(ingredient, floori(_stocks[ingredient] + 0.0001))
+	_sim.changed.emit()
+
+
+func _get_stock(ingredient: Variant) -> float:
+	return _stocks.get(ingredient, 0.0)
+
+
+func _add(ingredient: Variant, amount: float) -> void:
+	_stocks[ingredient] = _get_stock(ingredient) + amount
+
+
+func _at_speed(per_second: PackedFloat64Array, speed: float) -> float:
+	var position := speed * SPEED_STEPS
+	var below := mini(floori(position), SPEED_STEPS - 1)
+	return lerpf(per_second[below], per_second[below + 1], position - below)
 
 
 ## Fields ripen at a fixed rate and workers harvest at a fixed rate. Whichever
 ## is slower decides. Fields in reach of several farmsteads are only used once.
-func _get_food_per_second() -> float:
+func _get_food_per_second(speed: float) -> float:
 	var unharvested: Dictionary[Vector2i, float] = {}
 	for hex in _sim.farmland:
 		unharvested[hex] = 1.0 / _sim.get_grow_seconds()
@@ -66,7 +89,7 @@ func _get_food_per_second() -> float:
 	for hex in _sim.farmsteads:
 		var fields := _sim.get_fields_in_farmstead_reach(hex)
 		var share := _take_share(unharvested, fields,
-				_sim.farmsteads[hex].worker_count * _sim.get_fields_per_trip(hex)
+				speed * _sim.farmsteads[hex].worker_count * _sim.get_fields_per_trip(hex)
 						/ _sim.get_harvest_seconds())
 		for field in fields:
 			food += unharvested[field] * share * _sim.get_food_per_harvest(field)
@@ -74,7 +97,7 @@ func _get_food_per_second() -> float:
 	return food
 
 
-func _get_wood_per_second() -> float:
+func _get_wood_per_second(speed: float) -> float:
 	var unchopped: Dictionary[Vector2i, float] = {}
 	for hex in _sim.forests:
 		unchopped[hex] = 1.0 / _sim.get_forest_regrow_seconds(hex)
@@ -82,7 +105,7 @@ func _get_wood_per_second() -> float:
 	for hex in _sim.lumber_camps:
 		var trees := _sim.get_forests_in_camp_reach(hex)
 		var share := _take_share(unchopped, trees,
-				_sim.lumber_camps[hex].worker_count / _sim.get_chop_seconds())
+				speed * _sim.lumber_camps[hex].worker_count / _sim.get_chop_seconds())
 		for tree in trees:
 			wood += unchopped[tree] * share * _sim.get_wood_per_chop()
 			unchopped[tree] *= 1.0 - share
@@ -99,47 +122,35 @@ func _take_share(growth: Dictionary[Vector2i, float], hexes: Array[Vector2i],
 
 
 ## Buildings that need the same scarce ingredient each get a part of it that
-## fits what they would use, so none of them takes everything.
+## fits what they would use, so none of them takes everything. What homes need
+## soon stays in stock.
 func _craft(delta: float) -> void:
-	var food_needed := 0.0
-	var wood_needed := 0.0
-	var minerals_needed: Dictionary[MineralDefinition, float] = {}
+	var needed := {}
 	for building: FarmSim.CraftBuilding in _sim.craft_buildings.values():
-		var definition := building.definition
-		var amount := _get_craft_amount(building, delta)
-		food_needed += amount * definition.food_per_product
-		wood_needed += amount * definition.wood_per_product
-		for mineral in definition.minerals_per_product:
-			minerals_needed[mineral] = minerals_needed.get(mineral, 0.0) \
-					+ amount * definition.minerals_per_product[mineral]
-	var food_share := _get_share(_food, food_needed)
-	var wood_share := _get_share(_wood, wood_needed)
-	var mineral_shares: Dictionary[MineralDefinition, float] = {}
-	for mineral in minerals_needed:
-		mineral_shares[mineral] = _get_share(
-				_minerals.get(mineral, 0.0), minerals_needed[mineral])
+		var ingredients := _sim.get_ingredients(building.definition)
+		for ingredient: Variant in ingredients:
+			needed[ingredient] = needed.get(ingredient, 0.0) \
+					+ _get_craft_amount(building, delta) * ingredients[ingredient]
+	var reserve := _sim.get_home_reserve()
+	var shares := {}
+	for ingredient: Variant in needed:
+		shares[ingredient] = _get_share(
+				_get_stock(ingredient) - reserve.get(ingredient, 0), needed[ingredient])
 
 	for hex in _sim.craft_buildings:
 		var building := _sim.craft_buildings[hex]
-		var definition := building.definition
+		var ingredients := _sim.get_ingredients(building.definition)
 		var share := 1.0
-		if definition.food_per_product > 0:
-			share = minf(share, food_share)
-		if definition.wood_per_product > 0:
-			share = minf(share, wood_share)
-		for mineral in definition.minerals_per_product:
-			share = minf(share, mineral_shares[mineral])
+		for ingredient: Variant in ingredients:
+			share = minf(share, shares[ingredient])
 		var amount := _get_craft_amount(building, delta) * share
-		_food -= amount * definition.food_per_product
-		_wood -= amount * definition.wood_per_product
-		for mineral in definition.minerals_per_product:
-			_minerals[mineral] = _minerals.get(mineral, 0.0) \
-					- amount * definition.minerals_per_product[mineral]
+		for ingredient: Variant in ingredients:
+			_add(ingredient, -amount * ingredients[ingredient])
 		building.progress += amount
 		var finished := floori(building.progress + 0.0001)
 		if finished > 0:
 			building.progress = maxf(building.progress - finished, 0.0)
-			_sim.add_products(definition, finished * _sim.get_products_per_batch(hex))
+			_add(building.definition, finished * _sim.get_products_per_batch(hex))
 
 
 ## What a building would make if it had all the ingredients it could use.
@@ -148,7 +159,10 @@ func _get_craft_amount(building: FarmSim.CraftBuilding, delta: float) -> float:
 
 
 func _get_share(stock: float, needed: float) -> float:
-	return 1.0 if needed <= stock else maxf(stock, 0.0) / needed
+	# Nothing is needed when nobody works there, even if homes are short of it.
+	if needed <= 0.0 or needed <= stock:
+		return 1.0
+	return maxf(stock, 0.0) / needed
 
 
 func _grow_land(seconds: float) -> void:
@@ -158,10 +172,3 @@ func _grow_land(seconds: float) -> void:
 	for hex in _sim.forests:
 		_sim.forests[hex] = minf(
 				_sim.forests[hex] + seconds / _sim.get_forest_regrow_seconds(hex), 1.0)
-
-
-func _floor_minerals() -> Dictionary[MineralDefinition, int]:
-	var result: Dictionary[MineralDefinition, int] = {}
-	for mineral in _minerals:
-		result[mineral] = floori(_minerals[mineral] + 0.0001)
-	return result

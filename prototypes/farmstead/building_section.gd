@@ -1,11 +1,13 @@
 class_name BuildingSection
 extends VBoxContainer
 ## Everything about the selected building in one place: what it makes, its
-## workers, its better version and the upgrades that improve it.
+## workers, its better version, the upgrades that improve it and a way to take
+## it down. Also shows fields.
 
 signal worker_added
 signal worker_removed
 signal improve_pressed
+signal demolish_confirmed
 
 var _description := Label.new()
 var _staff_row := HBoxContainer.new()
@@ -13,6 +15,10 @@ var _worker_label := Label.new()
 var _remove_button := Button.new()
 var _add_button := Button.new()
 var _improve_button := Button.new()
+var _demolish_button := Button.new()
+# The first press only asks, because there is no way back.
+var _is_asking := false
+var _shown_hex: Vector2i
 var _upgrade_buttons: Dictionary[UpgradeDefinition, UpgradeButton] = {}
 
 
@@ -43,9 +49,24 @@ func setup(upgrades: Array[UpgradeDefinition], on_bought: Callable) -> void:
 		add_child(button)
 		_upgrade_buttons[upgrade] = button
 
+	_demolish_button.focus_mode = Control.FOCUS_NONE
+	_demolish_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_demolish_button.add_theme_font_size_override("font_size", 13)
+	_demolish_button.add_theme_color_override("font_color", Color("ff9a8a"))
+	_demolish_button.pressed.connect(_on_demolish_pressed)
+	_demolish_button.mouse_exited.connect(_stop_asking)
+	add_child(_demolish_button)
+
 
 ## [param next_tier_text] is empty if there is nothing better to rebuild into.
-func refresh(sim: FarmSim, hex: Vector2i, description: String, next_tier_text: String) -> void:
+func refresh(sim: FarmSim, hex: Vector2i, description: String, next_tier_text: String,
+		demolish_text: String) -> void:
+	if hex != _shown_hex:
+		_shown_hex = hex
+		_is_asking = false
+	_demolish_button.text = ("Press again: " if _is_asking else "") + demolish_text
+	_demolish_button.disabled = \
+			sim.get_demolish_problem(hex) != FarmSim.DemolishProblem.NONE
 	_description.text = description
 	var workplace := sim.get_workplace(hex)
 	_staff_row.visible = workplace != null
@@ -62,3 +83,17 @@ func refresh(sim: FarmSim, hex: Vector2i, description: String, next_tier_text: S
 	for upgrade in _upgrade_buttons:
 		_upgrade_buttons[upgrade].visible = upgrades.has(upgrade)
 		_upgrade_buttons[upgrade].refresh(sim)
+
+
+func _on_demolish_pressed() -> void:
+	if _is_asking:
+		_is_asking = false
+		demolish_confirmed.emit()
+	else:
+		_is_asking = true
+		_demolish_button.text = "Press again: " + _demolish_button.text
+
+
+func _stop_asking() -> void:
+	_is_asking = false
+	_demolish_button.text = _demolish_button.text.trim_prefix("Press again: ")

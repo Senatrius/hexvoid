@@ -34,6 +34,7 @@
 [ext_resource type="Resource" uid="uid://cwrk5v41vas22" path="res://game/farm/upgrades/finer_saws.tres" id="32_finer_saws"]
 [ext_resource type="Resource" uid="uid://cxcn2vsikvu20" path="res://game/farm/upgrades/timber_frames.tres" id="33_timber_frames"]
 [ext_resource type="Script" uid="uid://cwugtd78w8xvf" path="res://game/farm/building_material.gd" id="40_material"]
+[ext_resource type="Script" uid="uid://b018mwci556vh" path="res://game/farm/home_needs.gd" id="50_needs"]
 
 [sub_resource type="Resource" id="farmstead_workshop"]
 script = ExtResource("40_material")
@@ -113,6 +114,11 @@ place = 4
 made_by = ExtResource("4_nrqk6")
 amount = 40
 
+[sub_resource type="Resource" id="hut_needs"]
+script = ExtResource("50_needs")
+food = 40.0
+wood = 2.0
+
 [resource]
 script = ExtResource("1_script")
 farmstead_tiers = Array[ExtResource("1_ladcr")]([ExtResource("9_5cb6t")])
@@ -125,3 +131,4 @@ craft_buildings = Array[ExtResource("1_g84bl")]([ExtResource("2_siisb"), ExtReso
 craft_building_tiers = Array[ExtResource("1_ladcr")]([ExtResource("2_ot71k")])
 building_materials = Array[ExtResource("40_material")]([SubResource("farmstead_workshop"), SubResource("farmstead_sawmill"), SubResource("farmstead_smelter"), SubResource("farmstead_goldsmith"), SubResource("lumber_camp_workshop"), SubResource("lumber_camp_smelter"), SubResource("mine_sawmill"), SubResource("mine_smelter"), SubResource("home_sawmill"), SubResource("home_smelter"), SubResource("craft_sawmill"), SubResource("craft_smelter")])
 upgrades = Array[ExtResource("20_upgrade")]([ExtResource("21_faster_growth"), ExtResource("22_better_seed"), ExtResource("23_longer_reach"), ExtResource("24_sickles"), ExtResource("25_sharper_axes"), ExtResource("26_iron_axes"), ExtResource("27_iron_picks"), ExtResource("28_bunk_beds"), ExtResource("29_fine_wages"), ExtResource("30_heavy_hammers"), ExtResource("31_masterwork"), ExtResource("32_finer_saws"), ExtResource("33_timber_frames")])
+hut_needs = SubResource("hut_needs")
