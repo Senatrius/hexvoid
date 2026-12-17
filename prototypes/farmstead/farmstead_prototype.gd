@@ -1,9 +1,9 @@
 extends Node2D
-## Playable test of the opening: one camp, one abandoned field and some ruins,
-## with each building unlocked by the step before it.
+## Playable test of a young settlement: the opening unlocks each building in
+## turn, then huts make room for workers, who are assigned to buildings.
 ## Connects FarmSim to the board and the side panel. No game rules live here.
 
-enum Placing { NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP }
+enum Placing { NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT }
 
 const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 	TerrainMap.Soil.POOR: "Poor soil",
@@ -30,6 +30,7 @@ var _placing := Placing.NOTHING
 @onready var _farmland_button: Button = %FarmlandButton
 @onready var _worker_button: Button = %WorkerButton
 @onready var _camp_button: Button = %CampButton
+@onready var _hut_button: Button = %HutButton
 @onready var _hover_label: Label = %HoverLabel
 @onready var _restart_button: Button = %RestartButton
 @onready var _new_map_button: Button = %NewMapButton
@@ -37,11 +38,13 @@ var _placing := Placing.NOTHING
 
 func _ready() -> void:
 	_board.hex_clicked.connect(_on_hex_clicked)
+	_board.hex_right_clicked.connect(_on_hex_right_clicked)
 	_board.hover_changed.connect(_on_hover_changed)
 	_panel.mouse_entered.connect(_board.clear_hover)
 	_farmstead_button.pressed.connect(_toggle_placing.bind(Placing.FARMSTEAD))
 	_farmland_button.pressed.connect(_toggle_placing.bind(Placing.FARMLAND))
 	_camp_button.pressed.connect(_toggle_placing.bind(Placing.LUMBER_CAMP))
+	_hut_button.pressed.connect(_toggle_placing.bind(Placing.HUT))
 	_worker_button.pressed.connect(func() -> void: _sim.hire_worker())
 	_restart_button.pressed.connect(_start_settlement)
 	_new_map_button.pressed.connect(_start_new_map)
@@ -55,6 +58,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Right-clicks on the grid arrive through the board; this one is beside it.
 	var is_right_click: bool = event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_RIGHT
 	if _placing != Placing.NOTHING \
@@ -92,9 +96,9 @@ func _refresh() -> void:
 	_food_label.text = "Food: %d" % _sim.food
 	_wood_label.text = "Wood: %d" % _sim.wood
 	_wood_label.visible = _sim.wood > 0 or _sim.are_lumber_camps_unlocked
-	_counts_label.text = "Farmsteads %d, fields %d\nWorkers %d, lumber camps %d" % [
-			_sim.farmsteads.size(), _sim.farmland.size(),
-			_sim.worker_count, _sim.lumber_camps.size()]
+	_counts_label.text = "Workers %d of %d, %d idle\nFarmland %d" % [
+			_sim.worker_count, _sim.get_housing(), _sim.idle_worker_count,
+			_sim.farmland.size()]
 	_counts_label.visible = has_farmstead
 	_hint_label.text = _get_hint()
 
@@ -106,12 +110,16 @@ func _refresh() -> void:
 	_refresh_placing_button(_camp_button, Placing.LUMBER_CAMP, "Lumber camp",
 			_sim.get_lumber_camp_cost(), _sim.get_lumber_camp_wood_cost(),
 			_sim.can_afford_lumber_camp())
-	_worker_button.text = "Worker (%s)" % _format_cost(
-			_sim.get_worker_cost(), _sim.get_worker_wood_cost())
+	_refresh_placing_button(_hut_button, Placing.HUT, "Hut",
+			_sim.get_hut_cost(), _sim.get_hut_wood_cost(), _sim.can_afford_hut())
+	var has_room := _sim.worker_count < _sim.get_housing()
+	_worker_button.text = "Worker (%s)" % (
+			_format_cost(_sim.get_worker_cost(), 0) if has_room else "no room")
 	_worker_button.disabled = not _sim.can_hire_worker()
 	_farmland_button.visible = has_farmstead
 	_worker_button.visible = has_farmstead
 	_camp_button.visible = _sim.are_lumber_camps_unlocked
+	_hut_button.visible = _sim.are_huts_unlocked()
 
 	_board.placeable_hexes = _get_placeable_hexes()
 	_refresh_hover()
@@ -138,6 +146,8 @@ func _get_placeable_hexes() -> Array[Vector2i]:
 			return _sim.get_expansion_hexes()
 		Placing.LUMBER_CAMP:
 			return _sim.get_lumber_camp_sites()
+		Placing.HUT:
+			return _sim.get_hut_sites()
 		_:
 			return []
 
@@ -171,7 +181,9 @@ func _get_hint() -> String:
 		Placing.FARMLAND:
 			return "Pick a blue-edged hex. Trees there are cleared for good. Right-click cancels."
 		Placing.LUMBER_CAMP:
-			return "Pick a blue-edged hex. Orange marks the trees it will chop. Right-click cancels."
+			return "Pick a blue-edged hex. Orange marks the trees its workers will chop. Right-click cancels."
+		Placing.HUT:
+			return "Pick a blue-edged hex. Huts touch the camp or another hut. Trees there are cleared."
 	if _sim.farmsteads.is_empty():
 		if _sim.can_afford_farmstead():
 			return "Enough food for a farmstead. Build it near the field."
@@ -179,9 +191,15 @@ func _get_hint() -> String:
 	if _sim.worker_count == 0:
 		return "The field grows on its own now, but you still harvest it. Save up for a worker."
 	if not _sim.are_lumber_camps_unlocked:
+		if _sim.idle_worker_count == _sim.worker_count:
+			return "Your worker is idle. Click the farmstead (F) to send them there."
 		return "Your worker can explore the ancient ruins (?). Click them."
 	if _sim.lumber_camps.is_empty():
 		return "The ruins taught you to build lumber camps. Place one near a forest."
+	if _sim.idle_worker_count > 0:
+		return "You have idle workers. Click a farmstead or lumber camp to send one there."
+	if _sim.huts.is_empty():
+		return "The camp has little room. Save up for a hut to house more workers."
 	return "The land is yours. Click fields and bright trees to speed them up."
 
 
@@ -189,14 +207,17 @@ func _describe_hex(hex: Variant) -> String:
 	if hex == null:
 		return "Point at a hex to inspect it."
 	if hex == _sim.settlement_hex:
-		return "Your camp"
+		return "Your camp: room for %d workers" % balance.settlement_housing
+	if _sim.huts.has(hex):
+		return "Hut: room for %d workers" % balance.hut_housing
 	if _sim.ruins.has(hex):
 		return "Ancient ruins\n%s" % ("Click to explore" if _sim.can_explore_ruins()
 				else "You need a worker to explore them")
 	if _sim.farmsteads.has(hex):
-		return "Farmstead: fields within %d hexes grow on their own" % balance.farmstead_reach
+		return "Farmstead, fields in reach: %d\n%s" % [
+				_sim.get_fields_in_farmstead_reach(hex).size(), _describe_workers(hex)]
 	if _sim.lumber_camps.has(hex):
-		return _describe_camp(hex)
+		return "%s\n%s" % [_describe_camp(hex), _describe_workers(hex)]
 
 	var lines := PackedStringArray()
 	if _is_camp_or_site(hex):
@@ -213,14 +234,19 @@ func _describe_hex(hex: Variant) -> String:
 	return "\n".join(lines)
 
 
+func _describe_workers(hex: Vector2i) -> String:
+	return "Workers: %d (can use %d)\nClick adds one, right-click removes one" % [
+			_sim.get_workplace(hex).cooldowns.size(), _sim.get_useful_worker_count(hex)]
+
+
 func _describe_camp(hex: Vector2i) -> String:
 	var reached := _sim.get_forests_in_camp_reach(hex)
 	var shared := reached.filter(func(forest: Vector2i) -> bool:
 		return _sim.lumber_camps.keys().any(func(camp: Vector2i) -> bool:
 			return camp != hex and HexMath.distance(camp, forest) <= balance.camp_reach))
-	var text := "Lumber camp: %d forests in reach" % reached.size()
+	var text := "Lumber camp, forests in reach: %d" % reached.size()
 	if not shared.is_empty():
-		text += ", %d shared with other camps" % shared.size()
+		text += " (%d shared with other camps)" % shared.size()
 	return text
 
 
@@ -233,9 +259,18 @@ func _center_board() -> void:
 func _on_hex_clicked(hex: Vector2i) -> void:
 	if _try_place(hex):
 		_set_placing(Placing.NOTHING)
+	elif _placing == Placing.NOTHING and _sim.get_workplace(hex) != null:
+		_sim.assign_worker(hex)
 	elif not _sim.explore_ruins(hex):
 		# Includes clicks on land you already own while choosing a spot.
 		_sim.work(hex)
+
+
+func _on_hex_right_clicked(hex: Vector2i) -> void:
+	if _placing != Placing.NOTHING:
+		_set_placing(Placing.NOTHING)
+	else:
+		_sim.unassign_worker(hex)
 
 
 func _try_place(hex: Vector2i) -> bool:
@@ -246,6 +281,8 @@ func _try_place(hex: Vector2i) -> bool:
 			return _sim.buy_farmland_at(hex)
 		Placing.LUMBER_CAMP:
 			return _sim.buy_lumber_camp_at(hex)
+		Placing.HUT:
+			return _sim.buy_hut_at(hex)
 		_:
 			return false
 

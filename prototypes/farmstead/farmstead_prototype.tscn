@@ -55,27 +55,32 @@ layout_mode = 2
 
 [node name="FarmsteadButton" type="Button" parent="Hud/Panel/Margin/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
 [node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1113660904]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
 [node name="WorkerButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2006192272]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
 [node name="CampButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=525005826]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+
+[node name="HutButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
 [node name="HoverLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=1133660546]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 108)
+custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 autowrap_mode = 3
 
@@ -84,12 +89,18 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="RestartButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=318221984]
-unique_name_in_owner = true
+[node name="MapButtons" type="HBoxContainer" parent="Hud/Panel/Margin/Rows"]
 layout_mode = 2
-text = "Restart this map"
+theme_override_constants/separation = 8
 
-[node name="NewMapButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1596873800]
+[node name="RestartButton" type="Button" parent="Hud/Panel/Margin/Rows/MapButtons" unique_id=318221984]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+text = "Restart map"
+
+[node name="NewMapButton" type="Button" parent="Hud/Panel/Margin/Rows/MapButtons" unique_id=1596873800]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 text = "New map"

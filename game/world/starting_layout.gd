@@ -23,6 +23,8 @@ static func generate(terrain: TerrainMap, layout_seed: int) -> StartingLayout:
 
 	# Trying camps in random order finds one that has a usable field in range.
 	for settlement in _shuffled(open_hexes, rng):
+		if _count_open_neighbors(terrain, settlement) < 3:
+			continue # The village needs room to grow.
 		var fields := open_hexes.filter(func(hex: Vector2i) -> bool:
 			var distance := HexMath.distance(settlement, hex)
 			return distance >= FIELD_MIN_DISTANCE and distance <= FIELD_MAX_DISTANCE \

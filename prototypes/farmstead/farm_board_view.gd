@@ -4,6 +4,7 @@ extends Node2D
 ## Placeholder visuals: it only reads the simulation and never changes it.
 
 signal hex_clicked(hex: Vector2i)
+signal hex_right_clicked(hex: Vector2i)
 ## The hex under the mouse changed. Null when the mouse left the grid.
 signal hover_changed(hex: Variant)
 
@@ -14,6 +15,7 @@ const SOIL_COLORS: Dictionary[TerrainMap.Soil, Color] = {
 }
 const HOVER_LINE := Color("ffffff")
 const SETTLEMENT := Color("2f6fb3")
+const HUT := Color("5b9bd5")
 const FARMSTEAD := Color("b5533c")
 const LUMBER_CAMP := Color("7a4fa3")
 const RUINS := Color("8d949c")
@@ -69,11 +71,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_set_hovered(_hex_at(event))
 	elif event is InputEventMouseButton and event.pressed \
-			and event.button_index == MOUSE_BUTTON_LEFT:
+			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		var hex: Variant = _hex_at(event)
-		if hex != null:
+		if hex == null:
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
 			hex_clicked.emit(hex)
-			get_viewport().set_input_as_handled()
+		else:
+			hex_right_clicked.emit(hex)
+		get_viewport().set_input_as_handled()
 
 
 func _draw() -> void:
@@ -92,10 +98,12 @@ func _draw() -> void:
 	for hex in _flashes:
 		_draw_hex(hex, 0.95, Color(Color.WHITE, _flashes[hex]))
 	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
+	for hex in _sim.huts:
+		_draw_building(hex, HUT, "H")
 	for hex in _sim.farmsteads:
-		_draw_building(hex, FARMSTEAD, "F")
+		_draw_building(hex, FARMSTEAD, "F%d" % _sim.farmsteads[hex].cooldowns.size())
 	for hex in _sim.lumber_camps:
-		_draw_building(hex, LUMBER_CAMP, "L")
+		_draw_building(hex, LUMBER_CAMP, "L%d" % _sim.lumber_camps[hex].cooldowns.size())
 	for hex in _sim.ruins:
 		_draw_building(hex, RUINS, "?")
 	if _hovered != null:
@@ -127,12 +135,12 @@ func _draw_forest(hex: Vector2i, growth: float) -> void:
 		]), color)
 
 
-func _draw_building(hex: Vector2i, color: Color, letter: String) -> void:
+func _draw_building(hex: Vector2i, color: Color, label: String) -> void:
 	_draw_hex(hex, 0.9, color)
-	var font_size := roundi(hex_size * 0.8)
-	var baseline := HexMath.to_pixel(hex, hex_size) + Vector2(-hex_size * 0.5, font_size * 0.36)
-	draw_string(ThemeDB.fallback_font, baseline, letter,
-			HORIZONTAL_ALIGNMENT_CENTER, hex_size, font_size)
+	var font_size := roundi(hex_size * 0.7)
+	var baseline := HexMath.to_pixel(hex, hex_size) + Vector2(-hex_size, font_size * 0.36)
+	draw_string(ThemeDB.fallback_font, baseline, label,
+			HORIZONTAL_ALIGNMENT_CENTER, hex_size * 2.0, font_size)
 
 
 func _draw_hex(hex: Vector2i, fill: float, color: Color, filled := true) -> void:

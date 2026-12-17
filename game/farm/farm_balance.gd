@@ -43,20 +43,26 @@ extends Resource
 @export_group("Lumber camps")
 ## How many hexes away a camp can chop.
 @export_range(1, 5) var camp_reach := 2
-## Seconds a camp needs between two chops.
-@export_range(0.1, 60.0, 0.1, "or_greater") var camp_chop_seconds := 3.0
+## Seconds a worker needs between two chops.
+@export_range(0.1, 60.0, 0.1, "or_greater") var worker_chop_seconds := 6.0
 @export_range(0, 1000, 1, "or_greater") var camp_base_cost := 120
 ## Wood cost of the second camp. The first one needs none.
 @export_range(0, 1000, 1, "or_greater") var camp_base_wood_cost := 10
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 3.0, 0.01) var camp_cost_growth := 1.6
 
+@export_group("Housing")
+## Workers the settlers' camp houses without any huts.
+@export_range(1, 100, 1, "or_greater") var settlement_housing := 2
+@export_range(1, 100, 1, "or_greater") var hut_housing := 3
+@export_range(0, 10000, 1, "or_greater") var hut_base_cost := 150
+@export_range(0, 10000, 1, "or_greater") var hut_base_wood_cost := 25
+## Applies to both the food and the wood cost.
+@export_range(1.0, 5.0, 0.01) var hut_cost_growth := 1.6
+
 @export_group("Workers")
 @export_range(1, 1000, 1, "or_greater") var worker_base_cost := 80
-## Wood cost of the second worker. The first one needs none.
-@export_range(0, 1000, 1, "or_greater") var worker_base_wood_cost := 5
-## Applies to both the food and the wood cost.
-@export_range(1.0, 3.0, 0.01) var worker_cost_growth := 1.5
+@export_range(1.0, 3.0, 0.01) var worker_cost_growth := 1.2
 ## Seconds a worker needs between two harvests.
 @export_range(0.1, 60.0, 0.1, "or_greater") var worker_harvest_seconds := 2.0
 
