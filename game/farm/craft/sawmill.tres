@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CraftBuildingDefinition" format=3 uid="uid://dax7hrubmqrmu"]
+
+[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="1_thxbg"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="2_vkhdw"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="3_mwym8"]
+[ext_resource type="Resource" uid="uid://cwrk5v41vas22" path="res://game/farm/craft/finer_saws.tres" id="4_8133v"]
+[ext_resource type="Resource" uid="uid://cxcn2vsikvu20" path="res://game/farm/craft/timber_frames.tres" id="5_mr3bu"]
+
+[resource]
+script = ExtResource("2_vkhdw")
+id = &"sawmill"
+display_name = "Sawmill"
+map_letter = "Sa"
+map_color = Color(0.54901963, 0.38431373, 0.22352941, 1)
+product_name = "Planks"
+wood_per_product = 3
+base_food_cost = 300
+base_wood_cost = 50
+upgrades = Array[ExtResource("3_mwym8")]([ExtResource("4_8133v"), ExtResource("5_mr3bu")])

@@ -5,7 +5,7 @@ extends Node2D
 ## hidden until buildings stand close enough to see it.
 ## Connects FarmSim to the board and the side panels. No game rules live here.
 
-enum Placing { NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT, CRAFT_BUILDING, BETTER_HOME }
+enum Placing { NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT, CRAFT_BUILDING, BETTER_BUILDING }
 
 const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 	TerrainMap.Soil.POOR: "Poor soil",
@@ -51,7 +51,7 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _worker_button: Button = %WorkerButton
 @onready var _camp_button: Button = %CampButton
 @onready var _hut_button: Button = %HutButton
-@onready var _home_button: Button = %HomeButton
+@onready var _improve_button: Button = %ImproveButton
 @onready var _hover_label: Label = %HoverLabel
 @onready var _autosave_timer: Timer = %AutosaveTimer
 @onready var _away_dialog: AcceptDialog = %AwayDialog
@@ -70,7 +70,7 @@ func _ready() -> void:
 	_farmland_button.pressed.connect(_toggle_placing.bind(Placing.FARMLAND))
 	_camp_button.pressed.connect(_toggle_placing.bind(Placing.LUMBER_CAMP))
 	_hut_button.pressed.connect(_toggle_placing.bind(Placing.HUT))
-	_home_button.pressed.connect(_toggle_placing.bind(Placing.BETTER_HOME))
+	_improve_button.pressed.connect(_toggle_placing.bind(Placing.BETTER_BUILDING))
 	_worker_button.pressed.connect(func() -> void: _sim.hire_worker())
 	_restart_button.pressed.connect(_start_settlement)
 	_new_map_button.pressed.connect(_start_new_map)
@@ -256,10 +256,11 @@ func _refresh() -> void:
 	_worker_button.visible = has_farmstead
 	_camp_button.visible = _sim.are_lumber_camps_unlocked
 	_hut_button.visible = _sim.are_huts_unlocked()
-	_home_button.visible = _sim.are_homes_unlocked()
-	_home_button.text = "Cancel" if _placing == Placing.BETTER_HOME else "Improve a home"
-	_home_button.disabled = _placing != Placing.BETTER_HOME \
-			and _sim.get_improvable_homes().is_empty()
+	_improve_button.visible = _sim.are_tiers_unlocked()
+	_improve_button.text = "Cancel" if _placing == Placing.BETTER_BUILDING \
+			else "Improve a building"
+	_improve_button.disabled = _placing != Placing.BETTER_BUILDING \
+			and _sim.get_improvable_hexes().is_empty()
 
 	_refresh_panels()
 	if _sim.revealed.size() != _known_hex_count:
@@ -321,8 +322,8 @@ func _get_placeable_hexes() -> Array[Vector2i]:
 			return _sim.get_lumber_camp_sites()
 		Placing.HUT, Placing.CRAFT_BUILDING:
 			return _sim.get_village_sites()
-		Placing.BETTER_HOME:
-			return _sim.get_improvable_homes()
+		Placing.BETTER_BUILDING:
+			return _sim.get_improvable_hexes()
 		_:
 			return []
 
@@ -352,17 +353,17 @@ func _is_camp_or_site(hex: Vector2i) -> bool:
 func _get_hint() -> String:
 	match _placing:
 		Placing.FARMSTEAD:
-			return "Pick a blue-edged hex. Fields inside the orange area will grow on their own."
+			return "Pick a green-edged hex. Fields inside the orange area will grow on their own."
 		Placing.FARMLAND:
-			return "Pick a blue-edged hex. Trees there are cleared for good. Right-click cancels."
+			return "Pick a green-edged hex. Trees there are cleared for good. Right-click cancels."
 		Placing.LUMBER_CAMP:
-			return "Pick a blue-edged hex. Orange marks the trees its workers will chop. Right-click cancels."
+			return "Pick a green-edged hex. Orange marks the trees its workers will chop. Right-click cancels."
 		Placing.HUT:
-			return "Pick a blue-edged hex. Huts touch the rest of the village. Trees there are cleared."
+			return "Pick a green-edged hex. Huts touch the rest of the village. Trees there are cleared."
 		Placing.CRAFT_BUILDING:
-			return "Pick a blue-edged hex in the village. Trees there are cleared."
-		Placing.BETTER_HOME:
-			return "Pick a blue-edged home to rebuild. Point at it to see the cost."
+			return "Pick a green-edged hex in the village. Trees there are cleared."
+		Placing.BETTER_BUILDING:
+			return "Pick a green-edged building to rebuild. Point at any building to see the cost."
 	if _sim.farmsteads.is_empty():
 		if _sim.can_afford_farmstead():
 			return "Enough food for a farmstead. Build it near the field."
@@ -385,8 +386,8 @@ func _get_hint() -> String:
 		if _sim.get_unexplored_caves().is_empty():
 			return "Mountains can hide caves. Build outward to reveal more of the land."
 		return "With tools, someone could explore the caves in the mountains."
-	if _sim.are_homes_unlocked() and not _sim.get_improvable_homes().is_empty():
-		return "You can rebuild a home to house more workers."
+	if not _sim.get_improvable_hexes().is_empty():
+		return "You can rebuild one of your buildings into something better."
 	return "The land is yours. Click fields and bright trees to speed them up."
 
 
@@ -395,6 +396,8 @@ func _describe_hex(hex: Variant) -> String:
 		return "Point at a hex to inspect it.\nMove: WASD or middle mouse\nZoom: mouse wheel\nBack to camp: H"
 	if hex == _sim.settlement_hex:
 		return "Your camp: room for %d workers" % balance.settlement_housing
+	if _placing == Placing.BETTER_BUILDING and _sim.get_next_tier(hex) != null:
+		return _describe_next_tier(hex)
 	if _sim.huts.has(hex):
 		return _describe_home(hex)
 	if _sim.ruins.has(hex):
@@ -403,9 +406,9 @@ func _describe_hex(hex: Variant) -> String:
 	if _terrain.mountains.has(hex):
 		return _describe_mountain(hex)
 	if _sim.craft_buildings.has(hex):
-		return _describe_craft_building(_sim.craft_buildings[hex])
+		return _describe_craft_building(hex)
 	if _sim.farmsteads.has(hex):
-		return "Farmstead, fields in reach: %d\n%s" % [
+		return "%s, fields in reach: %d\n%s" % [_get_building_name(hex, "Farmstead"),
 				_sim.get_fields_in_farmstead_reach(hex).size(), _describe_workers(hex)]
 	if _sim.lumber_camps.has(hex):
 		return "%s\n%s" % [_describe_camp(hex), _describe_workers(hex)]
@@ -426,23 +429,34 @@ func _describe_hex(hex: Variant) -> String:
 
 
 func _describe_home(hex: Vector2i) -> String:
-	var level := _sim.huts[hex]
-	var display_name := "Hut" if level == 0 else balance.homes[level - 1].display_name
-	var text := "%s: room for %d workers" % [display_name, _sim.get_home_housing(level)]
-	var next_home := _sim.get_next_home(hex)
-	if next_home == null or not _sim.are_homes_unlocked():
-		return text
+	var tier := _sim.get_current_tier(hex)
+	return "%s: room for %d workers" % ["Hut" if tier == null else tier.display_name,
+			_sim.get_home_housing(_sim.huts[hex])]
+
+
+## Shown instead of the usual text while choosing what to improve.
+func _describe_next_tier(hex: Vector2i) -> String:
+	var tier := _sim.get_next_tier(hex)
 	var costs := PackedStringArray([
-			_format_cost(_sim.get_home_food_cost(next_home), _sim.get_home_wood_cost(next_home))])
-	for product in next_home.product_costs:
-		costs.append("%d %s" % [_sim.get_home_product_cost(next_home, product),
+			_format_cost(_sim.get_tier_food_cost(tier), _sim.get_tier_wood_cost(tier))])
+	for product in tier.product_costs:
+		costs.append("%d %s" % [_sim.get_tier_product_cost(tier, product),
 				product.product_name.to_lower()])
-	return "%s\nNext: %s, room for %d\n%s" % [text, next_home.display_name,
-			_sim.get_home_housing(level + 1), ", ".join(costs)]
+	var benefit := ""
+	if tier is HomeDefinition:
+		benefit = "Room for %d workers" % _sim.get_home_housing(_sim.huts[hex] + 1)
+	elif tier is WorkplaceTier:
+		benefit = tier.description
+	return "%s\n%s\n%s" % [tier.display_name, benefit, ", ".join(costs)]
 
 
-func _describe_craft_building(building: FarmSim.CraftBuilding) -> String:
-	var definition := building.definition
+func _get_building_name(hex: Vector2i, plain_name: String) -> String:
+	var tier := _sim.get_current_tier(hex)
+	return plain_name if tier == null else tier.display_name
+
+
+func _describe_craft_building(hex: Vector2i) -> String:
+	var definition := _sim.craft_buildings[hex].definition
 	var ingredients := PackedStringArray()
 	if definition.food_per_product > 0:
 		ingredients.append("%d food" % definition.food_per_product)
@@ -451,8 +465,9 @@ func _describe_craft_building(building: FarmSim.CraftBuilding) -> String:
 	for mineral in definition.minerals_per_product:
 		ingredients.append("%d %s" % [
 				definition.minerals_per_product[mineral], mineral.display_name.to_lower()])
-	return "%s: makes %s\nEach takes %s\n%.1f s per worker\nClick to speed it up" % [
-			definition.display_name, definition.product_name.to_lower(), ", ".join(ingredients),
+	return "%s: makes %s\n%s make %d\n%.1f s per worker\nClick to speed it up" % [
+			_get_building_name(hex, definition.display_name), definition.product_name.to_lower(),
+			", ".join(ingredients), _sim.get_products_per_batch(hex),
 			_sim.get_craft_seconds(definition)]
 
 
@@ -468,8 +483,11 @@ func _describe_mountain(hex: Vector2i) -> String:
 		return "Cave with %s\nClick to build a mine: %d food, %d wood, %d %s" % [
 				mineral.display_name.to_lower(), _sim.get_mine_cost(),
 				_sim.get_mine_wood_cost(), _sim.get_mine_equipment_cost(), equipment]
-	return "%s mine: one piece every %.1f s per worker\nWorkers: %d\n%s" % [
-			mineral.display_name, _sim.get_mining_seconds(mineral),
+	var title := mineral.display_name
+	if _sim.get_second_mineral_share(hex) > 0.0:
+		title += " and some " + _sim.mines[hex].second_mineral.display_name.to_lower()
+	return "%s\nOne piece every %.1f s per worker\nWorkers: %d\n%s" % [
+			title, _sim.get_mining_seconds(mineral),
 			_sim.mines[hex].worker_count, ASSIGN_HELP]
 
 
@@ -491,7 +509,8 @@ func _describe_camp(hex: Vector2i) -> String:
 	var shared := reached.filter(func(forest: Vector2i) -> bool:
 		return _sim.lumber_camps.keys().any(func(camp: Vector2i) -> bool:
 			return camp != hex and HexMath.distance(camp, forest) <= balance.camp_reach))
-	var text := "Lumber camp, forests in reach: %d" % reached.size()
+	var text := "%s, forests in reach: %d" % [
+			_get_building_name(hex, "Lumber camp"), reached.size()]
 	if not shared.is_empty():
 		text += " (%d shared with other camps)" % shared.size()
 	return text
@@ -540,8 +559,8 @@ func _try_place(hex: Vector2i) -> bool:
 			return _sim.buy_hut_at(hex)
 		Placing.CRAFT_BUILDING:
 			return _sim.buy_craft_building_at(hex, _placing_definition)
-		Placing.BETTER_HOME:
-			return _sim.improve_home(hex)
+		Placing.BETTER_BUILDING:
+			return _sim.improve(hex)
 		_:
 			return false
 

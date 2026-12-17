@@ -27,6 +27,9 @@ extends Resource
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 5.0, 0.01) var farmstead_cost_growth := 1.8
 
+## What farmsteads can be rebuilt into, one after the other.
+@export var farmstead_tiers: Array[WorkplaceTier] = []
+
 @export_group("Ruins")
 @export_range(0, 1000, 1, "or_greater") var ruins_food := 40
 @export_range(0, 1000, 1, "or_greater") var ruins_wood := 10
@@ -63,6 +66,8 @@ extends Resource
 @export_range(0, 1000, 1, "or_greater") var camp_base_wood_cost := 10
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 3.0, 0.01) var camp_cost_growth := 1.6
+## What lumber camps can be rebuilt into, one after the other.
+@export var lumber_camp_tiers: Array[WorkplaceTier] = []
 
 @export_group("Housing")
 ## Workers the settlers' camp houses without any huts.
@@ -93,6 +98,8 @@ extends Resource
 @export_range(0, 1000, 1, "or_greater") var mine_base_equipment := 12
 ## Applies to every cost of exploring caves and of building mines.
 @export_range(1.0, 5.0, 0.01) var mining_cost_growth := 1.5
+## What mines can be rebuilt into, one after the other.
+@export var mine_tiers: Array[WorkplaceTier] = []
 
 @export_group("Offline")
 ## Longer absences count as this many hours.
@@ -101,6 +108,10 @@ extends Resource
 @export_group("Craft buildings")
 ## Every kind of craft building, in the order the panel shows them.
 @export var craft_buildings: Array[CraftBuildingDefinition] = []
+## Better versions of all craft buildings. They are listed here and not in the
+## buildings, because their costs name buildings too and Godot can't load
+## resources that refer to each other in a circle.
+@export var craft_building_tiers: Array[WorkplaceTier] = []
 
 
 func get_soil_food(soil: TerrainMap.Soil) -> int:
@@ -126,6 +137,12 @@ func find_craft_building(id: StringName) -> CraftBuildingDefinition:
 		if definition.id == id:
 			return definition
 	return null
+
+
+## What a craft building can be rebuilt into, one after the other.
+func get_craft_building_tiers(definition: CraftBuildingDefinition) -> Array[WorkplaceTier]:
+	return craft_building_tiers.filter(func(tier: WorkplaceTier) -> bool:
+		return tier.craft_building == definition)
 
 
 func find_upgrade(id: StringName) -> UpgradeDefinition:

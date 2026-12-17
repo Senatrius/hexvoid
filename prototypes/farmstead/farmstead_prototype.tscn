@@ -16,7 +16,7 @@ balance = ExtResource("2_balance")
 unique_name_in_owner = true
 script = ExtResource("3_board")
 
-[node name="Camera" type="Camera2D" parent="."]
+[node name="Camera" type="Camera2D" parent="." unique_id=845955335]
 unique_name_in_owner = true
 script = ExtResource("4_camera")
 
@@ -24,12 +24,12 @@ script = ExtResource("4_camera")
 
 [node name="Panel" type="PanelContainer" parent="Hud" unique_id=1246059644]
 unique_name_in_owner = true
-theme_override_styles/panel = SubResource("solid_panel")
 custom_minimum_size = Vector2(320, 0)
 anchors_preset = 9
 anchor_bottom = 1.0
 offset_right = 320.0
 grow_vertical = 2
+theme_override_styles/panel = SubResource("solid_panel")
 
 [node name="Margin" type="MarginContainer" parent="Hud/Panel" unique_id=1790245556]
 layout_mode = 2
@@ -62,37 +62,37 @@ theme_override_font_sizes/font_size = 28
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="FarmsteadButton" type="Button" parent="Hud/Panel/Margin/Rows"]
-focus_mode = 0
+[node name="FarmsteadButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1054471655]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
+focus_mode = 0
 
 [node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1113660904]
-focus_mode = 0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
+focus_mode = 0
 
 [node name="WorkerButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2006192272]
-focus_mode = 0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
+focus_mode = 0
 
 [node name="CampButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=525005826]
-focus_mode = 0
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
-
-[node name="HutButton" type="Button" parent="Hud/Panel/Margin/Rows"]
 focus_mode = 0
+
+[node name="HutButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1688105532]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
+focus_mode = 0
 
-[node name="HomeButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+[node name="ImproveButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2002867984]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
@@ -109,27 +109,26 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="MapButtons" type="HBoxContainer" parent="Hud/Panel/Margin/Rows"]
+[node name="MapButtons" type="HBoxContainer" parent="Hud/Panel/Margin/Rows" unique_id=905207660]
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="RestartButton" type="Button" parent="Hud/Panel/Margin/Rows/MapButtons" unique_id=318221984]
-focus_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
 text = "Restart map"
 
 [node name="NewMapButton" type="Button" parent="Hud/Panel/Margin/Rows/MapButtons" unique_id=1596873800]
-focus_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+focus_mode = 0
 text = "New map"
 
-[node name="CraftPanel" type="PanelContainer" parent="Hud"]
+[node name="CraftPanel" type="PanelContainer" parent="Hud" unique_id=1915097666]
 unique_name_in_owner = true
-theme_override_styles/panel = SubResource("solid_panel")
 custom_minimum_size = Vector2(290, 0)
 anchors_preset = 11
 anchor_left = 1.0
@@ -138,34 +137,30 @@ anchor_bottom = 1.0
 offset_left = -290.0
 grow_horizontal = 0
 grow_vertical = 2
+theme_override_styles/panel = SubResource("solid_panel")
 
-[node name="Margin" type="MarginContainer" parent="Hud/CraftPanel"]
+[node name="Margin" type="MarginContainer" parent="Hud/CraftPanel" unique_id=1788985037]
 layout_mode = 2
 theme_override_constants/margin_left = 12
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 16
 
-[node name="CraftRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin"]
+[node name="CraftRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin" unique_id=621793270]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
-[node name="MineralsLabel" type="Label" parent="Hud/CraftPanel/Margin/CraftRows"]
+[node name="MineralsLabel" type="Label" parent="Hud/CraftPanel/Margin/CraftRows" unique_id=1810016533]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="AwayDialog" type="AcceptDialog" parent="Hud"]
+[node name="AwayDialog" type="AcceptDialog" parent="Hud" unique_id=1014959763]
 unique_name_in_owner = true
 title = "Welcome back"
 
-[node name="AutosaveTimer" type="Timer" parent="."]
-unique_name_in_owner = true
-wait_time = 10.0
-autostart = true
-
-[node name="PanelFoldButton" type="Button" parent="Hud"]
+[node name="PanelFoldButton" type="Button" parent="Hud" unique_id=1031263665]
 unique_name_in_owner = true
 offset_left = 320.0
 offset_right = 350.0
@@ -174,7 +169,7 @@ focus_mode = 0
 toggle_mode = true
 text = "<"
 
-[node name="CraftFoldButton" type="Button" parent="Hud"]
+[node name="CraftFoldButton" type="Button" parent="Hud" unique_id=274490353]
 unique_name_in_owner = true
 offset_left = 832.0
 offset_right = 862.0
@@ -182,3 +177,8 @@ offset_bottom = 34.0
 focus_mode = 0
 toggle_mode = true
 text = ">"
+
+[node name="AutosaveTimer" type="Timer" parent="." unique_id=1286990933]
+unique_name_in_owner = true
+wait_time = 10.0
+autostart = true

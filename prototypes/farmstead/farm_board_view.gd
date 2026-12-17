@@ -22,6 +22,7 @@ const LUMBER_CAMP := Color("7a4fa3")
 const MOUNTAIN := Color("565c66")
 const PEAK := Color("858d99")
 const CAVE := Color("16181c")
+const IMPROVED := Color("ffe9a8")
 const PROGRESS := Color("ffffff")
 const RUINS := Color("8d949c")
 const IN_REACH := Color("ff9d5c")
@@ -30,7 +31,7 @@ const SPROUT := Color("7fb04f")
 const RIPE := Color("f2c84b")
 const TREE := Color("1f5c3a")
 const TREE_IN_REACH := Color("35a35f")
-const PLACEABLE := Color("6cc4ff")
+const PLACEABLE := Color("8dff9c")
 const FLASH_SECONDS := 0.15
 const GATHER_FLASH := 0.7
 const CLICK_FLASH := 0.25
@@ -125,27 +126,20 @@ func _draw() -> void:
 	for hex in _sim.forests:
 		if _sim.revealed.has(hex):
 			_draw_forest(hex, _sim.forests[hex])
-	for hex in placeable_hexes:
-		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in reached_hexes:
 		_draw_hex(hex, 0.86, IN_REACH, false)
 	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
 	for hex in _sim.huts:
-		var level := _sim.huts[hex]
-		if level == 0:
-			_draw_building(hex, HUT, "H")
-		else:
-			var home := _sim.balance.homes[level - 1]
-			_draw_building(hex, home.map_color, home.map_letter)
+		_draw_improvable(hex, HUT, "H", "")
 	for hex in _sim.craft_buildings:
 		var building := _sim.craft_buildings[hex]
-		_draw_building(hex, building.definition.map_color,
-				building.definition.map_letter + str(building.worker_count))
+		_draw_improvable(hex, building.definition.map_color, building.definition.map_letter,
+				str(building.worker_count))
 		_draw_progress(hex, building.progress)
 	for hex in _sim.farmsteads:
-		_draw_building(hex, FARMSTEAD, "F%d" % _sim.farmsteads[hex].worker_count)
+		_draw_improvable(hex, FARMSTEAD, "F", str(_sim.farmsteads[hex].worker_count))
 	for hex in _sim.lumber_camps:
-		_draw_building(hex, LUMBER_CAMP, "L%d" % _sim.lumber_camps[hex].worker_count)
+		_draw_improvable(hex, LUMBER_CAMP, "L", str(_sim.lumber_camps[hex].worker_count))
 	for hex in _sim.get_unexplored_caves():
 		_draw_cave(hex, "?", Color.WHITE)
 	for hex in _sim.explored_caves:
@@ -153,12 +147,16 @@ func _draw() -> void:
 		if _sim.mines.has(hex):
 			_draw_building(hex, mineral.map_color,
 					mineral.map_letter + str(_sim.mines[hex].worker_count))
+			if _sim.mines[hex].level > 0:
+				_draw_hex(hex, 0.8, IMPROVED, false)
 			_draw_progress(hex, _sim.mines[hex].progress)
 		else:
 			_draw_cave(hex, mineral.map_letter, mineral.map_color.lightened(0.3))
 	for hex in _sim.ruins:
 		if _sim.revealed.has(hex):
 			_draw_building(hex, RUINS, "?")
+	for hex in placeable_hexes:
+		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in _flashes:
 		_draw_hex(hex, 0.95, Color(Color.WHITE, _flashes[hex]))
 	if _hovered != null:
@@ -211,6 +209,16 @@ func _draw_progress(hex: Vector2i, progress: float) -> void:
 			Vector2(1.0, 0.16) * hex_size)
 	draw_rect(bar, Color(Color.BLACK, 0.5))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, bar.size.y)), PROGRESS)
+
+
+# Better versions have their own letter and color, and a light ring.
+func _draw_improvable(hex: Vector2i, color: Color, letter: String, suffix: String) -> void:
+	var tier := _sim.get_current_tier(hex)
+	if tier == null:
+		_draw_building(hex, color, letter + suffix)
+	else:
+		_draw_building(hex, tier.map_color, tier.map_letter + suffix)
+		_draw_hex(hex, 0.8, IMPROVED, false)
 
 
 func _draw_building(hex: Vector2i, color: Color, label: String) -> void:

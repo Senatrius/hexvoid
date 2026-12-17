@@ -15,6 +15,8 @@ enum Effect {
 	CRAFT_SPEED, ## Share added to the speed of workers in craft buildings.
 	CRAFT_CLICKS, ## Share added to what a click on a craft building does.
 	WORKER_PRICE, ## How much cheaper workers get: 1.0 halves the price.
+	OWN_CRAFT_SPEED, ## Like CRAFT_SPEED, but only for the kind of building selling it.
+	BUILDING_WOOD, ## How much less wood building takes: 1.0 halves it.
 }
 
 ## Identifies this in save files, so never change it once players have saves.

@@ -38,6 +38,7 @@ var mines: Dictionary[Vector2i, Mine] = {}
 var explored_caves: Dictionary[Vector2i, MineralDefinition] = {}
 ## How good each home is: 0 is a plain hut, 1 the first of balance.homes.
 var huts: Dictionary[Vector2i, int] = {}
+## In order of turns at scarce ingredients: the one waiting longest comes first.
 var craft_buildings: Dictionary[Vector2i, CraftBuilding] = {}
 var are_lumber_camps_unlocked := false
 var ruins_explored_count := 0
@@ -79,18 +80,17 @@ func tick(delta: float) -> void:
 		if has_farmstead_in_reach(hex):
 			farmland[hex] = minf(farmland[hex] + delta / get_grow_seconds(), 1.0)
 	for hex in forests:
-		forests[hex] = minf(forests[hex] + delta / balance.forest_regrow_seconds, 1.0)
+		forests[hex] = minf(forests[hex] + delta / get_forest_regrow_seconds(hex), 1.0)
 	for hex in farmsteads:
 		_tick_workers(farmsteads[hex], delta, get_harvest_seconds(),
-				get_fields_in_farmstead_reach.bind(hex), _harvest.bind(true))
+				get_fields_in_farmstead_reach.bind(hex), _harvest.bind(true),
+				get_fields_per_trip(hex))
 	for hex in lumber_camps:
 		_tick_workers(lumber_camps[hex], delta, get_chop_seconds(),
 				get_forests_in_camp_reach.bind(hex), _chop)
 	for hex in mines:
 		_advance_mine(hex, delta)
-	for hex in craft_buildings:
-		var building := craft_buildings[hex]
-		_advance_craft(hex, building.worker_count * delta / get_craft_seconds(building.definition))
+	_tick_craft_buildings(delta)
 
 
 # --- Saving ---
@@ -111,11 +111,14 @@ func to_save_data() -> Dictionary:
 		"huts": Dictionary(huts),
 		"explored_caves": explored_caves.keys(),
 		"mines": _map_values(mines, func(mine: Mine) -> Dictionary:
-			return {"workers": mine.worker_count, "progress": mine.progress}),
+			return {"workers": mine.worker_count, "progress": mine.progress, "level": mine.level,
+					"second_mineral": "" if mine.second_mineral == null
+							else String(mine.second_mineral.id),
+					"second_progress": mine.second_progress}),
 		"craft_buildings": _map_values(craft_buildings,
 			func(building: CraftBuilding) -> Dictionary:
 				return {"id": String(building.definition.id), "workers": building.worker_count,
-						"progress": building.progress}),
+						"progress": building.progress, "level": building.level}),
 		"minerals": _counts_to_data(_minerals),
 		"products": _counts_to_data(_products),
 		"upgrades": _counts_to_data(_upgrade_levels),
@@ -140,8 +143,9 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 		# Saves from before better homes only list where the huts are.
 		var level: int = data.huts[hex] if data.huts is Dictionary else 0
 		sim.huts[hex] = mini(level, farm_balance.homes.size())
-	_load_gathering_places(sim.farmsteads, data.farmsteads)
-	_load_gathering_places(sim.lumber_camps, data.lumber_camps)
+	_load_gathering_places(sim.farmsteads, data.farmsteads, farm_balance.farmstead_tiers.size())
+	_load_gathering_places(
+			sim.lumber_camps, data.lumber_camps, farm_balance.lumber_camp_tiers.size())
 	for hex: Vector2i in data.explored_caves:
 		if sim._caves.has(hex):
 			sim.explored_caves[hex] = sim._caves[hex]
@@ -150,6 +154,9 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 			var mine := Mine.new(sim.explored_caves[hex])
 			mine.worker_count = data.mines[hex].workers
 			mine.progress = data.mines[hex].progress
+			mine.level = mini(data.mines[hex].get("level", 0), farm_balance.mine_tiers.size())
+			mine.second_mineral = farm_balance.find_mineral(data.mines[hex].get("second_mineral", ""))
+			mine.second_progress = data.mines[hex].get("second_progress", 0.0)
 			sim.mines[hex] = mine
 	for hex: Vector2i in data.craft_buildings:
 		var saved: Dictionary = data.craft_buildings[hex]
@@ -158,6 +165,8 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 			var building := CraftBuilding.new(definition)
 			building.worker_count = saved.workers
 			building.progress = saved.progress
+			building.level = mini(saved.get("level", 0),
+					farm_balance.get_craft_building_tiers(definition).size())
 			sim.craft_buildings[hex] = building
 	_load_counts(sim._minerals, data.minerals, farm_balance.find_mineral)
 	_load_counts(sim._products, data.products, farm_balance.find_craft_building)
@@ -187,16 +196,19 @@ func add_products(definition: CraftBuildingDefinition, amount: int) -> void:
 
 static func _gathering_places_to_data(places: Dictionary[Vector2i, GatheringPlace]) -> Dictionary:
 	return _map_values(places, func(place: GatheringPlace) -> Dictionary:
-		return {"cooldowns": Array(place.cooldowns), "next_target": place.next_target})
+		return {"cooldowns": Array(place.cooldowns), "next_target": place.next_target,
+				"level": place.level})
 
 
 static func _load_gathering_places(places: Dictionary[Vector2i, GatheringPlace],
-		data: Dictionary) -> void:
+		data: Dictionary, max_level: int) -> void:
 	for hex: Vector2i in data:
 		var place := GatheringPlace.new()
 		place.cooldowns.assign(data[hex].cooldowns)
 		place.worker_count = place.cooldowns.size()
 		place.next_target = data[hex].next_target
+		# Saves from before better workplaces have no level.
+		place.level = mini(data[hex].get("level", 0), max_level)
 		places[hex] = place
 
 
@@ -368,7 +380,8 @@ func get_mine_cost() -> int:
 
 
 func get_mine_wood_cost() -> int:
-	return _scaled_cost(balance.mine_base_wood_cost, balance.mining_cost_growth, mines.size())
+	return _get_wood_price(_scaled_cost(
+			balance.mine_base_wood_cost, balance.mining_cost_growth, mines.size()))
 
 
 func get_mine_equipment_cost() -> int:
@@ -394,7 +407,8 @@ func build_mine(hex: Vector2i) -> bool:
 
 
 func is_mineral_discovered(mineral: MineralDefinition) -> bool:
-	return explored_caves.values().has(mineral)
+	return explored_caves.values().has(mineral) or mines.values().any(
+			func(mine: Mine) -> bool: return mine.second_mineral == mineral)
 
 
 func get_mineral_count(mineral: MineralDefinition) -> int:
@@ -571,9 +585,11 @@ func unassign_worker(hex: Vector2i) -> bool:
 func get_useful_worker_count(hex: Vector2i) -> int:
 	if farmsteads.has(hex):
 		return ceili(get_fields_in_farmstead_reach(hex).size()
-				* get_harvest_seconds() / get_grow_seconds())
-	return ceili(get_forests_in_camp_reach(hex).size()
-			* get_chop_seconds() / balance.forest_regrow_seconds)
+				* get_harvest_seconds() / get_grow_seconds() / get_fields_per_trip(hex))
+	var chops_per_second := 0.0
+	for forest in get_forests_in_camp_reach(hex):
+		chops_per_second += 1.0 / get_forest_regrow_seconds(forest)
+	return ceili(chops_per_second * get_chop_seconds())
 
 
 # --- Huts ---
@@ -588,7 +604,8 @@ func get_hut_cost() -> int:
 
 
 func get_hut_wood_cost() -> int:
-	return _scaled_cost(balance.hut_base_wood_cost, balance.hut_cost_growth, huts.size())
+	return _get_wood_price(
+			_scaled_cost(balance.hut_base_wood_cost, balance.hut_cost_growth, huts.size()))
 
 
 func can_afford_hut() -> bool:
@@ -622,66 +639,181 @@ func buy_hut_at(hex: Vector2i) -> bool:
 	return true
 
 
-# --- Better homes ---
+# --- Better buildings ---
 
-## What the home on a hex can be rebuilt into, or null.
-func get_next_home(hex: Vector2i) -> HomeDefinition:
-	if not huts.has(hex) or huts[hex] >= balance.homes.size():
+## How good the building on a hex is. 0 is the plain one.
+func get_building_level(hex: Vector2i) -> int:
+	if huts.has(hex):
+		return huts[hex]
+	var workplace := get_workplace(hex)
+	return 0 if workplace == null else workplace.level
+
+
+## The better version a building has been rebuilt into, or null if it is plain.
+func get_current_tier(hex: Vector2i) -> BuildingTier:
+	var level := get_building_level(hex)
+	return null if level == 0 else _get_tiers(hex)[level - 1]
+
+
+## What the building on a hex can be rebuilt into next, or null. Versions that
+## need products nobody makes yet are not known.
+func get_next_tier(hex: Vector2i) -> BuildingTier:
+	var tiers := _get_tiers(hex)
+	var level := get_building_level(hex)
+	if level >= tiers.size() or not _is_tier_known(tiers[level]):
 		return null
-	return balance.homes[huts[hex]]
+	return tiers[level]
 
 
-## Better homes become known with the first building whose product they need.
-func are_homes_unlocked() -> bool:
-	return not huts.is_empty() and not balance.homes.is_empty() \
-			and balance.homes[0].product_costs.keys().all(
-					func(product: CraftBuildingDefinition) -> bool:
-						return count_craft_buildings(product) > 0)
+func are_tiers_unlocked() -> bool:
+	return get_improvable_kinds().any(func(tiers: Array) -> bool:
+		return not tiers.is_empty() and _is_tier_known(tiers[0]))
 
 
-func get_home_food_cost(home: HomeDefinition) -> int:
-	return _scaled_cost(home.food_cost, home.cost_growth, _count_homes(home))
+## The list of better versions for every kind of building that stands somewhere.
+func get_improvable_kinds() -> Array[Array]:
+	var kinds: Array[Array] = []
+	for buildings: Dictionary in [huts, farmsteads, lumber_camps, mines, craft_buildings]:
+		for hex: Vector2i in buildings:
+			var tiers: Array = _get_tiers(hex)
+			if not kinds.has(tiers):
+				kinds.append(tiers)
+	return kinds
 
 
-func get_home_wood_cost(home: HomeDefinition) -> int:
-	return _scaled_cost(home.wood_cost, home.cost_growth, _count_homes(home))
+func get_tier_food_cost(tier: BuildingTier) -> int:
+	return _scaled_cost(tier.food_cost, tier.cost_growth, _count_tier(tier))
 
 
-func get_home_product_cost(home: HomeDefinition, product: CraftBuildingDefinition) -> int:
-	return _scaled_cost(home.product_costs[product], home.cost_growth, _count_homes(home))
+func get_tier_wood_cost(tier: BuildingTier) -> int:
+	return _get_wood_price(_scaled_cost(tier.wood_cost, tier.cost_growth, _count_tier(tier)))
 
 
-func can_improve_home(hex: Vector2i) -> bool:
-	var home := get_next_home(hex)
-	if home == null or food < get_home_food_cost(home) or wood < get_home_wood_cost(home):
+func get_tier_product_cost(tier: BuildingTier, product: CraftBuildingDefinition) -> int:
+	return _scaled_cost(tier.product_costs[product], tier.cost_growth, _count_tier(tier))
+
+
+func can_improve(hex: Vector2i) -> bool:
+	var tier := get_next_tier(hex)
+	if tier == null or food < get_tier_food_cost(tier) or wood < get_tier_wood_cost(tier):
 		return false
-	for product in home.product_costs:
-		if get_product_count(product) < get_home_product_cost(home, product):
+	for product in tier.product_costs:
+		if get_product_count(product) < get_tier_product_cost(tier, product):
 			return false
 	return true
 
 
-func get_improvable_homes() -> Array[Vector2i]:
-	return huts.keys().filter(can_improve_home)
+func get_improvable_hexes() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for buildings: Dictionary in [huts, farmsteads, lumber_camps, mines, craft_buildings]:
+		for hex: Vector2i in buildings:
+			if can_improve(hex):
+				result.append(hex)
+	return result
 
 
-func improve_home(hex: Vector2i) -> bool:
-	if not can_improve_home(hex):
+func improve(hex: Vector2i) -> bool:
+	if not can_improve(hex):
 		return false
-	var home := get_next_home(hex)
-	food -= get_home_food_cost(home)
-	wood -= get_home_wood_cost(home)
-	for product in home.product_costs:
-		_products[product] -= get_home_product_cost(home, product)
-	huts[hex] += 1
+	var tier := get_next_tier(hex)
+	food -= get_tier_food_cost(tier)
+	wood -= get_tier_wood_cost(tier)
+	var product_costs: Dictionary[CraftBuildingDefinition, int] = {}
+	for product in tier.product_costs:
+		product_costs[product] = get_tier_product_cost(tier, product)
+	for product in product_costs:
+		_products[product] -= product_costs[product]
+	if huts.has(hex):
+		huts[hex] += 1
+	else:
+		get_workplace(hex).level += 1
+	if mines.has(hex) and mines[hex].second_mineral == null:
+		mines[hex].second_mineral = _find_second_mineral(hex)
 	changed.emit()
 	return true
 
 
-# Homes that are this good or better already.
-func _count_homes(home: HomeDefinition) -> int:
-	var level := balance.homes.find(home) + 1
-	return huts.values().filter(func(each: int) -> bool: return each >= level).size()
+## How well a workplace does something special, or [param plain] if it is not
+## good enough for it.
+func get_ability(hex: Vector2i, ability: WorkplaceTier.Ability, plain: float) -> float:
+	var tiers := _get_tiers(hex)
+	for level in range(mini(get_building_level(hex), tiers.size()), 0, -1):
+		var tier: WorkplaceTier = tiers[level - 1]
+		if tier.ability == ability:
+			return tier.amount
+	return plain
+
+
+func get_fields_per_trip(farmstead_hex: Vector2i) -> int:
+	return roundi(get_ability(farmstead_hex, WorkplaceTier.Ability.FIELDS_PER_TRIP, 1.0))
+
+
+func get_products_per_batch(craft_hex: Vector2i) -> int:
+	return roundi(get_ability(craft_hex, WorkplaceTier.Ability.PRODUCTS_PER_BATCH, 1.0))
+
+
+## Pieces of its second mineral a mine digs up with each piece of its first.
+func get_second_mineral_share(mine_hex: Vector2i) -> float:
+	if mines[mine_hex].second_mineral == null:
+		return 0.0
+	return get_ability(mine_hex, WorkplaceTier.Ability.SECOND_MINERAL, 0.0)
+
+
+## The best lumber camp in reach decides how fast a forest grows back.
+func get_forest_regrow_seconds(forest_hex: Vector2i) -> float:
+	var speed := 1.0
+	for camp_hex in lumber_camps:
+		if lumber_camps[camp_hex].level > 0 \
+				and HexMath.distance(camp_hex, forest_hex) <= balance.camp_reach:
+			speed = maxf(speed,
+					get_ability(camp_hex, WorkplaceTier.Ability.FOREST_REGROWTH, 1.0))
+	return balance.forest_regrow_seconds / speed
+
+
+func _get_tiers(hex: Vector2i) -> Array:
+	if huts.has(hex):
+		return balance.homes
+	if farmsteads.has(hex):
+		return balance.farmstead_tiers
+	if lumber_camps.has(hex):
+		return balance.lumber_camp_tiers
+	if mines.has(hex):
+		return balance.mine_tiers
+	if craft_buildings.has(hex):
+		return balance.get_craft_building_tiers(craft_buildings[hex].definition)
+	return []
+
+
+func _is_tier_known(tier: BuildingTier) -> bool:
+	return tier.product_costs.keys().all(func(product: CraftBuildingDefinition) -> bool:
+		return count_craft_buildings(product) > 0)
+
+
+# Buildings that are this good or better already.
+func _count_tier(tier: BuildingTier) -> int:
+	var count := 0
+	for buildings: Dictionary in [huts, farmsteads, lumber_camps, mines, craft_buildings]:
+		for hex: Vector2i in buildings:
+			var tiers := _get_tiers(hex)
+			for level in get_building_level(hex):
+				if tiers[level] == tier:
+					count += 1
+	return count
+
+
+# Nobody knows beforehand what lies deeper. Deriving it from the place instead
+# of drawing it means reloading a save can't change it.
+func _find_second_mineral(hex: Vector2i) -> MineralDefinition:
+	var others := balance.minerals.filter(func(mineral: MineralDefinition) -> bool:
+		return mineral != mines[hex].mineral)
+	if others.is_empty():
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([hex, settlement_hex])
+	var weights := PackedFloat32Array()
+	for mineral: MineralDefinition in others:
+		weights.append(mineral.weight)
+	return others[rng.rand_weighted(weights)]
 
 
 # --- Craft buildings ---
@@ -708,8 +840,8 @@ func get_craft_building_cost(definition: CraftBuildingDefinition) -> int:
 
 
 func get_craft_building_wood_cost(definition: CraftBuildingDefinition) -> int:
-	return _scaled_cost(definition.base_wood_cost, definition.cost_growth,
-			count_craft_buildings(definition))
+	return _get_wood_price(_scaled_cost(definition.base_wood_cost, definition.cost_growth,
+			count_craft_buildings(definition)))
 
 
 func can_afford_craft_building(definition: CraftBuildingDefinition) -> bool:
@@ -812,8 +944,11 @@ func get_mining_seconds(mineral: MineralDefinition) -> float:
 
 ## Time one worker needs for one product.
 func get_craft_seconds(definition: CraftBuildingDefinition) -> float:
-	return definition.seconds_per_product \
-			/ (1.0 + _get_bonus(UpgradeDefinition.Effect.CRAFT_SPEED))
+	var bonus := _get_bonus(UpgradeDefinition.Effect.CRAFT_SPEED)
+	for upgrade in definition.upgrades:
+		if upgrade.effect == UpgradeDefinition.Effect.OWN_CRAFT_SPEED:
+			bonus += upgrade.amount_per_level * get_upgrade_level(upgrade)
+	return definition.seconds_per_product / (1.0 + bonus)
 
 
 func get_farmstead_reach() -> int:
@@ -906,8 +1041,48 @@ func _advance_mine(hex: Vector2i, delta: float) -> void:
 	while mine.progress >= DONE:
 		mine.progress = maxf(mine.progress - 1.0, 0.0)
 		_minerals[mine.mineral] = get_mineral_count(mine.mineral) + 1
+		mine.second_progress += get_second_mineral_share(hex)
+		while mine.second_progress >= DONE:
+			mine.second_progress = maxf(mine.second_progress - 1.0, 0.0)
+			_minerals[mine.second_mineral] = get_mineral_count(mine.second_mineral) + 1
 		produced.emit(hex)
 		changed.emit()
+
+
+# Buildings take turns when an ingredient is scarce. The one waiting longest
+# comes first, and what it is short of is kept for it. Otherwise buildings that
+# need little at a time would always take it before the others have enough.
+func _tick_craft_buildings(delta: float) -> void:
+	var reserved := {}
+	for hex: Vector2i in craft_buildings.keys():
+		var building := craft_buildings[hex]
+		if building.worker_count == 0:
+			continue
+		var ingredients := _get_ingredients(building.definition)
+		var missing := ingredients.keys().filter(func(ingredient: Variant) -> bool:
+			return _get_stock(ingredient) - reserved.get(ingredient, 0) < ingredients[ingredient])
+		if missing.is_empty():
+			_advance_craft(hex,
+					building.worker_count * delta / get_craft_seconds(building.definition))
+		for ingredient: Variant in missing:
+			reserved[ingredient] = reserved.get(ingredient, 0) + ingredients[ingredient]
+
+
+## Amounts by ingredient: &"food", &"wood" or a [MineralDefinition].
+func _get_ingredients(definition: CraftBuildingDefinition) -> Dictionary:
+	var result := {}
+	if definition.food_per_product > 0:
+		result[&"food"] = definition.food_per_product
+	if definition.wood_per_product > 0:
+		result[&"wood"] = definition.wood_per_product
+	result.merge(definition.minerals_per_product)
+	return result
+
+
+func _get_stock(ingredient: Variant) -> int:
+	if ingredient is MineralDefinition:
+		return get_mineral_count(ingredient)
+	return food if ingredient == &"food" else wood
 
 
 # Work only moves forward while the ingredients for the next product are there.
@@ -926,7 +1101,11 @@ func _craft(hex: Vector2i, definition: CraftBuildingDefinition) -> void:
 	wood -= definition.wood_per_product
 	for mineral in definition.minerals_per_product:
 		_minerals[mineral] -= definition.minerals_per_product[mineral]
-	_products[definition] = get_product_count(definition) + 1
+	_products[definition] = get_product_count(definition) + get_products_per_batch(hex)
+	# Back to the end of the line.
+	var building := craft_buildings[hex]
+	craft_buildings.erase(hex)
+	craft_buildings[hex] = building
 	produced.emit(hex)
 	changed.emit()
 
@@ -965,12 +1144,15 @@ func _clear_forest(hex: Vector2i) -> void:
 # get_targets returns the hexes in reach, and gather collects one of them if it
 # is ready. Workers with nothing to gather stay ready instead of skipping turns.
 func _tick_workers(workplace: GatheringPlace, delta: float, seconds_per_job: float,
-		get_targets: Callable, gather: Callable) -> void:
+		get_targets: Callable, gather: Callable, targets_per_job := 1) -> void:
 	for i in workplace.cooldowns.size():
 		workplace.cooldowns[i] -= delta
 		if workplace.cooldowns[i] > 0.0:
 			continue
-		if _gather_next(workplace, get_targets.call(), gather):
+		var gathered := 0
+		while gathered < targets_per_job and _gather_next(workplace, get_targets.call(), gather):
+			gathered += 1
+		if gathered > 0:
 			workplace.cooldowns[i] += seconds_per_job
 		else:
 			workplace.cooldowns[i] = 0.0
@@ -986,7 +1168,8 @@ func _gather_next(workplace: GatheringPlace, hexes: Array[Vector2i], gather: Cal
 
 
 func _is_free(hex: Vector2i) -> bool:
-	return revealed.has(hex) and _terrain.soil.has(hex) and hex != settlement_hex and not farmland.has(hex) \
+	return revealed.has(hex) and _terrain.soil.has(hex) \
+			and hex != settlement_hex and not farmland.has(hex) \
 			and not farmsteads.has(hex) and not lumber_camps.has(hex) and not huts.has(hex) \
 			and not craft_buildings.has(hex) and not ruins.has(hex)
 
@@ -1002,15 +1185,21 @@ func _scaled_cost(base: int, growth: float, owned: float) -> int:
 	return ceili(base * pow(growth, owned))
 
 
-## The first farmstead and lumber camp cost no wood. Nothing produces wood until the first
-## lumber camp stands, so charging for it could leave the player stuck.
+## The first farmstead and lumber camp cost no wood. Nothing produces wood until
+## the first lumber camp stands, so charging for it could leave the player stuck.
 func _scaled_wood_cost(base: int, growth: float, owned: int) -> int:
-	return 0 if owned == 0 else _scaled_cost(base, growth, owned - 1)
+	return 0 if owned == 0 else _get_wood_price(_scaled_cost(base, growth, owned - 1))
+
+
+func _get_wood_price(full_price: int) -> int:
+	return ceili(full_price / (1.0 + _get_bonus(UpgradeDefinition.Effect.BUILDING_WOOD)))
 
 
 ## A building that workers can be assigned to.
 class Workplace:
 	var worker_count := 0
+	## 0 is the plain building, 1 the first better version of its kind.
+	var level := 0
 
 
 ## Its workers each walk to something in reach, gather it and come back.
@@ -1025,6 +1214,9 @@ class Mine extends Workplace:
 	var mineral: MineralDefinition
 	## How much of the next piece is dug up, from 0.0 to 1.0.
 	var progress := 0.0
+	## Found when the mine gets deeper, null until then.
+	var second_mineral: MineralDefinition
+	var second_progress := 0.0
 
 	func _init(mined_mineral: MineralDefinition) -> void:
 		mineral = mined_mineral

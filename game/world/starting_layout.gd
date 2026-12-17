@@ -4,8 +4,8 @@ extends RefCounted
 ## some way off, ancient ruins, and caves in the mountains. The same terrain and
 ## seed always give the same layout.
 
-const FIELD_MIN_DISTANCE := 3
-const FIELD_MAX_DISTANCE := 4
+const FIELD_MIN_DISTANCE := 2
+const FIELD_MAX_DISTANCE := 3
 ## How far the camp may be from the middle of the map, so there is something to
 ## discover in every direction.
 const SETTLEMENT_MAX_DISTANCE := 4
@@ -14,9 +14,9 @@ const TREE_MAX_DISTANCE := 3
 const MIN_TREES := 3
 ## The first ruins can be seen from the camp, the others have to be found.
 const FIRST_RUIN_DISTANCE := 4
-const RUIN_COUNT := 6
-const RUIN_SPACING := 4
-const CAVE_COUNT := 8
+const RUIN_COUNT := 5
+const RUIN_SPACING := 7
+const CAVE_COUNT := 6
 
 var settlement_hex: Vector2i
 var field_hex: Vector2i

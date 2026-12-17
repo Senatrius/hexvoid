@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://cwrk5v41vas22"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_22i6a"]
+
+[resource]
+script = ExtResource("1_22i6a")
+id = &"finer_saws"
+display_name = "Finer saws"
+description = "Sawmills work 25% faster"
+effect = 11
+amount_per_level = 0.25
+max_level = 10
+cost_growth = 1.8
