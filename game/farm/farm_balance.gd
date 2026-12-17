@@ -66,6 +66,10 @@ extends Resource
 ## Seconds a worker needs between two harvests.
 @export_range(0.1, 60.0, 0.1, "or_greater") var worker_harvest_seconds := 2.0
 
+@export_group("Craft buildings")
+## Every kind of craft building, in the order the panel shows them.
+@export var craft_buildings: Array[CraftBuildingDefinition] = []
+
 
 func get_soil_food(soil: TerrainMap.Soil) -> int:
 	match soil:

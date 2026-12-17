@@ -11,6 +11,7 @@ balance = ExtResource("2_balance")
 [node name="Board" type="Node2D" parent="." unique_id=1208687892]
 unique_name_in_owner = true
 script = ExtResource("3_board")
+hex_size = 28.0
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=95686646]
 
@@ -104,3 +105,26 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "New map"
+
+[node name="CraftPanel" type="PanelContainer" parent="Hud"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(290, 0)
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -290.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Hud/CraftPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 16
+
+[node name="CraftRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 24

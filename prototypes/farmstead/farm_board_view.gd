@@ -100,6 +100,10 @@ func _draw() -> void:
 	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
 	for hex in _sim.huts:
 		_draw_building(hex, HUT, "H")
+	for hex in _sim.craft_buildings:
+		var building := _sim.craft_buildings[hex]
+		_draw_building(hex, building.definition.map_color,
+				building.definition.map_letter + str(building.cooldowns.size()))
 	for hex in _sim.farmsteads:
 		_draw_building(hex, FARMSTEAD, "F%d" % _sim.farmsteads[hex].cooldowns.size())
 	for hex in _sim.lumber_camps:

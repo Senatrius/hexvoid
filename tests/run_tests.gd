@@ -203,7 +203,7 @@ func test_huts_need_a_lumber_camp_and_touch_the_village() -> void:
 	_check_equal(sim.buy_hut_at(tree), true, "next to the camp, clearing trees")
 	_check_equal([sim.food, sim.wood], [0, sim.balance.wood_from_clearing], "both spent")
 	_check_equal(sim.forests.has(tree), false, "trees gone")
-	_check_equal(sim.can_place_hut(Vector2i(0, -3)), true, "next to a hut")
+	_check_equal(sim.can_place_in_village(Vector2i(0, -3)), true, "next to a hut")
 	_check_equal(sim.buy_farmland_at(tree), false, "farmland can't replace a hut")
 
 
@@ -389,6 +389,113 @@ func test_camp_survives_losing_its_forests() -> void:
 	_check_equal(sim.wood, 0, "nothing left to chop")
 
 
+func test_craft_building_unlock_cost_and_placement() -> void:
+	var sim := _new_farm()
+	var craft := _new_craft([])
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	_check_equal(sim.buy_craft_building_at(Vector2i(0, -4), craft), false, "before any hut")
+	_build_hut(sim)
+	sim.food = sim.get_craft_building_cost(craft)
+	sim.wood = sim.get_craft_building_wood_cost(craft)
+	_check_equal(sim.buy_craft_building_at(Vector2i(-4, 3), craft), false, "outside the village")
+	var site := sim.get_village_sites()[0]
+	_check_equal(sim.buy_craft_building_at(site, craft), true, "in the village")
+	_check_equal([sim.food, sim.wood], [0, 0], "both spent")
+	_check_equal(sim.get_craft_building_cost(craft) > craft.base_food_cost, true, "next is pricier")
+	_check_equal(sim.get_craft_building_cost(_new_craft([])), craft.base_food_cost,
+			"other kinds have their own price")
+
+
+func test_craft_workers_use_resources_and_wait_without_them() -> void:
+	var sim := _new_farm()
+	var craft := _new_craft([])
+	var hex := _add_craft_building(sim, craft)
+	_staff(sim, hex)
+	sim.food = craft.food_per_product * 3
+	sim.wood = 0
+	_advance(sim, craft.seconds_per_product * 5.0 + 0.1)
+	_check_equal(sim.get_product_count(craft), 3, "three products")
+	_check_equal(sim.food, 0, "food used up, never negative")
+
+
+func test_upgrades_cost_products_and_stop_at_the_last_level() -> void:
+	var upgrade := _new_upgrade(UpgradeDefinition.Effect.HUT_HOUSING, 1.0)
+	upgrade.max_level = 2
+	var craft := _new_craft([upgrade])
+	var sim := _new_farm()
+	sim._products[craft] = 1000
+	_check_equal(sim.buy_upgrade(craft, upgrade), false, "building not standing yet")
+	_add_craft_building(sim, craft)
+	var cost := sim.get_upgrade_cost(upgrade)
+	sim._products[craft] = cost - 1
+	_check_equal(sim.buy_upgrade(craft, upgrade), false, "too few products")
+	sim._products[craft] = cost
+	_check_equal(sim.buy_upgrade(craft, upgrade), true, "exact cost")
+	_check_equal(sim.get_product_count(craft), 0, "products spent")
+	_check_equal(sim.get_upgrade_cost(upgrade) > cost, true, "next level costs more")
+	sim._products[craft] = 1000
+	_check_equal(sim.buy_upgrade(craft, upgrade), true, "last level")
+	_check_equal(sim.buy_upgrade(craft, upgrade), false, "nothing left")
+
+
+func test_upgrades_are_only_sold_at_their_own_building() -> void:
+	var upgrade := _new_upgrade(UpgradeDefinition.Effect.HUT_HOUSING, 1.0)
+	var seller := _new_craft([upgrade])
+	var other := _new_craft([])
+	var sim := _new_farm()
+	_add_craft_building(sim, seller)
+	_add_craft_building(sim, other)
+	sim._products[other] = 1000
+	_check_equal(sim.buy_upgrade(other, upgrade), false, "wrong building")
+	_check_equal(sim.buy_upgrade(seller, upgrade), false, "other products don't count")
+
+
+func test_every_upgrade_effect_changes_the_rules() -> void:
+	var effects := UpgradeDefinition.Effect
+	var sim := _new_farm()
+	var balance := sim.balance
+	_upgrade_once(sim, effects.GROWTH_SPEED, 1.0)
+	_check_equal(sim.get_grow_seconds(), balance.grow_seconds / 2.0, "growth speed")
+	_upgrade_once(sim, effects.SOIL_YIELD, 1.0)
+	_check_equal(sim.get_food_per_harvest(FIELD), balance.normal_soil_food * 2, "yield")
+	_upgrade_once(sim, effects.FARMSTEAD_REACH, 1.0)
+	_check_equal(sim.get_farmstead_reach(), balance.farmstead_reach + 1, "reach")
+	_check_equal(sim.has_farmstead_in_reach(Vector2i(3, 0)), true, "reach is used")
+	_upgrade_once(sim, effects.HARVEST_SPEED, 1.0)
+	_check_equal(sim.get_harvest_seconds(), balance.worker_harvest_seconds / 2.0, "harvest speed")
+	_upgrade_once(sim, effects.WOOD_PER_CHOP, 1.0)
+	_check_equal(sim.get_wood_per_chop(), balance.wood_per_chop + 1, "wood")
+	var housing := sim.get_housing()
+	_upgrade_once(sim, effects.HUT_HOUSING, 1.0)
+	_check_equal(sim.get_housing(), housing + sim.huts.size(), "room in every hut")
+
+
+func test_growth_upgrade_leaves_clicks_alone() -> void:
+	var sim := _new_farm()
+	_upgrade_once(sim, UpgradeDefinition.Effect.GROWTH_SPEED, 9.0)
+	sim.farmland[FIELD] = 0.0
+	sim.work(FIELD)
+	_check_equal(sim.farmland[FIELD], 1.0 / sim.balance.farmland_clicks, "same share per click")
+
+
+## Guards the real data files against typos and half-filled entries.
+func test_craft_building_files_are_complete() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	_check_equal(balance.craft_buildings.is_empty(), false, "has craft buildings")
+	var used_effects: Dictionary[UpgradeDefinition.Effect, bool] = {}
+	for craft in balance.craft_buildings:
+		_check_equal(craft.display_name.is_empty() or craft.product_name.is_empty()
+				or craft.map_letter.is_empty(), false, "names in %s" % craft.resource_path)
+		_check_equal(craft.food_per_product + craft.wood_per_product > 0, true, "uses something")
+		_check_equal(craft.upgrades.is_empty(), false, "offers upgrades")
+		for upgrade in craft.upgrades:
+			_check_equal(upgrade.display_name.is_empty() or upgrade.description.is_empty(), false,
+					"texts in %s" % upgrade.resource_path)
+			_check_equal(used_effects.has(upgrade.effect), false, "one upgrade per effect")
+			used_effects[upgrade.effect] = true
+
+
 func test_terrain_is_repeatable_and_evenly_supplied() -> void:
 	var hexes := HexMath.hexes_in_range(Vector2i.ZERO, 5)
 	var first := TerrainMap.generate(hexes, 7)
@@ -418,7 +525,7 @@ func test_starting_layout_is_always_playable() -> void:
 		var sim := FarmSim.new(terrain, layout, FarmBalance.new())
 		_check_equal(sim.get_farmstead_sites().is_empty(), false, "farmstead fits")
 		_check_equal(sim.get_lumber_camp_sites().is_empty(), false, "lumber camp fits")
-		_check_equal(sim.get_hut_sites().size() >= 3, true, "room for huts")
+		_check_equal(sim.get_village_sites().size() >= 3, true, "room for huts")
 	var terrain := TerrainMap.generate(hexes, 7)
 	_check_equal(StartingLayout.generate(terrain, 3).field_hex,
 			StartingLayout.generate(terrain, 3).field_hex, "repeatable")
@@ -478,7 +585,40 @@ func _build_hut(sim: FarmSim) -> void:
 	sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.Workplace.new()
 	sim.food = sim.get_hut_cost()
 	sim.wood = sim.get_hut_wood_cost()
-	_check_equal(sim.buy_hut_at(sim.get_hut_sites()[0]), true, "hut built")
+	_check_equal(sim.buy_hut_at(sim.get_village_sites()[0]), true, "hut built")
+
+
+func _new_craft(upgrades: Array[UpgradeDefinition]) -> CraftBuildingDefinition:
+	var craft := CraftBuildingDefinition.new()
+	craft.food_per_product = 5
+	craft.upgrades = upgrades
+	return craft
+
+
+func _new_upgrade(effect: UpgradeDefinition.Effect, amount: float) -> UpgradeDefinition:
+	var upgrade := UpgradeDefinition.new()
+	upgrade.effect = effect
+	upgrade.amount_per_level = amount
+	return upgrade
+
+
+func _add_craft_building(sim: FarmSim, craft: CraftBuildingDefinition) -> Vector2i:
+	if sim.huts.is_empty():
+		_build_hut(sim)
+	sim.food = sim.get_craft_building_cost(craft)
+	sim.wood = sim.get_craft_building_wood_cost(craft)
+	var site := sim.get_village_sites()[0]
+	_check_equal(sim.buy_craft_building_at(site, craft), true, "craft building placed")
+	return site
+
+
+## Gives the settlement one level of an effect without paying for it.
+func _upgrade_once(sim: FarmSim, effect: UpgradeDefinition.Effect, amount: float) -> void:
+	var upgrade := _new_upgrade(effect, amount)
+	var craft := _new_craft([upgrade])
+	_add_craft_building(sim, craft)
+	sim._products[craft] = sim.get_upgrade_cost(upgrade)
+	_check_equal(sim.buy_upgrade(craft, upgrade), true, "upgrade bought")
 
 
 func _measure_food(sim: FarmSim) -> int:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CraftBuildingDefinition" format=3 uid="uid://bw3rglns3gsbe"]
+
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="1_t1dvm"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="2_wcijm"]
+[ext_resource type="Resource" uid="uid://c5lqp2plededg" path="res://game/farm/craft/faster_growth.tres" id="3_3slf5"]
+[ext_resource type="Resource" uid="uid://cwkkdwx4rbu2" path="res://game/farm/craft/better_seed.tres" id="4_wsp5x"]
+[ext_resource type="Resource" uid="uid://bvkpfsdh84yw7" path="res://game/farm/craft/longer_reach.tres" id="5_80lfc"]
+
+[resource]
+script = ExtResource("1_t1dvm")
+display_name = "Seed house"
+map_letter = "S"
+map_color = Color(0.24705882, 0.56078434, 0.47843137, 1)
+product_name = "Seeds"
+food_per_product = 5
+upgrades = Array[ExtResource("2_wcijm")]([ExtResource("3_3slf5"), ExtResource("4_wsp5x"), ExtResource("5_80lfc")])

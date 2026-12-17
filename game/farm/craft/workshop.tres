@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="CraftBuildingDefinition" format=3 uid="uid://c0m141abcbfkd"]
+
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="1_itdi2"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="2_nadhu"]
+[ext_resource type="Resource" uid="uid://nqjl420pi4db" path="res://game/farm/craft/sickles.tres" id="3_v7cp3"]
+[ext_resource type="Resource" uid="uid://cxcyhjl1bt40b" path="res://game/farm/craft/sharper_axes.tres" id="4_ylhq5"]
+[ext_resource type="Resource" uid="uid://tx14uy0vouu5" path="res://game/farm/craft/bunk_beds.tres" id="5_hog6s"]
+
+[resource]
+script = ExtResource("1_itdi2")
+display_name = "Workshop"
+map_letter = "W"
+map_color = Color(0.6901961, 0.47843137, 0.18039216, 1)
+product_name = "Tools"
+wood_per_product = 2
+base_wood_cost = 40
+upgrades = Array[ExtResource("2_nadhu")]([ExtResource("3_v7cp3"), ExtResource("4_ylhq5"), ExtResource("5_hog6s")])

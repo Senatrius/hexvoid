@@ -1,6 +1,10 @@
 [gd_resource type="Resource" script_class="FarmBalance" format=3 uid="uid://dai2tku4mxt12"]
 
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="1_g84bl"]
 [ext_resource type="Script" uid="uid://dbnj7dcce40j6" path="res://game/farm/farm_balance.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://bw3rglns3gsbe" path="res://game/farm/craft/seed_house.tres" id="2_siisb"]
+[ext_resource type="Resource" uid="uid://c0m141abcbfkd" path="res://game/farm/craft/workshop.tres" id="3_7n7h2"]
 
 [resource]
 script = ExtResource("1_script")
+craft_buildings = Array[ExtResource("1_g84bl")]([ExtResource("2_siisb"), ExtResource("3_7n7h2")])

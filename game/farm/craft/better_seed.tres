@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://cwkkdwx4rbu2"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_vxoyu"]
+
+[resource]
+script = ExtResource("1_vxoyu")
+display_name = "Better seed"
+description = "+100% of the soil's basic food"
+effect = 1
+max_level = 5
+base_cost = 15
+cost_growth = 3.0

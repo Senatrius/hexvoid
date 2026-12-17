@@ -1,7 +1,8 @@
 class_name FarmSim
 extends RefCounted
 ## Rules and state of one settlement: its fields, farmsteads, lumber camps,
-## huts, workers, and the forests and ruins around them. Has no nodes, input or
+## huts, craft buildings, upgrades, workers, and the forests and ruins around
+## them. Has no nodes, input or
 ## drawing, so it can run headless in tests and be displayed by any view.
 
 ## Resources, land, buildings, workers or unlocks changed.
@@ -27,6 +28,7 @@ var farmsteads: Dictionary[Vector2i, Workplace] = {}
 var lumber_camps: Dictionary[Vector2i, Workplace] = {}
 ## Set of hexes with a hut.
 var huts: Dictionary[Vector2i, bool] = {}
+var craft_buildings: Dictionary[Vector2i, CraftBuilding] = {}
 var are_lumber_camps_unlocked := false
 ## All workers, whether they are assigned somewhere or not.
 var worker_count := 0
@@ -37,9 +39,13 @@ var idle_worker_count: int:
 		for workplaces: Dictionary[Vector2i, Workplace] in [farmsteads, lumber_camps]:
 			for hex in workplaces:
 				count -= workplaces[hex].cooldowns.size()
+		for hex in craft_buildings:
+			count -= craft_buildings[hex].cooldowns.size()
 		return count
 
 var _terrain: TerrainMap
+var _products: Dictionary[CraftBuildingDefinition, int] = {}
+var _upgrade_levels: Dictionary[UpgradeDefinition, int] = {}
 
 
 func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalance) -> void:
@@ -56,15 +62,19 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 func tick(delta: float) -> void:
 	for hex in farmland:
 		if has_farmstead_in_reach(hex):
-			farmland[hex] = minf(farmland[hex] + delta / balance.grow_seconds, 1.0)
+			farmland[hex] = minf(farmland[hex] + delta / get_grow_seconds(), 1.0)
 	for hex in forests:
 		forests[hex] = minf(forests[hex] + delta / balance.forest_regrow_seconds, 1.0)
 	for hex in farmsteads:
-		_tick_workers(farmsteads[hex], delta, balance.worker_harvest_seconds,
+		_tick_workers(farmsteads[hex], delta, get_harvest_seconds(),
 				get_fields_in_farmstead_reach.bind(hex), _harvest.bind(true))
 	for hex in lumber_camps:
 		_tick_workers(lumber_camps[hex], delta, balance.worker_chop_seconds,
 				get_forests_in_camp_reach.bind(hex), _chop)
+	for hex in craft_buildings:
+		var building := craft_buildings[hex]
+		_tick_workers(building, delta, building.definition.seconds_per_product,
+				func() -> Array[Vector2i]: return [hex], _craft)
 
 
 # --- Gathering by hand ---
@@ -102,7 +112,8 @@ func is_ripe(hex: Vector2i) -> bool:
 
 ## Food one harvest gives, or would give if [param hex] were farmland.
 func get_food_per_harvest(hex: Vector2i) -> int:
-	return balance.get_soil_food(_terrain.soil[hex])
+	var basic_food := balance.get_soil_food(_terrain.soil[hex])
+	return roundi(basic_food * (1.0 + _get_bonus(UpgradeDefinition.Effect.SOIL_YIELD)))
 
 
 ## Forests can only be worked by hand within reach of a lumber camp.
@@ -133,7 +144,7 @@ func explore_ruins(hex: Vector2i) -> bool:
 
 ## Farmland only grows on its own within reach of a farmstead.
 func has_farmstead_in_reach(hex: Vector2i) -> bool:
-	return _is_in_reach_of(farmsteads.keys(), hex, balance.farmstead_reach)
+	return _is_in_reach_of(farmsteads.keys(), hex, get_farmstead_reach())
 
 
 func get_farmstead_cost() -> int:
@@ -158,7 +169,7 @@ func can_place_farmstead(hex: Vector2i) -> bool:
 	if not _is_free(hex) or forests.has(hex):
 		return false
 	return not farmsteads.is_empty() \
-			or _is_in_reach_of(farmland.keys(), hex, balance.farmstead_reach)
+			or _is_in_reach_of(farmland.keys(), hex, get_farmstead_reach())
 
 
 func get_farmstead_sites() -> Array[Vector2i]:
@@ -177,7 +188,7 @@ func buy_farmstead_at(hex: Vector2i) -> bool:
 
 ## Fields that workers at a farmstead on [param farmstead_hex] harvest.
 func get_fields_in_farmstead_reach(farmstead_hex: Vector2i) -> Array[Vector2i]:
-	return HexMath.hexes_in_range(farmstead_hex, balance.farmstead_reach).filter(
+	return HexMath.hexes_in_range(farmstead_hex, get_farmstead_reach()).filter(
 			func(hex: Vector2i) -> bool: return farmland.has(hex))
 
 
@@ -233,7 +244,7 @@ func get_worker_cost() -> int:
 
 ## How many workers the camp and huts have room for.
 func get_housing() -> int:
-	return balance.settlement_housing + huts.size() * balance.hut_housing
+	return balance.settlement_housing + huts.size() * get_hut_housing()
 
 
 func can_hire_worker() -> bool:
@@ -251,10 +262,12 @@ func hire_worker() -> bool:
 	return true
 
 
-## The farmstead or lumber camp on a hex, or null.
+## The building on a hex that workers can be assigned to, or null.
 func get_workplace(hex: Vector2i) -> Workplace:
 	if farmsteads.has(hex):
 		return farmsteads[hex]
+	if craft_buildings.has(hex):
+		return craft_buildings[hex]
 	return lumber_camps.get(hex)
 
 
@@ -263,8 +276,7 @@ func assign_worker(hex: Vector2i) -> bool:
 	if workplace == null or idle_worker_count == 0:
 		return false
 	# Starting with a full cooldown means moving workers around gains nothing.
-	workplace.cooldowns.append(balance.worker_harvest_seconds if farmsteads.has(hex)
-			else balance.worker_chop_seconds)
+	workplace.cooldowns.append(_get_seconds_per_job(hex))
 	changed.emit()
 	return true
 
@@ -279,11 +291,12 @@ func unassign_worker(hex: Vector2i) -> bool:
 
 
 ## How many workers it takes to gather everything that grows around a farmstead
-## or lumber camp. More than that would stand around waiting.
+## or lumber camp. More than that would stand around waiting. Craft buildings
+## can use any number.
 func get_useful_worker_count(hex: Vector2i) -> int:
 	if farmsteads.has(hex):
 		return ceili(get_fields_in_farmstead_reach(hex).size()
-				* balance.worker_harvest_seconds / balance.grow_seconds)
+				* get_harvest_seconds() / get_grow_seconds())
 	return ceili(get_forests_in_camp_reach(hex).size()
 			* balance.worker_chop_seconds / balance.forest_regrow_seconds)
 
@@ -307,23 +320,23 @@ func can_afford_hut() -> bool:
 	return are_huts_unlocked() and food >= get_hut_cost() and wood >= get_hut_wood_cost()
 
 
-## The village grows outward: huts touch the camp or another hut. Trees in the
-## way are cleared, so a forest can't box the village in.
-func can_place_hut(hex: Vector2i) -> bool:
+## The village grows outward: huts and craft buildings touch the camp or each
+## other. Trees in the way are cleared, so a forest can't box the village in.
+func can_place_in_village(hex: Vector2i) -> bool:
 	if not _is_free(hex):
 		return false
 	for neighbor in HexMath.neighbors(hex):
-		if neighbor == settlement_hex or huts.has(neighbor):
+		if neighbor == settlement_hex or huts.has(neighbor) or craft_buildings.has(neighbor):
 			return true
 	return false
 
 
-func get_hut_sites() -> Array[Vector2i]:
-	return _terrain.soil.keys().filter(can_place_hut)
+func get_village_sites() -> Array[Vector2i]:
+	return _terrain.soil.keys().filter(can_place_in_village)
 
 
 func buy_hut_at(hex: Vector2i) -> bool:
-	if not can_afford_hut() or not can_place_hut(hex):
+	if not can_afford_hut() or not can_place_in_village(hex):
 		return false
 	food -= get_hut_cost()
 	wood -= get_hut_wood_cost()
@@ -331,6 +344,98 @@ func buy_hut_at(hex: Vector2i) -> bool:
 	_clear_forest(hex)
 	changed.emit()
 	return true
+
+
+# --- Craft buildings ---
+
+## The village needs its first hut before anyone specializes in a craft.
+func are_craft_buildings_unlocked() -> bool:
+	return not huts.is_empty()
+
+
+func count_craft_buildings(definition: CraftBuildingDefinition) -> int:
+	return craft_buildings.values().filter(func(building: CraftBuilding) -> bool:
+		return building.definition == definition).size()
+
+
+func get_craft_building_cost(definition: CraftBuildingDefinition) -> int:
+	return _scaled_cost(definition.base_food_cost, definition.cost_growth,
+			count_craft_buildings(definition))
+
+
+func get_craft_building_wood_cost(definition: CraftBuildingDefinition) -> int:
+	return _scaled_cost(definition.base_wood_cost, definition.cost_growth,
+			count_craft_buildings(definition))
+
+
+func can_afford_craft_building(definition: CraftBuildingDefinition) -> bool:
+	return are_craft_buildings_unlocked() and food >= get_craft_building_cost(definition) \
+			and wood >= get_craft_building_wood_cost(definition)
+
+
+func buy_craft_building_at(hex: Vector2i, definition: CraftBuildingDefinition) -> bool:
+	if not can_afford_craft_building(definition) or not can_place_in_village(hex):
+		return false
+	food -= get_craft_building_cost(definition)
+	wood -= get_craft_building_wood_cost(definition)
+	craft_buildings[hex] = CraftBuilding.new(definition)
+	_clear_forest(hex)
+	changed.emit()
+	return true
+
+
+## How many of a building's products are in stock.
+func get_product_count(definition: CraftBuildingDefinition) -> int:
+	return _products.get(definition, 0)
+
+
+# --- Upgrades ---
+
+func get_upgrade_level(upgrade: UpgradeDefinition) -> int:
+	return _upgrade_levels.get(upgrade, 0)
+
+
+func get_upgrade_cost(upgrade: UpgradeDefinition) -> int:
+	return _scaled_cost(upgrade.base_cost, upgrade.cost_growth, get_upgrade_level(upgrade))
+
+
+func can_buy_upgrade(definition: CraftBuildingDefinition, upgrade: UpgradeDefinition) -> bool:
+	return definition.upgrades.has(upgrade) and count_craft_buildings(definition) > 0 \
+			and get_upgrade_level(upgrade) < upgrade.max_level \
+			and get_product_count(definition) >= get_upgrade_cost(upgrade)
+
+
+func buy_upgrade(definition: CraftBuildingDefinition, upgrade: UpgradeDefinition) -> bool:
+	if not can_buy_upgrade(definition, upgrade):
+		return false
+	_products[definition] -= get_upgrade_cost(upgrade)
+	_upgrade_levels[upgrade] = get_upgrade_level(upgrade) + 1
+	changed.emit()
+	return true
+
+
+## Seconds for farmland to ripen on its own. Upgrades never touch clicks, so
+## production slowly outgrows clicking.
+func get_grow_seconds() -> float:
+	return balance.grow_seconds / (1.0 + _get_bonus(UpgradeDefinition.Effect.GROWTH_SPEED))
+
+
+func get_harvest_seconds() -> float:
+	return balance.worker_harvest_seconds \
+			/ (1.0 + _get_bonus(UpgradeDefinition.Effect.HARVEST_SPEED))
+
+
+func get_farmstead_reach() -> int:
+	return balance.farmstead_reach \
+			+ roundi(_get_bonus(UpgradeDefinition.Effect.FARMSTEAD_REACH))
+
+
+func get_wood_per_chop() -> int:
+	return balance.wood_per_chop + roundi(_get_bonus(UpgradeDefinition.Effect.WOOD_PER_CHOP))
+
+
+func get_hut_housing() -> int:
+	return balance.hut_housing + roundi(_get_bonus(UpgradeDefinition.Effect.HUT_HOUSING))
 
 
 # --- Lumber camps ---
@@ -396,10 +501,38 @@ func _chop(hex: Vector2i) -> bool:
 	if forests[hex] < 1.0:
 		return false
 	forests[hex] = 0.0
-	wood += balance.wood_per_chop
+	wood += get_wood_per_chop()
 	chopped.emit(hex)
 	changed.emit()
 	return true
+
+
+# Makes one product if there is enough food and wood for it.
+func _craft(hex: Vector2i) -> bool:
+	var definition := craft_buildings[hex].definition
+	if food < definition.food_per_product or wood < definition.wood_per_product:
+		return false
+	food -= definition.food_per_product
+	wood -= definition.wood_per_product
+	_products[definition] = get_product_count(definition) + 1
+	changed.emit()
+	return true
+
+
+func _get_seconds_per_job(workplace_hex: Vector2i) -> float:
+	if farmsteads.has(workplace_hex):
+		return get_harvest_seconds()
+	if craft_buildings.has(workplace_hex):
+		return craft_buildings[workplace_hex].definition.seconds_per_product
+	return balance.worker_chop_seconds
+
+
+func _get_bonus(effect: UpgradeDefinition.Effect) -> float:
+	var bonus := 0.0
+	for upgrade in _upgrade_levels:
+		if upgrade.effect == effect:
+			bonus += upgrade.amount_per_level * _upgrade_levels[upgrade]
+	return bonus
 
 
 func _clear_forest(hex: Vector2i) -> void:
@@ -434,7 +567,7 @@ func _gather_next(workplace: Workplace, hexes: Array[Vector2i], gather: Callable
 func _is_free(hex: Vector2i) -> bool:
 	return _terrain.soil.has(hex) and hex != settlement_hex and not farmland.has(hex) \
 			and not farmsteads.has(hex) and not lumber_camps.has(hex) and not huts.has(hex) \
-			and not ruins.has(hex)
+			and not craft_buildings.has(hex) and not ruins.has(hex)
 
 
 func _is_in_reach_of(sources: Array[Vector2i], hex: Vector2i, reach: int) -> bool:
@@ -460,3 +593,10 @@ class Workplace:
 	var cooldowns: Array[float] = []
 	## Where workers resume looking, so everything in reach gets a turn.
 	var next_target := 0
+
+
+class CraftBuilding extends Workplace:
+	var definition: CraftBuildingDefinition
+
+	func _init(building_definition: CraftBuildingDefinition) -> void:
+		definition = building_definition

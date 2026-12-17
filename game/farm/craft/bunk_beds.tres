@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://tx14uy0vouu5"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_ihd1b"]
+
+[resource]
+script = ExtResource("1_ihd1b")
+display_name = "Bunk beds"
+description = "+1 worker in every hut"
+effect = 5
+max_level = 5
+base_cost = 12
