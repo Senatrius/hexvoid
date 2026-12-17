@@ -38,7 +38,6 @@ var _placing := Placing.NOTHING
 
 func _ready() -> void:
 	_board.hex_clicked.connect(_on_hex_clicked)
-	_board.hex_swept.connect(_on_hex_swept)
 	_board.hover_changed.connect(_on_hover_changed)
 	_panel.mouse_entered.connect(_board.clear_hover)
 	_farmland_button.pressed.connect(_toggle_placing.bind(Placing.FARMLAND))
@@ -143,7 +142,7 @@ func _get_hint() -> String:
 		return "Pick a blue-edged hex. Orange marks the trees it will chop. Right-click cancels."
 	if _placing == Placing.FARMLAND:
 		return "Pick a blue-edged hex. Trees there are cleared for good. Right-click cancels."
-	return "Hold and sweep over yellow fields and bright trees to gather."
+	return "Click fields and bright trees. Every click speeds up growth, and grown land is gathered."
 
 
 func _describe_hex(hex: Variant) -> String:
@@ -186,8 +185,8 @@ func _on_hex_clicked(hex: Vector2i) -> void:
 	elif _try_place(hex):
 		_set_placing(Placing.NOTHING)
 	else:
-		# Includes clicks on ripe land while choosing a spot.
-		_sim.gather(hex)
+		# Includes clicks on land you already own while choosing a spot.
+		_sim.work(hex)
 
 
 func _try_place(hex: Vector2i) -> bool:
@@ -196,11 +195,6 @@ func _try_place(hex: Vector2i) -> bool:
 	if _placing == Placing.FARMLAND or _is_first_farmland():
 		return _sim.buy_farmland_at(hex)
 	return false
-
-
-# Sweeping only ever gathers, so a drag can't buy, place or clear anything.
-func _on_hex_swept(hex: Vector2i) -> void:
-	_sim.gather(hex)
 
 
 func _on_hover_changed(hex: Variant) -> void:

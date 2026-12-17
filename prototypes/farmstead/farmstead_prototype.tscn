@@ -4,17 +4,17 @@
 [ext_resource type="Resource" uid="uid://dai2tku4mxt12" path="res://game/farm/farm_balance.tres" id="2_balance"]
 [ext_resource type="Script" uid="uid://d36k75yaafsm6" path="res://prototypes/farmstead/farm_board_view.gd" id="3_board"]
 
-[node name="FarmsteadPrototype" type="Node2D"]
+[node name="FarmsteadPrototype" type="Node2D" unique_id=1365750200]
 script = ExtResource("1_main")
 balance = ExtResource("2_balance")
 
-[node name="Board" type="Node2D" parent="."]
+[node name="Board" type="Node2D" parent="." unique_id=1208687892]
 unique_name_in_owner = true
 script = ExtResource("3_board")
 
-[node name="Hud" type="CanvasLayer" parent="."]
+[node name="Hud" type="CanvasLayer" parent="." unique_id=95686646]
 
-[node name="Panel" type="PanelContainer" parent="Hud"]
+[node name="Panel" type="PanelContainer" parent="Hud" unique_id=1246059644]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 anchors_preset = 9
@@ -22,77 +22,77 @@ anchor_bottom = 1.0
 offset_right = 300.0
 grow_vertical = 2
 
-[node name="Margin" type="MarginContainer" parent="Hud/Panel"]
+[node name="Margin" type="MarginContainer" parent="Hud/Panel" unique_id=1790245556]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 16
 
-[node name="Rows" type="VBoxContainer" parent="Hud/Panel/Margin"]
+[node name="Rows" type="VBoxContainer" parent="Hud/Panel/Margin" unique_id=146817184]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="HintLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+[node name="HintLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=2036662043]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="FoodLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+[node name="FoodLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=687713516]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 
-[node name="WoodLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+[node name="WoodLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=531462550]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 
-[node name="FarmlandLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+[node name="FarmlandLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=1118647733]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="WorkerLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+[node name="WorkerLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=1694001579]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="CampLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+[node name="CampLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=1163313855]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-
-[node name="CampButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+[node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1113660904]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 
-[node name="WorkerButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+[node name="CampButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=525005826]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 
-[node name="HoverLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+[node name="WorkerButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2006192272]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="HoverLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=1133660546]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Spacer" type="Control" parent="Hud/Panel/Margin/Rows"]
+[node name="Spacer" type="Control" parent="Hud/Panel/Margin/Rows" unique_id=326982181]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="RestartButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+[node name="RestartButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=318221984]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Restart this map"
 
-[node name="NewMapButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+[node name="NewMapButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1596873800]
 unique_name_in_owner = true
 layout_mode = 2
 text = "New map"

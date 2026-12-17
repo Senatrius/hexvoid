@@ -1,11 +1,9 @@
 class_name FarmBoardView
 extends Node2D
-## Draws a FarmSim and its terrain as a plain hex grid, and reports clicks and sweeps on it.
+## Draws a FarmSim and its terrain as a plain hex grid, and reports clicks on it.
 ## Placeholder visuals: it only reads the simulation and never changes it.
 
 signal hex_clicked(hex: Vector2i)
-## The mouse moved over this hex with the left button held.
-signal hex_swept(hex: Vector2i)
 ## The hex under the mouse changed. Null when the mouse left the grid.
 signal hover_changed(hex: Variant)
 
@@ -22,9 +20,11 @@ const FIELD_EDGE := Color("e8d9a8")
 const SPROUT := Color("7fb04f")
 const RIPE := Color("f2c84b")
 const TREE := Color("1f5c3a")
-const TREE_CHOPPABLE := Color("35a35f")
+const TREE_IN_REACH := Color("35a35f")
 const PLACEABLE := Color("6cc4ff")
 const FLASH_SECONDS := 0.15
+const GATHER_FLASH := 0.7
+const CLICK_FLASH := 0.25
 
 @export_range(8.0, 96.0) var hex_size := 32.0
 
@@ -36,6 +36,7 @@ var reached_forests: Array[Vector2i] = []
 var _sim: FarmSim
 var _terrain: TerrainMap
 var _hovered: Variant = null # Vector2i, or null when the mouse is off the grid.
+# Opacity of the white flash on each hex, fading to zero.
 var _flashes: Dictionary[Vector2i, float] = {}
 
 
@@ -43,8 +44,10 @@ func show_farm(sim: FarmSim, terrain: TerrainMap) -> void:
 	_sim = sim
 	_terrain = terrain
 	_flashes.clear()
-	_sim.harvested.connect(func(hex: Vector2i, _by_worker: bool) -> void: _flash(hex))
-	_sim.chopped.connect(_flash)
+	_sim.harvested.connect(
+			func(hex: Vector2i, _by_worker: bool) -> void: _flash(hex, GATHER_FLASH))
+	_sim.chopped.connect(_flash.bind(GATHER_FLASH))
+	_sim.worked.connect(_flash.bind(CLICK_FLASH))
 
 
 func clear_hover() -> void:
@@ -53,7 +56,7 @@ func clear_hover() -> void:
 
 func _process(delta: float) -> void:
 	for hex in _flashes.keys():
-		_flashes[hex] -= delta
+		_flashes[hex] -= delta * GATHER_FLASH / FLASH_SECONDS
 		if _flashes[hex] <= 0.0:
 			_flashes.erase(hex)
 	queue_redraw()
@@ -62,8 +65,6 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_set_hovered(_hex_at(event))
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			_sweep(event)
 	elif event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT:
 		var hex: Variant = _hex_at(event)
@@ -86,7 +87,7 @@ func _draw() -> void:
 	for hex in reached_forests:
 		_draw_hex(hex, 0.86, IN_REACH, false)
 	for hex in _flashes:
-		_draw_hex(hex, 0.95, Color(Color.WHITE, 0.7 * _flashes[hex] / FLASH_SECONDS))
+		_draw_hex(hex, 0.95, Color(Color.WHITE, _flashes[hex]))
 	if _sim.has_farmstead:
 		_draw_hex(_sim.farmstead_hex, 0.9, FARMSTEAD)
 	for hex in _sim.lumber_camps:
@@ -105,8 +106,7 @@ func _draw_farmland(hex: Vector2i, growth: float) -> void:
 
 # Three plain triangles, small enough to leave the soil visible around them.
 func _draw_forest(hex: Vector2i, growth: float) -> void:
-	var is_choppable := growth >= 1.0 and _sim.can_reach_forest(hex)
-	var color := TREE_CHOPPABLE if is_choppable else TREE
+	var color := TREE_IN_REACH if _sim.can_reach_forest(hex) else TREE
 	var tree_size := hex_size * lerpf(0.12, 0.36, growth)
 	for offset: Vector2 in [Vector2(0.0, -0.36), Vector2(-0.34, 0.24), Vector2(0.34, 0.24)]:
 		var center := HexMath.to_pixel(hex, hex_size) + offset * hex_size
@@ -126,16 +126,6 @@ func _draw_hex(hex: Vector2i, fill: float, color: Color, filled := true) -> void
 		draw_polyline(points, color, 2.0, true)
 
 
-# A fast mouse can jump over several hexes between two events, so the whole
-# path since the last event counts, not just where the pointer ended up.
-func _sweep(event: InputEventMouseMotion) -> void:
-	var motion := make_input_local(event) as InputEventMouseMotion
-	var start := motion.position - motion.relative
-	for hex in HexMath.hexes_on_line(start, motion.position, hex_size):
-		if _terrain.soil.has(hex):
-			hex_swept.emit(hex)
-
-
 func _hex_at(event: InputEventMouse) -> Variant:
 	var local_event := make_input_local(event) as InputEventMouse
 	var hex := HexMath.from_pixel(local_event.position, hex_size)
@@ -149,5 +139,5 @@ func _set_hovered(hex: Variant) -> void:
 	hover_changed.emit(hex)
 
 
-func _flash(hex: Vector2i) -> void:
-	_flashes[hex] = FLASH_SECONDS
+func _flash(hex: Vector2i, opacity: float) -> void:
+	_flashes[hex] = maxf(opacity, _flashes.get(hex, 0.0))

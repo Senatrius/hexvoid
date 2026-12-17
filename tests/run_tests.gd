@@ -42,18 +42,6 @@ func test_hex_range_and_distance() -> void:
 	_check_equal(HexMath.distance(Vector2i(-2, 0), Vector2i(1, 1)), 4, "distance")
 
 
-func test_line_visits_hexes_in_order_without_gaps() -> void:
-	var start := HexMath.to_pixel(Vector2i(-4, 0), 32.0)
-	var straight := HexMath.hexes_on_line(start, HexMath.to_pixel(Vector2i(4, 0), 32.0), 32.0)
-	_check_equal(straight.size(), 9, "straight row length")
-	for target in HexMath.hexes_in_range(Vector2i.ZERO, 5):
-		var line := HexMath.hexes_on_line(start, HexMath.to_pixel(target, 32.0), 32.0)
-		_check_equal(line.front(), Vector2i(-4, 0), "starts at the start")
-		_check_equal(line.back(), target, "ends at the end")
-		for i in range(1, line.size()):
-			_check_equal(HexMath.distance(line[i - 1], line[i]), 1, "no gaps")
-
-
 func test_farmstead_is_placed_once_and_on_the_map() -> void:
 	var sim := _new_sim()
 	_check_equal(sim.place_farmstead(Vector2i(99, 0)), false, "off the map")
@@ -182,6 +170,50 @@ func test_chopping_before_clearing_gives_no_bonus() -> void:
 	sim.food = sim.get_farmland_cost()
 	sim.buy_farmland_at(forest)
 	_check_equal(sim.wood, sim.balance.wood_per_chop, "only the chop counts")
+
+
+func test_clicks_grow_farmland_and_the_last_one_harvests() -> void:
+	var sim := _new_farm()
+	var field := Vector2i(1, 0)
+	for i in sim.balance.farmland_clicks - 1:
+		_check_equal(sim.work(field), true, "click counts")
+	_check_equal(sim.food, 0, "one click short")
+	sim.work(field)
+	_check_equal(sim.food, sim.balance.normal_soil_food, "harvested by the last click")
+	_check_equal(sim.farmland[field], 0.0, "bare again")
+
+
+func test_every_click_count_is_exact() -> void:
+	# Shares like 1/3 or 1/49 don't add up to exactly 1.0 in floating point.
+	for clicks in range(1, 200):
+		var sim := _new_farm()
+		sim.balance.farmland_clicks = clicks
+		for i in clicks - 1:
+			sim.work(Vector2i(1, 0))
+		_check_equal(sim.food, 0, "%d clicks, one short" % clicks)
+		sim.work(Vector2i(1, 0))
+		_check_equal(sim.food, sim.balance.normal_soil_food, "%d clicks" % clicks)
+
+
+func test_one_click_gathers_grown_land() -> void:
+	var sim := _new_farm(_new_flat_terrain([Vector2i(2, 0)]))
+	_advance(sim, sim.balance.grow_seconds + 0.1)
+	sim.work(Vector2i(1, 0))
+	sim.work(Vector2i(2, 0))
+	_check_equal(sim.food, sim.balance.normal_soil_food, "food")
+	_check_equal(sim.wood, sim.balance.wood_per_chop, "wood")
+
+
+func test_clicks_regrow_forest_only_in_reach() -> void:
+	var near := Vector2i(2, 0)
+	var far := Vector2i(4, 0)
+	var sim := _new_farm(_new_flat_terrain([near, far]))
+	_check_equal(sim.work(far), false, "out of reach")
+	_check_equal(sim.work(Vector2i(-3, 0)), false, "empty land")
+	sim.work(near)
+	for i in sim.balance.forest_clicks:
+		sim.work(near)
+	_check_equal(sim.wood, 2 * sim.balance.wood_per_chop, "chopped twice")
 
 
 func test_farmstead_needs_open_ground() -> void:

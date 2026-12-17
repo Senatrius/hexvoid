@@ -6,6 +6,8 @@ extends Resource
 @export_group("Farmland")
 ## Seconds for farmland to go from bare to ripe.
 @export_range(0.1, 60.0, 0.1, "or_greater") var grow_seconds := 4.0
+## Clicks to take farmland from bare to harvested with no waiting at all.
+@export_range(1, 1000, 1, "or_greater") var farmland_clicks := 8
 ## Food per harvest on each soil, by hand or by a worker.
 @export_range(1, 100, 1, "or_greater") var poor_soil_food := 1
 @export_range(1, 100, 1, "or_greater") var normal_soil_food := 2
@@ -17,7 +19,9 @@ extends Resource
 
 @export_group("Forest")
 ## Seconds for a chopped forest to grow back.
-@export_range(0.1, 300.0, 0.1, "or_greater") var forest_regrow_seconds := 12.0
+@export_range(0.1, 300.0, 0.1, "or_greater") var forest_regrow_seconds := 30.0
+## Clicks to take a forest from bare to chopped with no waiting at all.
+@export_range(1, 1000, 1, "or_greater") var forest_clicks := 20
 @export_range(1, 100, 1, "or_greater") var wood_per_chop := 1
 ## Wood from clearing a fully grown forest for farmland. Happens only once.
 @export_range(0, 100, 1, "or_greater") var wood_from_clearing := 4
@@ -26,7 +30,7 @@ extends Resource
 ## How many hexes away a camp can chop.
 @export_range(1, 5) var camp_reach := 2
 ## Seconds a camp needs between two chops.
-@export_range(0.1, 60.0, 0.1, "or_greater") var camp_chop_seconds := 2.0
+@export_range(0.1, 60.0, 0.1, "or_greater") var camp_chop_seconds := 3.0
 @export_range(0, 1000, 1, "or_greater") var camp_base_cost := 60
 @export_range(0, 1000, 1, "or_greater") var camp_base_wood_cost := 10
 ## Applies to both the food and the wood cost.

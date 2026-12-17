@@ -8,6 +8,8 @@ extends RefCounted
 signal changed
 signal harvested(hex: Vector2i, by_worker: bool)
 signal chopped(hex: Vector2i)
+## The player clicked this land and it grew a little.
+signal worked(hex: Vector2i)
 
 var balance: FarmBalance
 
@@ -147,9 +149,20 @@ func is_ripe(hex: Vector2i) -> bool:
 	return farmland.has(hex) and farmland[hex] >= 1.0
 
 
-## Harvests or chops whatever is ready on [param hex], by hand.
-func gather(hex: Vector2i) -> bool:
-	return harvest(hex) or chop(hex)
+## One click on farmland or a reachable forest: it grows by a fixed share, and
+## is harvested or chopped right away if that makes it fully grown.
+func work(hex: Vector2i) -> bool:
+	if farmland.has(hex):
+		farmland[hex] = _grow_by_click(farmland[hex], balance.farmland_clicks)
+		worked.emit(hex)
+		harvest(hex)
+		return true
+	if can_reach_forest(hex):
+		forests[hex] = _grow_by_click(forests[hex], balance.forest_clicks)
+		worked.emit(hex)
+		chop(hex)
+		return true
+	return false
 
 
 ## Food one harvest gives, or would give if [param hex] were farmland.
@@ -163,8 +176,8 @@ func harvest(hex: Vector2i) -> bool:
 	return _harvest(hex, false)
 
 
-## Hand chopping needs a forest next to the farmstead or farmland, or within
-## reach of a lumber camp.
+## Working a forest by hand needs it to be next to the farmstead or farmland,
+## or within reach of a lumber camp.
 func can_reach_forest(hex: Vector2i) -> bool:
 	if not forests.has(hex):
 		return false
@@ -237,6 +250,12 @@ func _chop_next_grown_forest(camp: LumberCamp) -> bool:
 			camp.next_forest = (index + 1) % hexes.size()
 			return true
 	return false
+
+
+func _grow_by_click(growth: float, clicks_to_grow: int) -> float:
+	var result := growth + 1.0 / clicks_to_grow
+	# Adding fractions can end just short of 1.0, which would cost an extra click.
+	return 1.0 if result > 0.9999 else result
 
 
 func _harvest(hex: Vector2i, by_worker: bool) -> bool:

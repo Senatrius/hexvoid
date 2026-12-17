@@ -47,18 +47,6 @@ static func from_pixel(point: Vector2, size: float) -> Vector2i:
 	return _round_axial(q, r)
 
 
-## Every hex a straight line passes through, in order. Hexes the line only
-## grazes near a corner may be left out.
-static func hexes_on_line(from: Vector2, to: Vector2, size: float) -> Array[Vector2i]:
-	var result: Array[Vector2i] = []
-	var steps := maxi(ceili(from.distance_to(to) / (size * 0.25)), 1)
-	for i in steps + 1:
-		var hex := from_pixel(from.lerp(to, float(i) / steps), size)
-		if result.is_empty() or result.back() != hex:
-			result.append(hex)
-	return result
-
-
 static func corners(center: Vector2, size: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	for i in 6:
