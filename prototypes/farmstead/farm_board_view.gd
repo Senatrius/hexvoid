@@ -23,6 +23,7 @@ const MOUNTAIN := Color("565c66")
 const PEAK := Color("858d99")
 const CAVE := Color("16181c")
 const IMPROVED := Color("ffe9a8")
+const SELECTED := Color("ffb347")
 const PROGRESS := Color("ffffff")
 const RUINS := Color("8d949c")
 const IN_REACH := Color("ff9d5c")
@@ -42,6 +43,8 @@ const CLICK_FLASH := 0.25
 var placeable_hexes: Array[Vector2i] = []
 ## Hexes marked as affected by the building being placed or inspected.
 var reached_hexes: Array[Vector2i] = []
+## The building shown in the side panel.
+var selected_hex: Variant = null # Vector2i, or null.
 
 var _sim: FarmSim
 var _terrain: TerrainMap
@@ -159,6 +162,8 @@ func _draw() -> void:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in _flashes:
 		_draw_hex(hex, 0.95, Color(Color.WHITE, _flashes[hex]))
+	if selected_hex != null:
+		_draw_hex(selected_hex, 0.97, SELECTED, false)
 	if _hovered != null:
 		_draw_hex(_hovered, 0.97, HOVER_LINE, false)
 

@@ -579,6 +579,29 @@ func unassign_worker(hex: Vector2i) -> bool:
 	return true
 
 
+## What a workplace makes per minute with its current workers. Assumes it never
+## waits for ingredients and shares its land with no other building.
+func get_output_per_minute(hex: Vector2i) -> float:
+	var workers := get_workplace(hex).worker_count
+	if mines.has(hex):
+		return workers * 60.0 / get_mining_seconds(mines[hex].mineral)
+	if craft_buildings.has(hex):
+		return workers * 60.0 / get_craft_seconds(craft_buildings[hex].definition) \
+				* get_products_per_batch(hex)
+	if farmsteads.has(hex):
+		var food_grown := 0.0
+		var fields := get_fields_in_farmstead_reach(hex)
+		for field in fields:
+			food_grown += get_food_per_harvest(field) * 60.0 / get_grow_seconds()
+		var fields_grown := fields.size() / get_grow_seconds()
+		var fields_gathered := workers * get_fields_per_trip(hex) / get_harvest_seconds()
+		return 0.0 if fields.is_empty() else food_grown * minf(fields_gathered / fields_grown, 1.0)
+	var trees_grown := 0.0
+	for forest in get_forests_in_camp_reach(hex):
+		trees_grown += 1.0 / get_forest_regrow_seconds(forest)
+	return minf(trees_grown, workers / get_chop_seconds()) * get_wood_per_chop() * 60.0
+
+
 ## How many workers it takes to gather everything that grows around a farmstead
 ## or lumber camp. More than that would stand around waiting. Mines and craft
 ## buildings can use any number.
@@ -906,19 +929,45 @@ func get_upgrade_cost(upgrade: UpgradeDefinition) -> int:
 	return _scaled_cost(upgrade.base_cost, upgrade.cost_growth, get_upgrade_level(upgrade))
 
 
-func can_buy_upgrade(definition: CraftBuildingDefinition, upgrade: UpgradeDefinition) -> bool:
-	return definition.upgrades.has(upgrade) and count_craft_buildings(definition) > 0 \
+## Upgrades become known with the building that makes what they cost.
+func is_upgrade_known(upgrade: UpgradeDefinition) -> bool:
+	return count_craft_buildings(upgrade.paid_with) > 0
+
+
+## The known upgrades that improve the building on a hex.
+func get_upgrades_at(hex: Vector2i) -> Array[UpgradeDefinition]:
+	return balance.upgrades.filter(func(upgrade: UpgradeDefinition) -> bool:
+		return is_upgrade_known(upgrade) and _improves(upgrade, hex))
+
+
+func can_buy_upgrade(upgrade: UpgradeDefinition) -> bool:
+	return balance.upgrades.has(upgrade) and is_upgrade_known(upgrade) \
 			and get_upgrade_level(upgrade) < upgrade.max_level \
-			and get_product_count(definition) >= get_upgrade_cost(upgrade)
+			and get_product_count(upgrade.paid_with) >= get_upgrade_cost(upgrade)
 
 
-func buy_upgrade(definition: CraftBuildingDefinition, upgrade: UpgradeDefinition) -> bool:
-	if not can_buy_upgrade(definition, upgrade):
+func buy_upgrade(upgrade: UpgradeDefinition) -> bool:
+	if not can_buy_upgrade(upgrade):
 		return false
-	_products[definition] -= get_upgrade_cost(upgrade)
+	_products[upgrade.paid_with] -= get_upgrade_cost(upgrade)
 	_upgrade_levels[upgrade] = get_upgrade_level(upgrade) + 1
 	changed.emit()
 	return true
+
+
+func _improves(upgrade: UpgradeDefinition, hex: Vector2i) -> bool:
+	match upgrade.place:
+		UpgradeDefinition.Place.FARMSTEADS:
+			return farmsteads.has(hex)
+		UpgradeDefinition.Place.LUMBER_CAMPS:
+			return lumber_camps.has(hex)
+		UpgradeDefinition.Place.MINES:
+			return mines.has(hex)
+		UpgradeDefinition.Place.HOMES:
+			return huts.has(hex)
+		_:
+			return craft_buildings.has(hex) and (upgrade.craft_building == null
+					or upgrade.craft_building == craft_buildings[hex].definition)
 
 
 ## Seconds for farmland to ripen on its own. Upgrades never touch clicks, so
@@ -945,8 +994,9 @@ func get_mining_seconds(mineral: MineralDefinition) -> float:
 ## Time one worker needs for one product.
 func get_craft_seconds(definition: CraftBuildingDefinition) -> float:
 	var bonus := _get_bonus(UpgradeDefinition.Effect.CRAFT_SPEED)
-	for upgrade in definition.upgrades:
-		if upgrade.effect == UpgradeDefinition.Effect.OWN_CRAFT_SPEED:
+	for upgrade in _upgrade_levels:
+		if upgrade.effect == UpgradeDefinition.Effect.OWN_CRAFT_SPEED \
+				and upgrade.craft_building == definition:
 			bonus += upgrade.amount_per_level * get_upgrade_level(upgrade)
 	return definition.seconds_per_product / (1.0 + bonus)
 

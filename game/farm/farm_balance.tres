@@ -19,6 +19,20 @@
 [ext_resource type="Resource" uid="uid://c0pbywimq0ssl" path="res://game/farm/minerals/gold_ore.tres" id="9_xb7cs"]
 [ext_resource type="Resource" uid="uid://dwpid45sbq1cs" path="res://game/farm/tiers/foresters_lodge.tres" id="13_1sd1d"]
 [ext_resource type="Resource" uid="uid://bd6lsuf1wot5x" path="res://game/farm/tiers/deep_mine.tres" id="14_pcy2u"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="20_upgrade"]
+[ext_resource type="Resource" uid="uid://c5lqp2plededg" path="res://game/farm/upgrades/faster_growth.tres" id="21_faster_growth"]
+[ext_resource type="Resource" uid="uid://cwkkdwx4rbu2" path="res://game/farm/upgrades/better_seed.tres" id="22_better_seed"]
+[ext_resource type="Resource" uid="uid://bvkpfsdh84yw7" path="res://game/farm/upgrades/longer_reach.tres" id="23_longer_reach"]
+[ext_resource type="Resource" uid="uid://nqjl420pi4db" path="res://game/farm/upgrades/sickles.tres" id="24_sickles"]
+[ext_resource type="Resource" uid="uid://cxcyhjl1bt40b" path="res://game/farm/upgrades/sharper_axes.tres" id="25_sharper_axes"]
+[ext_resource type="Resource" uid="uid://bdn21pj8poblx" path="res://game/farm/upgrades/iron_axes.tres" id="26_iron_axes"]
+[ext_resource type="Resource" uid="uid://rg82p0jtlw7u" path="res://game/farm/upgrades/iron_picks.tres" id="27_iron_picks"]
+[ext_resource type="Resource" uid="uid://tx14uy0vouu5" path="res://game/farm/upgrades/bunk_beds.tres" id="28_bunk_beds"]
+[ext_resource type="Resource" uid="uid://dlhmljxafcl0l" path="res://game/farm/upgrades/fine_wages.tres" id="29_fine_wages"]
+[ext_resource type="Resource" uid="uid://dp2kxt8nug3bl" path="res://game/farm/upgrades/heavy_hammers.tres" id="30_heavy_hammers"]
+[ext_resource type="Resource" uid="uid://cqht14kmd3ql8" path="res://game/farm/upgrades/masterwork.tres" id="31_masterwork"]
+[ext_resource type="Resource" uid="uid://cwrk5v41vas22" path="res://game/farm/upgrades/finer_saws.tres" id="32_finer_saws"]
+[ext_resource type="Resource" uid="uid://cxcn2vsikvu20" path="res://game/farm/upgrades/timber_frames.tres" id="33_timber_frames"]
 
 [resource]
 script = ExtResource("1_script")
@@ -30,3 +44,4 @@ mining_equipment = ExtResource("3_7n7h2")
 mine_tiers = Array[ExtResource("1_ladcr")]([ExtResource("14_pcy2u")])
 craft_buildings = Array[ExtResource("1_g84bl")]([ExtResource("2_siisb"), ExtResource("3_7n7h2"), ExtResource("6_34xry"), ExtResource("4_nrqk6"), ExtResource("5_h7psi")])
 craft_building_tiers = Array[ExtResource("1_ladcr")]([ExtResource("2_ot71k")])
+upgrades = Array[ExtResource("20_upgrade")]([ExtResource("21_faster_growth"), ExtResource("22_better_seed"), ExtResource("23_longer_reach"), ExtResource("24_sickles"), ExtResource("25_sharper_axes"), ExtResource("26_iron_axes"), ExtResource("27_iron_picks"), ExtResource("28_bunk_beds"), ExtResource("29_fine_wages"), ExtResource("30_heavy_hammers"), ExtResource("31_masterwork"), ExtResource("32_finer_saws"), ExtResource("33_timber_frames")])

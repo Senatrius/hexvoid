@@ -113,6 +113,10 @@ extends Resource
 ## resources that refer to each other in a circle.
 @export var craft_building_tiers: Array[WorkplaceTier] = []
 
+@export_group("Upgrades")
+## Every upgrade, in the order the panel shows them.
+@export var upgrades: Array[UpgradeDefinition] = []
+
 
 func get_soil_food(soil: TerrainMap.Soil) -> int:
 	match soil:
@@ -146,8 +150,7 @@ func get_craft_building_tiers(definition: CraftBuildingDefinition) -> Array[Work
 
 
 func find_upgrade(id: StringName) -> UpgradeDefinition:
-	for definition in craft_buildings:
-		for upgrade in definition.upgrades:
-			if upgrade.id == id:
-				return upgrade
+	for upgrade in upgrades:
+		if upgrade.id == id:
+			return upgrade
 	return null

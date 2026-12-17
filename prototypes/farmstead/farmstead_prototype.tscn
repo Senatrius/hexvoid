@@ -4,6 +4,8 @@
 [ext_resource type="Resource" uid="uid://dai2tku4mxt12" path="res://game/farm/farm_balance.tres" id="2_balance"]
 [ext_resource type="Script" uid="uid://d36k75yaafsm6" path="res://prototypes/farmstead/farm_board_view.gd" id="3_board"]
 [ext_resource type="Script" uid="uid://bvhs8jx6gg2r6" path="res://prototypes/farmstead/map_camera.gd" id="4_camera"]
+[ext_resource type="Script" uid="uid://hl3wq160kmcn" path="res://prototypes/farmstead/upgrade_overview.gd" id="5_overview"]
+[ext_resource type="Script" uid="uid://d4cv4juty6mxc" path="res://prototypes/farmstead/building_section.gd" id="6_building"]
 
 [sub_resource type="StyleBoxFlat" id="solid_panel"]
 bg_color = Color(0.13, 0.135, 0.15, 1)
@@ -146,15 +148,55 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 16
 
-[node name="CraftRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin" unique_id=621793270]
-unique_name_in_owner = true
+[node name="SideRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
 
-[node name="MineralsLabel" type="Label" parent="Hud/CraftPanel/Margin/CraftRows" unique_id=1810016533]
+[node name="StocksLabel" type="Label" parent="Hud/CraftPanel/Margin/SideRows"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
+
+[node name="SideTabs" type="TabContainer" parent="Hud/CraftPanel/Margin/SideRows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 13
+tab_focus_mode = 0
+
+[node name="Crafts" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="CraftRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Crafts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Upgrades" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="UpgradeOverview" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Upgrades"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+script = ExtResource("5_overview")
+
+[node name="Building" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="BuildingSection" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Building"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+script = ExtResource("6_building")
 
 [node name="AwayDialog" type="AcceptDialog" parent="Hud" unique_id=1014959763]
 unique_name_in_owner = true

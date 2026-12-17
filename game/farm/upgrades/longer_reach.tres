@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://bvkpfsdh84yw7"]
 
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_3vdmk"]
+[ext_resource type="Resource" uid="uid://bw3rglns3gsbe" path="res://game/farm/craft/seed_house.tres" id="2_paid"]
 
 [resource]
 script = ExtResource("1_3vdmk")
@@ -8,4 +9,5 @@ id = &"longer_reach"
 display_name = "Wide farms"
 description = "Farmsteads reach 1 hex further"
 effect = 2
+paid_with = ExtResource("2_paid")
 base_cost = 30

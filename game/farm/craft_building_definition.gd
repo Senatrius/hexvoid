@@ -1,8 +1,8 @@
 class_name CraftBuildingDefinition
 extends Resource
 ## A village building whose workers turn resources into a product, which pays
-## for the upgrades this building offers. New kinds of craft building only need
-## a new file like this, listed in farm_balance.tres.
+## for upgrades and better buildings. New kinds of craft building only need a
+## new file like this, listed in farm_balance.tres.
 
 ## Identifies this in save files, so never change it once players have saves.
 @export var id: StringName
@@ -30,6 +30,3 @@ extends Resource
 @export_range(0, 10000, 1, "or_greater") var base_wood_cost := 30
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 10.0, 0.01) var cost_growth := 2.0
-
-@export_group("")
-@export var upgrades: Array[UpgradeDefinition] = []

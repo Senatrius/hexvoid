@@ -16,7 +16,6 @@ const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 const SAVE_PATH := "user://settlement.json"
 ## Shorter absences are made up for without a message.
 const MIN_AWAY_MESSAGE_SECONDS := 60.0
-const ASSIGN_HELP := "Click adds, right-click removes"
 
 @export var balance: FarmBalance
 ## Number of hexes on a new map.
@@ -26,6 +25,7 @@ var _sim: FarmSim
 var _terrain: TerrainMap
 var _layout: StartingLayout
 var _hovered_hex: Variant = null # Vector2i, or null.
+var _selected_hex: Variant = null # Vector2i of a building, or null.
 var _placing := Placing.NOTHING
 # When the simulation last ran, to notice gaps such as a sleeping computer.
 var _last_tick_at := 0.0
@@ -40,7 +40,13 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _craft_fold_button: Button = %CraftFoldButton
 @onready var _panel: PanelContainer = %Panel
 @onready var _craft_panel: PanelContainer = %CraftPanel
-@onready var _minerals_label: Label = %MineralsLabel
+@onready var _stocks_label: Label = %StocksLabel
+@onready var _side_tabs: TabContainer = %SideTabs
+@onready var _craft_tab: Control = %Crafts
+@onready var _upgrade_tab: Control = %Upgrades
+@onready var _building_tab: Control = %Building
+@onready var _upgrade_overview: UpgradeOverview = %UpgradeOverview
+@onready var _building_section: BuildingSection = %BuildingSection
 @onready var _craft_rows: VBoxContainer = %CraftRows
 @onready var _hint_label: Label = %HintLabel
 @onready var _food_label: Label = %FoodLabel
@@ -66,6 +72,14 @@ func _ready() -> void:
 	_panel.mouse_entered.connect(_board.clear_hover)
 	_craft_panel.mouse_entered.connect(_board.clear_hover)
 	_create_craft_sections()
+	_upgrade_overview.setup(balance.upgrades, _on_upgrade_bought)
+	_building_section.setup(balance.upgrades, _on_upgrade_bought)
+	_building_section.worker_added.connect(
+			func() -> void: _sim.assign_worker(_selected_hex))
+	_building_section.worker_removed.connect(
+			func() -> void: _sim.unassign_worker(_selected_hex))
+	_building_section.improve_pressed.connect(
+			func() -> void: _sim.improve(_selected_hex))
 	_farmstead_button.pressed.connect(_toggle_placing.bind(Placing.FARMSTEAD))
 	_farmland_button.pressed.connect(_toggle_placing.bind(Placing.FARMLAND))
 	_camp_button.pressed.connect(_toggle_placing.bind(Placing.LUMBER_CAMP))
@@ -127,6 +141,7 @@ func _show_settlement(sim: FarmSim) -> void:
 	_last_tick_at = Time.get_unix_time_from_system()
 	_board.show_farm(_sim, _terrain)
 	_known_hex_count = 0
+	_selected_hex = null
 	_set_placing(Placing.NOTHING)
 	# The window has its final size only after the first frame.
 	_center_on_settlement.call_deferred()
@@ -199,22 +214,14 @@ func _set_placing(what: Placing) -> void:
 func _create_craft_sections() -> void:
 	for definition in balance.craft_buildings:
 		var section := CraftSection.new()
-		section.setup(definition, _on_upgrade_pressed)
+		section.setup(definition)
 		section.worker_added.connect(
 				func() -> void: _sim.assign_craft_worker(definition))
 		section.worker_removed.connect(
 				func() -> void: _sim.unassign_craft_worker(definition))
-		section.expanded.connect(_collapse_other_sections.bind(section))
 		section.build_pressed.connect(_toggle_placing_craft_building.bind(definition))
 		_craft_rows.add_child(section)
 		_craft_sections[definition] = section
-
-
-# One open upgrade list at a time keeps the panel within the window.
-func _collapse_other_sections(open_section: CraftSection) -> void:
-	for section: CraftSection in _craft_sections.values():
-		if section != open_section:
-			section.collapse()
 
 
 func _toggle_placing_craft_building(definition: CraftBuildingDefinition) -> void:
@@ -266,15 +273,44 @@ func _refresh() -> void:
 	if _sim.revealed.size() != _known_hex_count:
 		_known_hex_count = _sim.revealed.size()
 		_camera.bounds = _board.get_revealed_rect()
-	_minerals_label.text = _describe_minerals()
-	_minerals_label.visible = not _sim.explored_caves.is_empty()
+	_stocks_label.text = _describe_stocks()
+	_stocks_label.visible = not _stocks_label.text.is_empty()
 	for definition in _craft_sections:
 		_craft_sections[definition].visible = _sim.is_craft_known(definition)
 		_craft_sections[definition].refresh(_sim,
 				_placing == Placing.CRAFT_BUILDING and _placing_definition == definition)
 
+	_refresh_tabs()
+
 	_board.placeable_hexes = _get_placeable_hexes()
+	_board.selected_hex = _selected_hex
 	_refresh_hover()
+
+
+func _refresh_tabs() -> void:
+	var affordable := balance.upgrades.filter(_sim.can_buy_upgrade).size()
+	_set_tab(_craft_tab, "Crafts", _sim.are_craft_buildings_unlocked())
+	_set_tab(_upgrade_tab, "Upgrades" if affordable == 0 else "Upgrades (%d)" % affordable,
+			balance.upgrades.any(_sim.is_upgrade_known))
+	_set_tab(_building_tab, "Building", _selected_hex != null)
+	_upgrade_overview.refresh(_sim)
+	if _selected_hex != null:
+		_building_section.refresh(_sim, _selected_hex, _describe_building(_selected_hex),
+				"" if _sim.get_next_tier(_selected_hex) == null
+				else _describe_next_tier(_selected_hex))
+
+
+func _set_tab(tab: Control, title: String, is_available: bool) -> void:
+	var index := _side_tabs.get_tab_idx_from_control(tab)
+	_side_tabs.set_tab_title(index, title)
+	_side_tabs.set_tab_hidden(index, not is_available)
+
+
+func _select(hex: Vector2i) -> void:
+	_selected_hex = hex
+	_craft_fold_button.button_pressed = false
+	_refresh()
+	_side_tabs.current_tab = _side_tabs.get_tab_idx_from_control(_building_tab)
 
 
 ## Each fold button sits beside its panel, or in the corner once it is folded.
@@ -290,10 +326,10 @@ func _refresh_panels() -> void:
 	_panel_fold_button.position.x = 0.0 if is_folded else _panel.custom_minimum_size.x
 
 	var are_crafts_folded := _craft_fold_button.button_pressed
-	var has_crafts := _sim.are_craft_buildings_unlocked()
+	var has_crafts := _sim.are_craft_buildings_unlocked() or _selected_hex != null
 	_craft_panel.visible = has_crafts and not are_crafts_folded
 	_craft_fold_button.visible = has_crafts
-	_craft_fold_button.text = "<   Crafts" if are_crafts_folded else ">"
+	_craft_fold_button.text = "<   More" if are_crafts_folded else ">"
 	_craft_fold_button.reset_size()
 	_craft_fold_button.position.x = get_viewport_rect().size.x - _craft_fold_button.size.x \
 			- (0.0 if are_crafts_folded else _craft_panel.custom_minimum_size.x)
@@ -372,12 +408,12 @@ func _get_hint() -> String:
 		return "The field grows on its own now, but you still harvest it. Save up for a worker."
 	if not _sim.are_lumber_camps_unlocked:
 		if _sim.idle_worker_count == _sim.worker_count:
-			return "Your worker is idle. Click the farmstead (F) to send them there."
+			return "Your worker is idle. Click the farmstead (F), then + on the right."
 		return "Your worker can explore the ancient ruins (?). Click them."
 	if _sim.lumber_camps.is_empty():
 		return "The ruins taught you to build lumber camps. Place one near a forest."
 	if _sim.idle_worker_count > 0:
-		return "You have idle workers. Click a farmstead, lumber camp or mine, or use + on the right."
+		return "You have idle workers. Click a building and use + on the right to send them there."
 	if _sim.huts.is_empty():
 		return "The camp has little room. Save up for a hut to house more workers."
 	if _sim.craft_buildings.is_empty():
@@ -398,20 +434,13 @@ func _describe_hex(hex: Variant) -> String:
 		return "Your camp: room for %d workers" % balance.settlement_housing
 	if _placing == Placing.BETTER_BUILDING and _sim.get_next_tier(hex) != null:
 		return _describe_next_tier(hex)
-	if _sim.huts.has(hex):
-		return _describe_home(hex)
+	if _is_building(hex):
+		return _describe_building(hex) + "\nClick for details"
 	if _sim.ruins.has(hex):
 		return "Ancient ruins\n%s" % ("Click to explore" if _sim.can_explore_ruins()
 				else "You need a worker to explore them")
 	if _terrain.mountains.has(hex):
 		return _describe_mountain(hex)
-	if _sim.craft_buildings.has(hex):
-		return _describe_craft_building(hex)
-	if _sim.farmsteads.has(hex):
-		return "%s, fields in reach: %d\n%s" % [_get_building_name(hex, "Farmstead"),
-				_sim.get_fields_in_farmstead_reach(hex).size(), _describe_workers(hex)]
-	if _sim.lumber_camps.has(hex):
-		return "%s\n%s" % [_describe_camp(hex), _describe_workers(hex)]
 
 	var lines := PackedStringArray()
 	if _is_camp_or_site(hex):
@@ -428,13 +457,33 @@ func _describe_hex(hex: Variant) -> String:
 	return "\n".join(lines)
 
 
+func _is_building(hex: Vector2i) -> bool:
+	return _sim.huts.has(hex) or _sim.get_workplace(hex) != null
+
+
+func _describe_building(hex: Vector2i) -> String:
+	if _sim.huts.has(hex):
+		return _describe_home(hex)
+	if _sim.mines.has(hex):
+		return _describe_mine(hex)
+	if _sim.craft_buildings.has(hex):
+		return _describe_craft_building(hex)
+	var workers := _sim.get_workplace(hex).worker_count
+	if _sim.farmsteads.has(hex):
+		return "%s, fields in reach: %d\nWorkers: %d, %.1f food/min" % [
+				_get_building_name(hex, "Farmstead"),
+				_sim.get_fields_in_farmstead_reach(hex).size(), workers,
+				_sim.get_output_per_minute(hex)]
+	return "%s\nWorkers: %d, %.1f wood/min" % [
+			_describe_camp(hex), workers, _sim.get_output_per_minute(hex)]
+
+
 func _describe_home(hex: Vector2i) -> String:
 	var tier := _sim.get_current_tier(hex)
 	return "%s: room for %d workers" % ["Hut" if tier == null else tier.display_name,
 			_sim.get_home_housing(_sim.huts[hex])]
 
 
-## Shown instead of the usual text while choosing what to improve.
 func _describe_next_tier(hex: Vector2i) -> String:
 	var tier := _sim.get_next_tier(hex)
 	var costs := PackedStringArray([
@@ -465,10 +514,20 @@ func _describe_craft_building(hex: Vector2i) -> String:
 	for mineral in definition.minerals_per_product:
 		ingredients.append("%d %s" % [
 				definition.minerals_per_product[mineral], mineral.display_name.to_lower()])
-	return "%s: makes %s\n%s make %d\n%.1f s per worker\nClick to speed it up" % [
-			_get_building_name(hex, definition.display_name), definition.product_name.to_lower(),
-			", ".join(ingredients), _sim.get_products_per_batch(hex),
-			_sim.get_craft_seconds(definition)]
+	return "%s: %s make %d %s\nWorkers: %d, up to %.1f/min" % [
+			_get_building_name(hex, definition.display_name), ", ".join(ingredients),
+			_sim.get_products_per_batch(hex), definition.product_name.to_lower(),
+			_sim.craft_buildings[hex].worker_count, _sim.get_output_per_minute(hex)]
+
+
+func _describe_mine(hex: Vector2i) -> String:
+	var mine := _sim.mines[hex]
+	var title := "%s: %s" % [
+			_get_building_name(hex, "Mine"), mine.mineral.display_name.to_lower()]
+	if _sim.get_second_mineral_share(hex) > 0.0:
+		title += " and some " + mine.second_mineral.display_name.to_lower()
+	return "%s\nWorkers: %d, %.1f/min" % [
+			title, mine.worker_count, _sim.get_output_per_minute(hex)]
 
 
 func _describe_mountain(hex: Vector2i) -> String:
@@ -479,29 +538,23 @@ func _describe_mountain(hex: Vector2i) -> String:
 	if not _sim.explored_caves.has(hex):
 		return "Mountain: nothing can be built here"
 	var mineral := _sim.explored_caves[hex]
-	if not _sim.mines.has(hex):
-		return "Cave with %s\nClick to build a mine: %d food, %d wood, %d %s" % [
-				mineral.display_name.to_lower(), _sim.get_mine_cost(),
-				_sim.get_mine_wood_cost(), _sim.get_mine_equipment_cost(), equipment]
-	var title := mineral.display_name
-	if _sim.get_second_mineral_share(hex) > 0.0:
-		title += " and some " + _sim.mines[hex].second_mineral.display_name.to_lower()
-	return "%s\nOne piece every %.1f s per worker\nWorkers: %d\n%s" % [
-			title, _sim.get_mining_seconds(mineral),
-			_sim.mines[hex].worker_count, ASSIGN_HELP]
+	return "Cave with %s\nClick to build a mine: %d food, %d wood, %d %s" % [
+			mineral.display_name.to_lower(), _sim.get_mine_cost(),
+			_sim.get_mine_wood_cost(), _sim.get_mine_equipment_cost(), equipment]
 
 
-func _describe_minerals() -> String:
+## Everything that pays for upgrades and better buildings, or goes into it.
+func _describe_stocks() -> String:
 	var parts := PackedStringArray()
 	for mineral in balance.minerals:
 		if _sim.is_mineral_discovered(mineral):
 			parts.append("%s %d" % [mineral.display_name, _sim.get_mineral_count(mineral)])
-	return ", ".join(parts)
-
-
-func _describe_workers(hex: Vector2i) -> String:
-	return "Workers: %d (can use %d)\n%s" % [
-			_sim.get_workplace(hex).worker_count, _sim.get_useful_worker_count(hex), ASSIGN_HELP]
+	for definition in balance.craft_buildings:
+		if _sim.count_craft_buildings(definition) > 0:
+			parts.append("%s %d" % [
+					definition.product_name, _sim.get_product_count(definition)])
+	# Names and amounts stay on the same line.
+	return ", ".join(parts).replace(" ", "\u00a0").replace(",\u00a0", ", ")
 
 
 func _describe_camp(hex: Vector2i) -> String:
@@ -528,23 +581,18 @@ func _center_on_settlement() -> void:
 func _on_hex_clicked(hex: Vector2i) -> void:
 	if _try_place(hex):
 		_set_placing(Placing.NOTHING)
-	elif _sim.craft_buildings.has(hex):
-		_sim.work(hex)
 	elif _placing != Placing.NOTHING:
-		# Only land can be worked while choosing a spot, so nothing is spent or
-		# reassigned by a click that just missed.
+		# Nothing is spent or selected by a click that just missed.
 		_sim.work(hex)
-	elif _sim.get_workplace(hex) != null:
-		_sim.assign_worker(hex)
+	elif _is_building(hex):
+		_select(hex)
+		_sim.work(hex)
 	elif not (_sim.explore_ruins(hex) or _sim.explore_cave(hex) or _sim.build_mine(hex)):
 		_sim.work(hex)
 
 
-func _on_hex_right_clicked(hex: Vector2i) -> void:
-	if _placing != Placing.NOTHING:
-		_set_placing(Placing.NOTHING)
-	elif not _sim.craft_buildings.has(hex):
-		_sim.unassign_worker(hex)
+func _on_hex_right_clicked(_hex: Vector2i) -> void:
+	_set_placing(Placing.NOTHING)
 
 
 func _try_place(hex: Vector2i) -> bool:
@@ -565,9 +613,8 @@ func _try_place(hex: Vector2i) -> bool:
 			return false
 
 
-func _on_upgrade_pressed(
-		definition: CraftBuildingDefinition, upgrade: UpgradeDefinition) -> void:
-	_sim.buy_upgrade(definition, upgrade)
+func _on_upgrade_bought(upgrade: UpgradeDefinition) -> void:
+	_sim.buy_upgrade(upgrade)
 
 
 func _on_hover_changed(hex: Variant) -> void:

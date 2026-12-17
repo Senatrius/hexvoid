@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://c5lqp2plededg"]
 
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_qi5ko"]
+[ext_resource type="Resource" uid="uid://bw3rglns3gsbe" path="res://game/farm/craft/seed_house.tres" id="2_paid"]
 
 [resource]
 script = ExtResource("1_qi5ko")
@@ -9,4 +10,5 @@ display_name = "Faster growth"
 description = "Fields grow 25% faster"
 amount_per_level = 0.25
 max_level = 10
+paid_with = ExtResource("2_paid")
 cost_growth = 1.8

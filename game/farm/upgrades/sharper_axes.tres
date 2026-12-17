@@ -1,13 +1,16 @@
 [gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://cxcyhjl1bt40b"]
 
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_ih64s"]
+[ext_resource type="Resource" uid="uid://c0m141abcbfkd" path="res://game/farm/craft/workshop.tres" id="2_paid"]
 
 [resource]
 script = ExtResource("1_ih64s")
 id = &"sharper_axes"
 display_name = "Sharper axes"
 description = "+1 wood per chop"
+place = 1
 effect = 4
 max_level = 5
+paid_with = ExtResource("2_paid")
 base_cost = 10
 cost_growth = 3.0

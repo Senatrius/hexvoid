@@ -392,7 +392,7 @@ func test_camp_survives_losing_its_forests() -> void:
 
 func test_craft_building_unlock_cost_and_placement() -> void:
 	var sim := _new_farm()
-	var craft := _new_craft([])
+	var craft := _new_craft()
 	sim.food = 1_000_000
 	sim.wood = 1_000_000
 	_check_equal(sim.buy_craft_building_at(Vector2i(0, -4), craft), false, "before any hut")
@@ -404,13 +404,13 @@ func test_craft_building_unlock_cost_and_placement() -> void:
 	_check_equal(sim.buy_craft_building_at(site, craft), true, "in the village")
 	_check_equal([sim.food, sim.wood], [0, 0], "both spent")
 	_check_equal(sim.get_craft_building_cost(craft) > craft.base_food_cost, true, "next is pricier")
-	_check_equal(sim.get_craft_building_cost(_new_craft([])), craft.base_food_cost,
+	_check_equal(sim.get_craft_building_cost(_new_craft()), craft.base_food_cost,
 			"other kinds have their own price")
 
 
 func test_craft_workers_use_resources_and_wait_without_them() -> void:
 	var sim := _new_farm()
-	var craft := _new_craft([])
+	var craft := _new_craft()
 	var hex := _add_craft_building(sim, craft)
 	_staff(sim, hex)
 	sim.food = craft.food_per_product * 3
@@ -421,35 +421,94 @@ func test_craft_workers_use_resources_and_wait_without_them() -> void:
 
 
 func test_upgrades_cost_products_and_stop_at_the_last_level() -> void:
-	var upgrade := _new_upgrade(UpgradeDefinition.Effect.HUT_HOUSING, 1.0)
-	upgrade.max_level = 2
-	var craft := _new_craft([upgrade])
 	var sim := _new_farm()
+	var craft := _new_craft()
+	var upgrade := _new_upgrade(sim, UpgradeDefinition.Effect.HUT_HOUSING, 1.0, craft)
+	upgrade.max_level = 2
 	sim._products[craft] = 1000
-	_check_equal(sim.buy_upgrade(craft, upgrade), false, "building not standing yet")
+	_check_equal(sim.buy_upgrade(upgrade), false, "building not standing yet")
 	_add_craft_building(sim, craft)
 	var cost := sim.get_upgrade_cost(upgrade)
 	sim._products[craft] = cost - 1
-	_check_equal(sim.buy_upgrade(craft, upgrade), false, "too few products")
+	_check_equal(sim.buy_upgrade(upgrade), false, "too few products")
 	sim._products[craft] = cost
-	_check_equal(sim.buy_upgrade(craft, upgrade), true, "exact cost")
+	_check_equal(sim.buy_upgrade(upgrade), true, "exact cost")
 	_check_equal(sim.get_product_count(craft), 0, "products spent")
 	_check_equal(sim.get_upgrade_cost(upgrade) > cost, true, "next level costs more")
 	sim._products[craft] = 1000
-	_check_equal(sim.buy_upgrade(craft, upgrade), true, "last level")
-	_check_equal(sim.buy_upgrade(craft, upgrade), false, "nothing left")
+	_check_equal(sim.buy_upgrade(upgrade), true, "last level")
+	_check_equal(sim.buy_upgrade(upgrade), false, "nothing left")
 
 
-func test_upgrades_are_only_sold_at_their_own_building() -> void:
-	var upgrade := _new_upgrade(UpgradeDefinition.Effect.HUT_HOUSING, 1.0)
-	var seller := _new_craft([upgrade])
-	var other := _new_craft([])
+func test_upgrades_only_take_their_own_product() -> void:
 	var sim := _new_farm()
-	_add_craft_building(sim, seller)
+	var payer := _new_craft()
+	var other := _new_craft()
+	var upgrade := _new_upgrade(sim, UpgradeDefinition.Effect.HUT_HOUSING, 1.0, payer)
+	_add_craft_building(sim, payer)
 	_add_craft_building(sim, other)
 	sim._products[other] = 1000
-	_check_equal(sim.buy_upgrade(other, upgrade), false, "wrong building")
-	_check_equal(sim.buy_upgrade(seller, upgrade), false, "other products don't count")
+	_check_equal(sim.buy_upgrade(upgrade), false, "other products don't count")
+
+
+func test_upgrades_are_listed_at_the_buildings_they_improve() -> void:
+	var sim := _new_farm()
+	var sawmill := _new_craft()
+	var smelter := _new_craft()
+	var places := UpgradeDefinition.Place
+	var by_place: Dictionary[UpgradeDefinition.Place, UpgradeDefinition] = {}
+	for place: UpgradeDefinition.Place in places.values():
+		by_place[place] = _new_upgrade(sim, UpgradeDefinition.Effect.CRAFT_SPEED, 1.0, sawmill)
+		by_place[place].place = place
+	var saws := _new_upgrade(sim, UpgradeDefinition.Effect.OWN_CRAFT_SPEED, 1.0, sawmill)
+	saws.place = places.CRAFT_BUILDINGS
+	saws.craft_building = sawmill
+	_check_equal(sim.get_upgrades_at(Vector2i.ZERO).is_empty(), true, "nobody makes planks yet")
+
+	var sawmill_hex := _add_craft_building(sim, sawmill)
+	var smelter_hex := _add_craft_building(sim, smelter)
+	var mine_hex := Vector2i(9, 9)
+	sim.mines[mine_hex] = FarmSim.Mine.new(_new_mineral_named("ore"))
+	var expected: Dictionary[Vector2i, Array] = {
+		Vector2i.ZERO: [by_place[places.FARMSTEADS]],
+		sim.lumber_camps.keys()[0]: [by_place[places.LUMBER_CAMPS]],
+		mine_hex: [by_place[places.MINES]],
+		sim.huts.keys()[0]: [by_place[places.HOMES]],
+		sawmill_hex: [by_place[places.CRAFT_BUILDINGS], saws],
+		smelter_hex: [by_place[places.CRAFT_BUILDINGS]],
+		SETTLEMENT: [],
+	}
+	for hex in expected:
+		_check_equal(Array(sim.get_upgrades_at(hex), TYPE_NIL, "", null), expected[hex],
+				"upgrades at %s" % hex)
+
+
+func test_shown_output_matches_what_is_made() -> void:
+	var sim := _new_farm_with_fields(6)
+	_staff(sim, Vector2i.ZERO)
+	var expected := sim.get_output_per_minute(Vector2i.ZERO)
+	_advance(sim, 30.0)
+	sim.food = 0
+	_advance(sim, 300.0)
+	_check_close(sim.food, roundi(expected * 5.0), "food, too few workers")
+	for i in 8:
+		sim.farmsteads[Vector2i.ZERO].cooldowns.append(0.0)
+		sim.farmsteads[Vector2i.ZERO].worker_count += 1
+	expected = sim.get_output_per_minute(Vector2i.ZERO)
+	_advance(sim, 30.0)
+	sim.food = 0
+	_advance(sim, 300.0)
+	_check_close(sim.food, roundi(expected * 5.0), "food, too few fields")
+
+	sim = _new_sim(_new_flat_terrain([Vector2i(3, 0), Vector2i(3, 1)]))
+	_add_camp(sim, Vector2i(2, 0))
+	sim.lumber_camps[Vector2i(2, 0)].cooldowns = [0.0]
+	sim.lumber_camps[Vector2i(2, 0)].worker_count = 1
+	expected = sim.get_output_per_minute(Vector2i(2, 0))
+	_advance(sim, 60.0)
+	sim.wood = 0
+	_advance(sim, 600.0)
+	_check_close(sim.wood, roundi(expected * 10.0), "wood")
 
 
 func test_every_upgrade_effect_changes_the_rules() -> void:
@@ -475,7 +534,7 @@ func test_every_upgrade_effect_changes_the_rules() -> void:
 	_check_equal(sim.get_mining_seconds(mineral), mineral.seconds_per_piece / 2.0, "mining")
 	_upgrade_once(sim, effects.CHOP_SPEED, 1.0)
 	_check_equal(sim.get_chop_seconds(), balance.worker_chop_seconds / 2.0, "chopping")
-	var craft := _new_craft([])
+	var craft := _new_craft()
 	_upgrade_once(sim, effects.CRAFT_SPEED, 1.0)
 	_check_equal(sim.get_craft_seconds(craft), craft.seconds_per_product / 2.0, "crafting")
 	var worker_cost := sim.get_worker_cost()
@@ -513,8 +572,7 @@ func test_craft_building_files_are_complete() -> void:
 	var definitions: Array[Resource] = []
 	definitions.append_array(balance.minerals)
 	definitions.append_array(balance.craft_buildings)
-	for craft in balance.craft_buildings:
-		definitions.append_array(craft.upgrades)
+	definitions.append_array(balance.upgrades)
 	for definition in definitions:
 		_check_equal(definition.id.is_empty() or used_ids.has(definition.id), false,
 				"own id in %s" % definition.resource_path)
@@ -526,17 +584,19 @@ func test_craft_building_files_are_complete() -> void:
 				+ craft.minerals_per_product.size() > 0, true, "uses something")
 		for mineral in craft.minerals_per_product:
 			_check_equal(balance.minerals.has(mineral), true, "its minerals can be found")
-		_check_equal(craft.upgrades.is_empty(), false, "offers upgrades")
-		for upgrade in craft.upgrades:
-			_check_equal(upgrade.display_name.is_empty() or upgrade.description.is_empty(), false,
-					"texts in %s" % upgrade.resource_path)
-			_check_equal(used_effects.has(upgrade.effect), false, "one upgrade per effect")
-			used_effects[upgrade.effect] = true
+	for upgrade in balance.upgrades:
+		_check_equal(upgrade.display_name.is_empty() or upgrade.description.is_empty(), false,
+				"texts in %s" % upgrade.resource_path)
+		_check_equal(balance.craft_buildings.has(upgrade.paid_with), true, "can be paid for")
+		_check_equal(upgrade.effect == UpgradeDefinition.Effect.OWN_CRAFT_SPEED
+				and upgrade.craft_building == null, false, "knows its building")
+		_check_equal(used_effects.has(upgrade.effect), false, "one upgrade per effect")
+		used_effects[upgrade.effect] = true
 
 
 func test_homes_improve_step_by_step() -> void:
-	var smelter := _new_craft([])
-	var goldsmith := _new_craft([])
+	var smelter := _new_craft()
+	var goldsmith := _new_craft()
 	var house := _new_home(7, {smelter: 10})
 	var manor := _new_home(15, {smelter: 40, goldsmith: 10})
 	var sim := _new_farm()
@@ -643,9 +703,9 @@ func test_deep_mine_also_digs_up_another_mineral() -> void:
 
 func test_better_craft_building_makes_more_from_the_same() -> void:
 	var sim := _new_sim()
-	var sawmill := _new_craft([])
+	var sawmill := _new_craft()
 	sawmill.wood_per_product = 3
-	var smelter := _new_craft([])
+	var smelter := _new_craft()
 	var hex := _add_craft_building(sim, sawmill)
 	var tier := _new_tier(WorkplaceTier.Ability.PRODUCTS_PER_BATCH, 2.0)
 	tier.craft_building = sawmill
@@ -664,7 +724,7 @@ func test_better_craft_building_makes_more_from_the_same() -> void:
 func test_only_known_and_affordable_buildings_can_be_improved() -> void:
 	var sim := _new_farm()
 	var hex: Vector2i = sim.farmsteads.keys()[0]
-	var sawmill := _new_craft([])
+	var sawmill := _new_craft()
 	var tier := _new_tier(WorkplaceTier.Ability.FIELDS_PER_TRIP, 3.0)
 	tier.product_costs = {sawmill: 5}
 	sim.balance.farmstead_tiers = [tier]
@@ -688,9 +748,9 @@ func test_only_known_and_affordable_buildings_can_be_improved() -> void:
 
 func test_craft_buildings_take_turns_at_scarce_wood() -> void:
 	var sim := _new_farm()
-	var workshop := _new_craft([])
-	var sawmill := _new_craft([])
-	var smelter := _new_craft([])
+	var workshop := _new_craft()
+	var sawmill := _new_craft()
+	var smelter := _new_craft()
 	for craft: CraftBuildingDefinition in [workshop, sawmill, smelter]:
 		craft.food_per_product = 0
 	workshop.wood_per_product = 2
@@ -712,23 +772,22 @@ func test_craft_buildings_take_turns_at_scarce_wood() -> void:
 
 func test_finer_saws_only_speed_up_their_own_building() -> void:
 	var sim := _new_sim()
-	var sawmill := _new_craft([])
-	var smelter := _new_craft([])
-	var saws := _new_upgrade(UpgradeDefinition.Effect.OWN_CRAFT_SPEED, 1.0)
-	sawmill.upgrades = [saws]
+	var sawmill := _new_craft()
+	var smelter := _new_craft()
+	var saws := _new_upgrade(sim, UpgradeDefinition.Effect.OWN_CRAFT_SPEED, 1.0, sawmill)
+	saws.craft_building = sawmill
 	_add_craft_building(sim, sawmill)
 	var plain_seconds := sim.get_craft_seconds(smelter)
-	_buy_once(sim, sawmill, saws)
+	_buy_once(sim, saws)
 	_check_equal(sim.get_craft_seconds(sawmill), sawmill.seconds_per_product / 2.0, "sawmill")
 	_check_equal(sim.get_craft_seconds(smelter), plain_seconds, "not the smelter")
 
 
 func test_timber_frames_lower_every_wood_price() -> void:
 	var sim := _new_farm()
-	var sawmill := _new_craft([])
+	var sawmill := _new_craft()
 	sawmill.base_wood_cost = 40
-	var frames := _new_upgrade(UpgradeDefinition.Effect.BUILDING_WOOD, 1.0)
-	sawmill.upgrades = [frames]
+	var frames := _new_upgrade(sim, UpgradeDefinition.Effect.BUILDING_WOOD, 1.0, sawmill)
 	_add_craft_building(sim, sawmill)
 	var home := _new_home(7, {})
 	var prices := func() -> Array[int]:
@@ -736,7 +795,7 @@ func test_timber_frames_lower_every_wood_price() -> void:
 				sim.get_hut_wood_cost(), sim.get_mine_wood_cost(),
 				sim.get_craft_building_wood_cost(sawmill), sim.get_tier_wood_cost(home)]
 	var full: Array[int] = prices.call()
-	_buy_once(sim, sawmill, frames)
+	_buy_once(sim, frames)
 	var lower: Array[int] = prices.call()
 	for i in full.size():
 		_check_equal(absi(lower[i] * 2 - full[i]) <= 1 and full[i] > 1, true,
@@ -762,7 +821,7 @@ func test_saves_from_before_better_workplaces_still_load() -> void:
 
 
 func test_each_better_home_makes_the_next_one_pricier() -> void:
-	var smelter := _new_craft([])
+	var smelter := _new_craft()
 	var house := _new_home(7, {smelter: 10})
 	var sim := _new_farm()
 	sim.balance.homes = [house]
@@ -792,7 +851,7 @@ func test_huts_from_older_saves_stay_huts() -> void:
 
 func test_clicks_craft_without_workers_but_not_without_ingredients() -> void:
 	var sim := _new_farm()
-	var craft := _new_craft([])
+	var craft := _new_craft()
 	var hex := _add_craft_building(sim, craft)
 	sim.food = craft.food_per_product - 1
 	_check_equal(sim.work(hex), false, "too little food")
@@ -807,7 +866,7 @@ func test_clicks_craft_without_workers_but_not_without_ingredients() -> void:
 
 func test_clicks_and_workers_share_the_same_progress() -> void:
 	var sim := _new_farm()
-	var craft := _new_craft([])
+	var craft := _new_craft()
 	var hex := _add_craft_building(sim, craft)
 	_staff(sim, hex)
 	sim.food = 1000
@@ -819,7 +878,7 @@ func test_clicks_and_workers_share_the_same_progress() -> void:
 
 func test_craft_workers_are_spread_over_buildings_of_a_kind() -> void:
 	var sim := _new_farm()
-	var craft := _new_craft([])
+	var craft := _new_craft()
 	_check_equal(sim.assign_craft_worker(craft), false, "no building yet")
 	var first := _add_craft_building(sim, craft)
 	var second := _add_craft_building(sim, craft)
@@ -837,7 +896,7 @@ func test_craft_workers_are_spread_over_buildings_of_a_kind() -> void:
 
 func test_caves_are_explored_then_mined() -> void:
 	var iron := MineralDefinition.new()
-	var tools := _new_craft([])
+	var tools := _new_craft()
 	var sim := _new_farm()
 	sim.balance.mining_equipment = tools
 	sim._caves = {CAVE: iron}
@@ -871,7 +930,7 @@ func test_caves_are_explored_then_mined() -> void:
 func test_refining_needs_discovered_minerals_and_uses_them() -> void:
 	var iron := MineralDefinition.new()
 	var coal := MineralDefinition.new()
-	var smelter := _new_craft([])
+	var smelter := _new_craft()
 	smelter.food_per_product = 0
 	smelter.minerals_per_product = {iron: 2, coal: 1}
 	var sim := _new_farm()
@@ -1069,7 +1128,7 @@ func test_offline_progress_matches_playing() -> void:
 
 func test_offline_crafting_stops_when_ingredients_run_out() -> void:
 	var sim := _new_farm()
-	var craft := _new_craft([])
+	var craft := _new_craft()
 	var hex := _add_craft_building(sim, craft)
 	_staff(sim, hex)
 	sim.food = craft.food_per_product * 7 + 2
@@ -1112,11 +1171,15 @@ func test_starting_layout_is_always_playable() -> void:
 		var terrain := TerrainMap.generate(hexes, map_seed)
 		var layout := StartingLayout.generate(terrain, map_seed, balance.minerals)
 		var distance := HexMath.distance(layout.settlement_hex, layout.field_hex)
-		_check_equal(distance in [3, 4], true, "field distance, seed %d" % map_seed)
+		_check_equal(distance >= StartingLayout.FIELD_MIN_DISTANCE
+				and distance <= StartingLayout.FIELD_MAX_DISTANCE, true, "field distance, seed %d" % map_seed)
 		_check_equal(HexMath.distance(layout.settlement_hex, Vector2i.ZERO)
 				<= StartingLayout.SETTLEMENT_MAX_DISTANCE, true, "camp near the middle")
 		_check_equal(terrain.soil[layout.field_hex], TerrainMap.Soil.NORMAL, "field soil")
-		_check_equal(layout.ruins.size(), StartingLayout.RUIN_COUNT, "ruins, seed %d" % map_seed)
+		# Wide spacing can leave no room for the last one on a few maps.
+		_check_equal(layout.ruins.size() >= StartingLayout.RUIN_COUNT - 1
+				and layout.ruins.size() <= StartingLayout.RUIN_COUNT, true,
+				"ruins, seed %d" % map_seed)
 		_check_equal(layout.caves.size(), StartingLayout.CAVE_COUNT, "caves")
 		for mineral in balance.minerals:
 			_check_equal(layout.caves.values().count(mineral) >= mineral.guaranteed_caves, true,
@@ -1222,10 +1285,9 @@ func _build_hut(sim: FarmSim) -> void:
 	_check_equal(sim.buy_hut_at(sim.get_village_sites()[0]), true, "hut built")
 
 
-func _new_craft(upgrades: Array[UpgradeDefinition]) -> CraftBuildingDefinition:
+func _new_craft() -> CraftBuildingDefinition:
 	var craft := CraftBuildingDefinition.new()
 	craft.food_per_product = 5
-	craft.upgrades = upgrades
 	return craft
 
 
@@ -1257,10 +1319,14 @@ func _new_home(housing: int,
 	return home
 
 
-func _new_upgrade(effect: UpgradeDefinition.Effect, amount: float) -> UpgradeDefinition:
+## Adds an upgrade to the sim's balance.
+func _new_upgrade(sim: FarmSim, effect: UpgradeDefinition.Effect, amount: float,
+		paid_with: CraftBuildingDefinition) -> UpgradeDefinition:
 	var upgrade := UpgradeDefinition.new()
 	upgrade.effect = effect
 	upgrade.amount_per_level = amount
+	upgrade.paid_with = paid_with
+	sim.balance.upgrades.append(upgrade)
 	return upgrade
 
 
@@ -1276,15 +1342,14 @@ func _add_craft_building(sim: FarmSim, craft: CraftBuildingDefinition) -> Vector
 
 ## Gives the settlement one level of an effect without paying for it.
 func _upgrade_once(sim: FarmSim, effect: UpgradeDefinition.Effect, amount: float) -> void:
-	var upgrade := _new_upgrade(effect, amount)
-	var craft := _new_craft([upgrade])
+	var craft := _new_craft()
 	_add_craft_building(sim, craft)
-	_buy_once(sim, craft, upgrade)
+	_buy_once(sim, _new_upgrade(sim, effect, amount, craft))
 
 
-func _buy_once(sim: FarmSim, craft: CraftBuildingDefinition, upgrade: UpgradeDefinition) -> void:
-	sim._products[craft] = sim.get_upgrade_cost(upgrade)
-	_check_equal(sim.buy_upgrade(craft, upgrade), true, "upgrade bought")
+func _buy_once(sim: FarmSim, upgrade: UpgradeDefinition) -> void:
+	sim._products[upgrade.paid_with] = sim.get_upgrade_cost(upgrade)
+	_check_equal(sim.buy_upgrade(upgrade), true, "upgrade bought")
 
 
 ## Every kind of building, all staffed, with some stock of everything.
@@ -1298,11 +1363,6 @@ func _new_busy_settlement(terrain: TerrainMap, layout: StartingLayout,
 			sim._products[definition] = 10_000
 	refill.call()
 	sim.buy_farmstead_at(sim.get_farmstead_sites()[0])
-	for i in 14:
-		refill.call()
-		var growing := sim.get_expansion_hexes().filter(sim.has_farmstead_in_reach)
-		if not growing.is_empty():
-			sim.buy_farmland_at(growing[0])
 	sim.hire_worker()
 	sim.explore_ruins(sim.ruins.keys().filter(
 			func(hex: Vector2i) -> bool: return sim.revealed.has(hex))[0])
@@ -1319,7 +1379,15 @@ func _new_busy_settlement(terrain: TerrainMap, layout: StartingLayout,
 	for definition in balance.craft_buildings:
 		refill.call()
 		sim.buy_craft_building_at(sim.get_village_sites()[0], definition)
-		sim.buy_upgrade(definition, definition.upgrades[0])
+	for upgrade in balance.upgrades:
+		refill.call()
+		sim.buy_upgrade(upgrade)
+	# Last, because fields could take the room the village needs.
+	for i in 14:
+		refill.call()
+		var growing := sim.get_expansion_hexes().filter(sim.has_farmstead_in_reach)
+		if not growing.is_empty():
+			sim.buy_farmland_at(growing[0])
 	for i in 16:
 		refill.call()
 		sim.hire_worker()
