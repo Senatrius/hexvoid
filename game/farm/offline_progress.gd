@@ -50,7 +50,7 @@ func _run(seconds: float) -> void:
 		_add(&"wood", _at_speed(wood_per_second, speed) * delta)
 		for hex in _sim.mines:
 			var mine := _sim.mines[hex]
-			var pieces := mine.worker_count * delta * speed \
+			var pieces := mine.worker_count * delta * speed * _sim.get_upgrade_factor(hex) \
 					/ _sim.get_mining_seconds(mine.mineral)
 			_add(mine.mineral, pieces)
 			if mine.second_mineral != null:
@@ -89,7 +89,7 @@ func _get_food_per_second(speed: float) -> float:
 	for hex in _sim.farmsteads:
 		var fields := _sim.get_fields_in_farmstead_reach(hex)
 		var share := _take_share(unharvested, fields,
-				speed * _sim.farmsteads[hex].worker_count * _sim.get_fields_per_trip(hex)
+				speed * _sim.get_upgrade_factor(hex) * _sim.farmsteads[hex].worker_count * _sim.get_fields_per_trip(hex)
 						/ _sim.get_harvest_seconds())
 		for field in fields:
 			food += unharvested[field] * share * _sim.get_food_per_harvest(field)
@@ -105,7 +105,7 @@ func _get_wood_per_second(speed: float) -> float:
 	for hex in _sim.lumber_camps:
 		var trees := _sim.get_forests_in_camp_reach(hex)
 		var share := _take_share(unchopped, trees,
-				speed * _sim.lumber_camps[hex].worker_count / _sim.get_chop_seconds())
+				speed * _sim.get_upgrade_factor(hex) * _sim.lumber_camps[hex].worker_count / _sim.get_chop_seconds())
 		for tree in trees:
 			wood += unchopped[tree] * share * _sim.get_wood_per_chop()
 			unchopped[tree] *= 1.0 - share
@@ -126,11 +126,11 @@ func _take_share(growth: Dictionary[Vector2i, float], hexes: Array[Vector2i],
 ## soon stays in stock.
 func _craft(delta: float) -> void:
 	var needed := {}
-	for building: FarmSim.CraftBuilding in _sim.craft_buildings.values():
-		var ingredients := _sim.get_ingredients(building.definition)
+	for hex in _sim.craft_buildings:
+		var ingredients := _sim.get_ingredients(_sim.craft_buildings[hex].definition)
 		for ingredient: Variant in ingredients:
 			needed[ingredient] = needed.get(ingredient, 0.0) \
-					+ _get_craft_amount(building, delta) * ingredients[ingredient]
+					+ _get_craft_amount(hex, delta) * ingredients[ingredient]
 	var reserve := _sim.get_home_reserve()
 	var shares := {}
 	for ingredient: Variant in needed:
@@ -143,7 +143,7 @@ func _craft(delta: float) -> void:
 		var share := 1.0
 		for ingredient: Variant in ingredients:
 			share = minf(share, shares[ingredient])
-		var amount := _get_craft_amount(building, delta) * share
+		var amount := _get_craft_amount(hex, delta) * share
 		for ingredient: Variant in ingredients:
 			_add(ingredient, -amount * ingredients[ingredient])
 		building.progress += amount
@@ -154,8 +154,10 @@ func _craft(delta: float) -> void:
 
 
 ## What a building would make if it had all the ingredients it could use.
-func _get_craft_amount(building: FarmSim.CraftBuilding, delta: float) -> float:
-	return building.worker_count * delta / _sim.get_craft_seconds(building.definition)
+func _get_craft_amount(hex: Vector2i, delta: float) -> float:
+	var building := _sim.craft_buildings[hex]
+	return building.worker_count * delta * _sim.get_upgrade_factor(hex) \
+			/ _sim.get_craft_seconds(building.definition)
 
 
 func _get_share(stock: float, needed: float) -> float:

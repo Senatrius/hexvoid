@@ -130,9 +130,24 @@ extends Resource
 ## taken down.
 @export_range(0.0, 1.0, 0.05) var refund_share := 0.2
 
-@export_group("Upgrades")
-## Every upgrade, in the order the panel shows them.
-@export var upgrades: Array[UpgradeDefinition] = []
+@export_group("Building upgrades")
+## Share added to the work speed of a building's workers with each level.
+@export_range(0.0, 1.0, 0.001) var upgrade_bonus_per_level := 0.01
+## Each level costs this many times more than the one before. There is no last
+## level, so keep this low: it sets how far players get.
+@export_range(1.0, 2.0, 0.005) var upgrade_cost_growth := 1.07
+## Cost of the first level. A building's upgrades are paid with what it makes
+## itself, so whatever piles up has a use.
+@export_range(1, 100000, 1, "or_greater") var farmstead_upgrade_food := 100
+@export_range(1, 100000, 1, "or_greater") var lumber_camp_upgrade_wood := 30
+## In the mine's own mineral.
+@export_range(1, 100000, 1, "or_greater") var mine_upgrade_pieces := 20
+## In the craft building's own product.
+@export_range(1, 100000, 1, "or_greater") var craft_upgrade_products := 10
+
+@export_group("Research")
+## Every research, in the order the panel shows them.
+@export var research: Array[ResearchDefinition] = []
 
 
 func get_soil_food(soil: TerrainMap.Soil) -> int:
@@ -166,8 +181,8 @@ func get_craft_building_tiers(definition: CraftBuildingDefinition) -> Array[Work
 		return tier.craft_building == definition)
 
 
-func find_upgrade(id: StringName) -> UpgradeDefinition:
-	for upgrade in upgrades:
-		if upgrade.id == id:
-			return upgrade
+func find_research(id: StringName) -> ResearchDefinition:
+	for line in research:
+		if line.id == id:
+			return line
 	return null

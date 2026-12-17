@@ -1,7 +1,7 @@
 class_name HomeNeeds
 extends Resource
 ## What a home uses up per minute, whether or not all its workers are hired.
-## Upgrades that add room raise this in proportion.
+## Research that add room raise this in proportion.
 
 @export_range(0.0, 10000.0, 0.1, "or_greater") var food := 0.0
 @export_range(0.0, 10000.0, 0.1, "or_greater") var wood := 0.0

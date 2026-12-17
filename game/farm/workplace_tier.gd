@@ -1,7 +1,7 @@
 class_name WorkplaceTier
 extends BuildingTier
 ## A better farmstead, lumber camp, mine or craft building. It can do something
-## the plain one can't, while upgrades only make things faster or bigger.
+## the plain one can't, while research only make things faster or bigger.
 
 enum Ability {
 	FIELDS_PER_TRIP, ## Ripe fields a farm worker harvests in one go.

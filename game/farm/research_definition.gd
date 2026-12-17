@@ -1,6 +1,6 @@
-class_name UpgradeDefinition
+class_name ResearchDefinition
 extends Resource
-## One upgrade line that can be bought level by level. It belongs to the kind of
+## One line of research that can be bought level by level. It belongs to the kind of
 ## building it improves and applies to every building of that kind. New ones are
 ## a new file like this, listed in farm_balance.tres.
 
@@ -39,7 +39,8 @@ enum Effect {
 @export var craft_building: CraftBuildingDefinition
 @export var effect := Effect.GROWTH_SPEED
 @export var amount_per_level := 1.0
-@export_range(1, 100, 1, "or_greater") var max_level := 1
+## 0 means there is no last level.
+@export_range(0, 100, 1, "or_greater") var max_level := 1
 
 @export_group("Cost")
 ## The craft building whose product pays for it. Known once one is built.

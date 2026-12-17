@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://bdn21pj8poblx"]
+[gd_resource type="Resource" script_class="ResearchDefinition" format=3 uid="uid://bdn21pj8poblx"]
 
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_53f12"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/research_definition.gd" id="1_53f12"]
 [ext_resource type="Resource" uid="uid://drsgm1mjvef3e" path="res://game/farm/craft/smelter.tres" id="2_paid"]
 
 [resource]
@@ -11,6 +11,6 @@ description = "Lumber workers chop 25% faster"
 place = 1
 effect = 7
 amount_per_level = 0.25
-max_level = 10
+max_level = 0
 paid_with = ExtResource("2_paid")
 cost_growth = 1.8

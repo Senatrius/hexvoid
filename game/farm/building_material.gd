@@ -5,7 +5,7 @@ extends Resource
 ## ones are entries like this in farm_balance.tres.
 
 ## The kind of building that needs it.
-@export var place := UpgradeDefinition.Place.FARMSTEADS
+@export var place := ResearchDefinition.Place.FARMSTEADS
 ## Limits CRAFT_BUILDINGS to one kind. Empty means all of them.
 @export var craft_building: CraftBuildingDefinition
 ## The craft building whose product is needed.

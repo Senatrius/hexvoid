@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://tx14uy0vouu5"]
+[gd_resource type="Resource" script_class="ResearchDefinition" format=3 uid="uid://tx14uy0vouu5"]
 
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_ihd1b"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/research_definition.gd" id="1_ihd1b"]
 [ext_resource type="Resource" uid="uid://c0m141abcbfkd" path="res://game/farm/craft/workshop.tres" id="2_paid"]
 
 [resource]

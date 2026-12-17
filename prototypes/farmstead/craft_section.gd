@@ -45,7 +45,7 @@ func refresh(sim: FarmSim, is_placing: bool) -> void:
 	_build_button.text = "Cancel placement" if is_placing else "%s (%s)" % [
 			_definition.display_name, CostText.cost(sim.get_craft_building_cost(_definition),
 			sim.get_craft_building_wood_cost(_definition),
-			sim.get_materials(UpgradeDefinition.Place.CRAFT_BUILDINGS, _definition))]
+			sim.get_materials(ResearchDefinition.Place.CRAFT_BUILDINGS, _definition))]
 	_build_button.disabled = not is_placing and not sim.can_afford_craft_building(_definition)
 
 	_staff_row.visible = sim.count_craft_buildings(_definition) > 0

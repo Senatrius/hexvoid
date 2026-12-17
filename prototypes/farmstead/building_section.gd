@@ -1,12 +1,13 @@
 class_name BuildingSection
 extends VBoxContainer
 ## Everything about the selected building in one place: what it makes, its
-## workers, its better version, the upgrades that improve it and a way to take
+## workers, its better version, the research that improves it and a way to take
 ## it down. Also shows fields.
 
 signal worker_added
 signal worker_removed
 signal improve_pressed
+signal upgrade_pressed
 signal demolish_confirmed
 
 var _description := Label.new()
@@ -15,14 +16,15 @@ var _worker_label := Label.new()
 var _remove_button := Button.new()
 var _add_button := Button.new()
 var _improve_button := Button.new()
+var _upgrade_button := Button.new()
 var _demolish_button := Button.new()
 # The first press only asks, because there is no way back.
 var _is_asking := false
 var _shown_hex: Vector2i
-var _upgrade_buttons: Dictionary[UpgradeDefinition, UpgradeButton] = {}
+var _research_buttons: Dictionary[ResearchDefinition, ResearchButton] = {}
 
 
-func setup(upgrades: Array[UpgradeDefinition], on_bought: Callable) -> void:
+func setup(all_research: Array[ResearchDefinition], on_bought: Callable) -> void:
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_description)
 
@@ -38,16 +40,22 @@ func setup(upgrades: Array[UpgradeDefinition], on_bought: Callable) -> void:
 		_staff_row.add_child(button)
 	add_child(_staff_row)
 
+	_upgrade_button.focus_mode = Control.FOCUS_NONE
+	_upgrade_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_upgrade_button.add_theme_font_size_override("font_size", 13)
+	_upgrade_button.pressed.connect(upgrade_pressed.emit)
+	add_child(_upgrade_button)
+
 	_improve_button.focus_mode = Control.FOCUS_NONE
 	_improve_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_improve_button.add_theme_font_size_override("font_size", 13)
 	_improve_button.pressed.connect(improve_pressed.emit)
 	add_child(_improve_button)
-	for upgrade in upgrades:
-		var button := UpgradeButton.new()
-		button.setup(upgrade, on_bought)
+	for research in all_research:
+		var button := ResearchButton.new()
+		button.setup(research, on_bought)
 		add_child(button)
-		_upgrade_buttons[upgrade] = button
+		_research_buttons[research] = button
 
 	_demolish_button.focus_mode = Control.FOCUS_NONE
 	_demolish_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -58,9 +66,13 @@ func setup(upgrades: Array[UpgradeDefinition], on_bought: Callable) -> void:
 	add_child(_demolish_button)
 
 
-## [param next_tier_text] is empty if there is nothing better to rebuild into.
-func refresh(sim: FarmSim, hex: Vector2i, description: String, next_tier_text: String,
-		demolish_text: String) -> void:
+## [param next_tier_text] is empty if there is nothing better to rebuild into,
+## [param upgrade_text] if the building can't be upgraded.
+func refresh(sim: FarmSim, hex: Vector2i, description: String, upgrade_text: String,
+		next_tier_text: String, demolish_text: String) -> void:
+	_upgrade_button.visible = not upgrade_text.is_empty()
+	_upgrade_button.text = upgrade_text
+	_upgrade_button.disabled = not sim.can_upgrade(hex)
 	if hex != _shown_hex:
 		_shown_hex = hex
 		_is_asking = false
@@ -79,10 +91,10 @@ func refresh(sim: FarmSim, hex: Vector2i, description: String, next_tier_text: S
 	_improve_button.visible = not next_tier_text.is_empty()
 	_improve_button.text = "Rebuild: " + next_tier_text
 	_improve_button.disabled = not sim.can_improve(hex)
-	var upgrades := sim.get_upgrades_at(hex)
-	for upgrade in _upgrade_buttons:
-		_upgrade_buttons[upgrade].visible = upgrades.has(upgrade)
-		_upgrade_buttons[upgrade].refresh(sim)
+	var available := sim.get_research_at(hex)
+	for research in _research_buttons:
+		_research_buttons[research].visible = available.has(research)
+		_research_buttons[research].refresh(sim)
 
 
 func _on_demolish_pressed() -> void:

@@ -1,7 +1,7 @@
 class_name CraftBuildingDefinition
 extends Resource
 ## A village building whose workers turn resources into a product, which pays
-## for upgrades and better buildings. New kinds of craft building only need a
+## for research and better buildings. New kinds of craft building only need a
 ## new file like this, listed in farm_balance.tres.
 
 ## Identifies this in save files, so never change it once players have saves.

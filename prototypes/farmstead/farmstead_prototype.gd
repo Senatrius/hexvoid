@@ -1,6 +1,6 @@
 extends Node2D
 ## Playable test of a young settlement: the opening unlocks each building in
-## turn, huts make room for workers, craft buildings pay for upgrades, and
+## turn, huts make room for workers, craft buildings pay for research, and
 ## caves in the mountains become mines that feed refining. Most of the map is
 ## hidden until buildings stand close enough to see it.
 ## Connects FarmSim to the board and the side panels. No game rules live here.
@@ -43,9 +43,9 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _stocks_label: Label = %StocksLabel
 @onready var _side_tabs: TabContainer = %SideTabs
 @onready var _craft_tab: Control = %Crafts
-@onready var _upgrade_tab: Control = %Upgrades
+@onready var _research_tab: Control = %Research
 @onready var _building_tab: Control = %Building
-@onready var _upgrade_overview: UpgradeOverview = %UpgradeOverview
+@onready var _research_overview: ResearchOverview = %ResearchOverview
 @onready var _building_section: BuildingSection = %BuildingSection
 @onready var _craft_rows: VBoxContainer = %CraftRows
 @onready var _hint_label: Label = %HintLabel
@@ -72,14 +72,16 @@ func _ready() -> void:
 	_panel.mouse_entered.connect(_board.clear_hover)
 	_craft_panel.mouse_entered.connect(_board.clear_hover)
 	_create_craft_sections()
-	_upgrade_overview.setup(balance.upgrades, _on_upgrade_bought)
-	_building_section.setup(balance.upgrades, _on_upgrade_bought)
+	_research_overview.setup(balance.research, _on_research_bought)
+	_building_section.setup(balance.research, _on_research_bought)
 	_building_section.worker_added.connect(
 			func() -> void: _sim.assign_worker(_selected_hex))
 	_building_section.worker_removed.connect(
 			func() -> void: _sim.unassign_worker(_selected_hex))
 	_building_section.improve_pressed.connect(
 			func() -> void: _sim.improve(_selected_hex))
+	_building_section.upgrade_pressed.connect(
+			func() -> void: _sim.upgrade(_selected_hex))
 	_building_section.demolish_confirmed.connect(
 			func() -> void: _sim.demolish(_selected_hex))
 	_farmstead_button.pressed.connect(_toggle_placing.bind(Placing.FARMSTEAD))
@@ -249,17 +251,17 @@ func _refresh() -> void:
 
 	_refresh_placing_button(_farmstead_button, Placing.FARMSTEAD, "Farmstead",
 			CostText.cost(_sim.get_farmstead_cost(), _sim.get_farmstead_wood_cost(),
-					_sim.get_materials(UpgradeDefinition.Place.FARMSTEADS)),
+					_sim.get_materials(ResearchDefinition.Place.FARMSTEADS)),
 			_sim.can_afford_farmstead())
 	_refresh_placing_button(_farmland_button, Placing.FARMLAND, "Farmland",
 			CostText.cost(_sim.get_farmland_cost(), 0), _sim.can_buy_farmland())
 	_refresh_placing_button(_camp_button, Placing.LUMBER_CAMP, "Lumber camp",
 			CostText.cost(_sim.get_lumber_camp_cost(), _sim.get_lumber_camp_wood_cost(),
-					_sim.get_materials(UpgradeDefinition.Place.LUMBER_CAMPS)),
+					_sim.get_materials(ResearchDefinition.Place.LUMBER_CAMPS)),
 			_sim.can_afford_lumber_camp())
 	_refresh_placing_button(_hut_button, Placing.HUT, "Hut",
 			CostText.cost(_sim.get_hut_cost(), _sim.get_hut_wood_cost(),
-					_sim.get_materials(UpgradeDefinition.Place.HOMES)),
+					_sim.get_materials(ResearchDefinition.Place.HOMES)),
 			_sim.can_afford_hut())
 	var has_room := _sim.worker_count < _sim.get_housing()
 	_worker_button.text = "Worker (%s)" % (
@@ -294,14 +296,15 @@ func _refresh() -> void:
 
 
 func _refresh_tabs() -> void:
-	var affordable := balance.upgrades.filter(_sim.can_buy_upgrade).size()
+	var affordable := balance.research.filter(_sim.can_buy_research).size()
 	_set_tab(_craft_tab, "Crafts", _sim.are_craft_buildings_unlocked())
-	_set_tab(_upgrade_tab, "Upgrades" if affordable == 0 else "Upgrades (%d)" % affordable,
-			balance.upgrades.any(_sim.is_upgrade_known))
+	_set_tab(_research_tab, "Research" if affordable == 0 else "Research (%d)" % affordable,
+			balance.research.any(_sim.is_research_known))
 	_set_tab(_building_tab, "Building", _selected_hex != null)
-	_upgrade_overview.refresh(_sim)
+	_research_overview.refresh(_sim)
 	if _selected_hex != null:
 		_building_section.refresh(_sim, _selected_hex, _describe_building(_selected_hex),
+				_describe_upgrade(_selected_hex),
 				"" if _sim.get_next_tier(_selected_hex) == null
 				else _describe_next_tier(_selected_hex), _describe_demolition(_selected_hex))
 
@@ -473,6 +476,20 @@ func _can_select(hex: Vector2i) -> bool:
 	return _is_building(hex) or _sim.farmland.has(hex)
 
 
+func _describe_upgrade(hex: Vector2i) -> String:
+	if _sim.get_workplace(hex) == null:
+		return ""
+	var level := _sim.get_upgrade_level(hex)
+	return "Upgrade to level %d: workers here +%s%% faster (%s)\nNow: +%s%%" % [
+			level + 1, _format_percent(balance.upgrade_bonus_per_level),
+			_describe_amounts(_sim.get_upgrade_cost(hex)),
+			_format_percent(_sim.get_upgrade_factor(hex) - 1.0)]
+
+
+func _format_percent(share: float) -> String:
+	return str(snappedf(share * 100.0, 0.1)).trim_suffix(".0")
+
+
 func _describe_demolition(hex: Vector2i) -> String:
 	match _sim.get_demolish_problem(hex):
 		FarmSim.DemolishProblem.LAST_FIELD:
@@ -482,11 +499,16 @@ func _describe_demolition(hex: Vector2i) -> String:
 	var refund := _sim.get_refund(hex)
 	if refund.is_empty():
 		return "Take down, nothing comes back"
+	return "Take down, returns " + _describe_amounts(refund)
+
+
+## Whole amounts by ingredient, kept on one line with their names.
+func _describe_amounts(amounts: Dictionary) -> String:
 	var parts := PackedStringArray()
-	for ingredient: Variant in refund:
-		parts.append("%s %s" % [
-				CostText.amount(refund[ingredient]), _get_ingredient_name(ingredient)])
-	return "Take down, returns " + ", ".join(parts)
+	for ingredient: Variant in amounts:
+		parts.append("%s\u00a0%s" % [CostText.amount(amounts[ingredient]),
+				_get_ingredient_name(ingredient).replace(" ", "\u00a0")])
+	return ", ".join(parts)
 
 
 func _describe_building(hex: Vector2i) -> String:
@@ -610,7 +632,7 @@ func _describe_mountain(hex: Vector2i) -> String:
 					_sim.get_mine_materials())]
 
 
-## Everything that pays for upgrades and better buildings, or goes into it.
+## Everything that pays for research and better buildings, or goes into it.
 func _describe_stocks() -> String:
 	var parts := PackedStringArray()
 	for mineral in balance.minerals:
@@ -685,8 +707,8 @@ func _try_place(hex: Vector2i) -> bool:
 			return false
 
 
-func _on_upgrade_bought(upgrade: UpgradeDefinition) -> void:
-	_sim.buy_upgrade(upgrade)
+func _on_research_bought(research: ResearchDefinition) -> void:
+	_sim.buy_research(research)
 
 
 func _on_hover_changed(hex: Variant) -> void:
