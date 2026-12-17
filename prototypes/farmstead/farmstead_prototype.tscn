@@ -11,7 +11,7 @@ balance = ExtResource("2_balance")
 [node name="Board" type="Node2D" parent="." unique_id=1208687892]
 unique_name_in_owner = true
 script = ExtResource("3_board")
-hex_size = 28.0
+hex_size = 23.5
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=95686646]
 
@@ -127,4 +127,9 @@ theme_override_constants/margin_bottom = 16
 [node name="CraftRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 16
+
+[node name="MineralsLabel" type="Label" parent="Hud/CraftPanel/Margin/CraftRows"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3

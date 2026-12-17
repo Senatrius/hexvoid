@@ -66,6 +66,19 @@ extends Resource
 ## Seconds a worker needs between two harvests.
 @export_range(0.1, 60.0, 0.1, "or_greater") var worker_harvest_seconds := 2.0
 
+@export_group("Mining")
+## Everything caves can hold.
+@export var minerals: Array[MineralDefinition] = []
+## The craft building whose product explorers and miners are equipped with.
+@export var mining_equipment: CraftBuildingDefinition
+@export_range(0, 10000, 1, "or_greater") var cave_base_cost := 200
+@export_range(0, 1000, 1, "or_greater") var cave_base_equipment := 8
+@export_range(0, 10000, 1, "or_greater") var mine_base_cost := 400
+@export_range(0, 10000, 1, "or_greater") var mine_base_wood_cost := 60
+@export_range(0, 1000, 1, "or_greater") var mine_base_equipment := 12
+## Applies to every cost of exploring caves and of building mines.
+@export_range(1.0, 5.0, 0.01) var mining_cost_growth := 1.5
+
 @export_group("Craft buildings")
 ## Every kind of craft building, in the order the panel shows them.
 @export var craft_buildings: Array[CraftBuildingDefinition] = []

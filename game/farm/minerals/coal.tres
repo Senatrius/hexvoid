@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MineralDefinition" format=3 uid="uid://b8o3qitysbpyu"]
+
+[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="1_p1517"]
+
+[resource]
+script = ExtResource("1_p1517")
+display_name = "Coal"
+map_letter = "Co"
+map_color = Color(0.22745098, 0.23921569, 0.25882354, 1)
+guaranteed_caves = 1
+weight = 3.0

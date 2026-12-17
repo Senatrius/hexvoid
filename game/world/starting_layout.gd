@@ -1,20 +1,24 @@
 class_name StartingLayout
 extends RefCounted
 ## What already stands on a new map: the settlers' camp, one abandoned field
-## some way off, and ancient ruins. The same terrain and seed always give the
+## some way off, ancient ruins, and caves in the mountains. The same terrain and seed always give the
 ## same layout.
 
 const FIELD_MIN_DISTANCE := 3
 const FIELD_MAX_DISTANCE := 4
 const RUIN_MIN_DISTANCE := 3
+const CAVE_COUNT := 4
 
 var settlement_hex: Vector2i
 var field_hex: Vector2i
 ## Set of hexes with unexplored ruins.
 var ruins: Dictionary[Vector2i, bool] = {}
+## What each cave holds. The player only learns this by exploring.
+var caves: Dictionary[Vector2i, MineralDefinition] = {}
 
 
-static func generate(terrain: TerrainMap, layout_seed: int) -> StartingLayout:
+static func generate(terrain: TerrainMap, layout_seed: int,
+		minerals: Array[MineralDefinition] = []) -> StartingLayout:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout_seed
 	var open_hexes: Array[Vector2i] = terrain.soil.keys().filter(
@@ -41,7 +45,28 @@ static func generate(terrain: TerrainMap, layout_seed: int) -> StartingLayout:
 				and HexMath.distance(hex, layout.field_hex) >= RUIN_MIN_DISTANCE:
 			layout.ruins[hex] = true
 			break
+
+	var cave_hexes := _shuffled(terrain.mountains.keys(), rng)
+	var contents := _pick_cave_contents(minerals, mini(CAVE_COUNT, cave_hexes.size()), rng)
+	for i in contents.size():
+		layout.caves[cave_hexes[i]] = contents[i]
 	return layout
+
+
+# The guaranteed minerals come first, so every map can make its basic metals.
+static func _pick_cave_contents(minerals: Array[MineralDefinition], count: int,
+		rng: RandomNumberGenerator) -> Array[MineralDefinition]:
+	var contents: Array[MineralDefinition] = []
+	if minerals.is_empty():
+		return contents
+	var weights := PackedFloat32Array()
+	for mineral in minerals:
+		weights.append(mineral.weight)
+		for i in mineral.guaranteed_caves:
+			contents.append(mineral)
+	while contents.size() < count:
+		contents.append(minerals[rng.rand_weighted(weights)])
+	return contents.slice(0, count)
 
 
 static func _count_open_neighbors(terrain: TerrainMap, hex: Vector2i) -> int:

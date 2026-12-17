@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MineralDefinition" format=3 uid="uid://c0pbywimq0ssl"]
+
+[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="1_lntb4"]
+
+[resource]
+script = ExtResource("1_lntb4")
+display_name = "Gold ore"
+map_letter = "Go"
+map_color = Color(0.7882353, 0.59607846, 0.12156863, 1)
+seconds_per_piece = 20.0
+weight = 2.0

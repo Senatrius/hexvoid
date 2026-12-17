@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://rg82p0jtlw7u"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_g5x1d"]
+
+[resource]
+script = ExtResource("1_g5x1d")
+display_name = "Iron picks"
+description = "Miners dig 25% faster"
+effect = 6
+amount_per_level = 0.25
+max_level = 10
+cost_growth = 1.8

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MineralDefinition" format=3 uid="uid://cbxwwjmcj3ri1"]
+
+[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="1_5knp6"]
+
+[resource]
+script = ExtResource("1_5knp6")
+display_name = "Iron ore"
+map_letter = "Ir"
+map_color = Color(0.627451, 0.34117648, 0.23529412, 1)
+seconds_per_piece = 8.0
+guaranteed_caves = 1
+weight = 3.0

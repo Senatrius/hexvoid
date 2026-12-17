@@ -1,6 +1,6 @@
 class_name TerrainMap
 extends RefCounted
-## The natural land: soil quality and where forests grow. Knows nothing about
+## The natural land: mountains, soil quality and where forests grow. Knows nothing about
 ## farming or costs. The same hexes, seed and shares always give the same land.
 
 enum Soil { POOR, NORMAL, RICH }
@@ -9,16 +9,26 @@ const NOISE_FREQUENCY := 0.1
 const POOR_SHARE := 0.3
 const RICH_SHARE := 0.2
 const FOREST_SHARE := 0.3
+const MOUNTAIN_SHARE := 0.12
 ## How strongly forests prefer good soil. 0.0 ignores soil completely.
 const FOREST_SOIL_PULL := 0.6
 
+## Set of hexes nothing can be built or grown on.
+var mountains: Dictionary[Vector2i, bool] = {}
+## Soil of every hex that is not a mountain.
 var soil: Dictionary[Vector2i, Soil] = {}
 ## Set of hexes that start out forested.
 var forests: Dictionary[Vector2i, bool] = {}
 
 
-static func generate(hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
+static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
 	var map := TerrainMap.new()
+	var by_height := _sorted_by_value(all_hexes, _sample_noise(all_hexes, map_seed + 2))
+	var land_count := all_hexes.size() - roundi(all_hexes.size() * MOUNTAIN_SHARE)
+	for hex in by_height.slice(land_count):
+		map.mountains[hex] = true
+	var hexes := by_height.slice(0, land_count)
+
 	var fertility := _sample_noise(hexes, map_seed)
 	var tree_cover := _sample_noise(hexes, map_seed + 1)
 	for hex in hexes:
@@ -42,6 +52,10 @@ static func generate(hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
 	for hex in by_tree_cover.slice(forest_start):
 		map.forests[hex] = true
 	return map
+
+
+func has_hex(hex: Vector2i) -> bool:
+	return soil.has(hex) or mountains.has(hex)
 
 
 static func _sample_noise(hexes: Array[Vector2i], noise_seed: int) -> Dictionary[Vector2i, float]:

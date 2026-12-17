@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://dp2kxt8nug3bl"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_uj8vh"]
+
+[resource]
+script = ExtResource("1_uj8vh")
+display_name = "Heavy hammers"
+description = "Clicks on crafts do 50% more"
+effect = 9
+amount_per_level = 0.5
+max_level = 10
+base_cost = 8

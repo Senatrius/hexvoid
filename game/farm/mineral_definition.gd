@@ -1,0 +1,17 @@
+class_name MineralDefinition
+extends Resource
+## Something that can be mined. Which one a cave holds is unknown until it is
+## explored. New minerals only need a new file, listed in farm_balance.tres.
+
+@export var display_name := ""
+## One or two letters shown on its mines.
+@export var map_letter := ""
+@export var map_color := Color.WHITE
+## Time one worker needs to dig up one piece.
+@export_range(0.1, 600.0, 0.1, "or_greater") var seconds_per_piece := 10.0
+
+@export_group("Occurrence")
+## Caves on every map that are certain to hold this mineral.
+@export_range(0, 10) var guaranteed_caves := 0
+## Chance of filling any other cave, compared with the other minerals.
+@export_range(0.0, 100.0, 0.1) var weight := 1.0

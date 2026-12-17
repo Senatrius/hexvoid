@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" format=3 uid="uid://dlhmljxafcl0l"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="1_vxyao"]
+
+[resource]
+script = ExtResource("1_vxyao")
+display_name = "Fine wages"
+description = "Workers get cheaper"
+effect = 10
+amount_per_level = 0.25
+max_level = 10

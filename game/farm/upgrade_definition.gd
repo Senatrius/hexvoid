@@ -10,6 +10,11 @@ enum Effect {
 	HARVEST_SPEED, ## Share added to the speed of farm workers.
 	WOOD_PER_CHOP, ## Wood added to every chop.
 	HUT_HOUSING, ## Workers added to every hut's room.
+	MINING_SPEED, ## Share added to the speed of miners.
+	CHOP_SPEED, ## Share added to the speed of lumber workers.
+	CRAFT_SPEED, ## Share added to the speed of workers in craft buildings.
+	CRAFT_CLICKS, ## Share added to what a click on a craft building does.
+	WORKER_PRICE, ## How much cheaper workers get: 1.0 halves the price.
 }
 
 @export var display_name := ""

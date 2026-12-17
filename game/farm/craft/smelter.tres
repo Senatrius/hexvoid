@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CraftBuildingDefinition" format=3 uid="uid://drsgm1mjvef3e"]
+
+[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="1_6wakc"]
+[ext_resource type="Resource" uid="uid://cbxwwjmcj3ri1" path="res://game/farm/minerals/iron_ore.tres" id="2_put65"]
+[ext_resource type="Resource" uid="uid://b8o3qitysbpyu" path="res://game/farm/minerals/coal.tres" id="3_fjq5y"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="4_ei0ac"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="5_va8f3"]
+[ext_resource type="Resource" uid="uid://rg82p0jtlw7u" path="res://game/farm/craft/iron_picks.tres" id="6_1y3pw"]
+[ext_resource type="Resource" uid="uid://bdn21pj8poblx" path="res://game/farm/craft/iron_axes.tres" id="7_e8vpp"]
+[ext_resource type="Resource" uid="uid://dp2kxt8nug3bl" path="res://game/farm/craft/heavy_hammers.tres" id="8_m4rfg"]
+
+[resource]
+script = ExtResource("4_ei0ac")
+display_name = "Smelter"
+map_letter = "Sm"
+map_color = Color(0.5411765, 0.23137255, 0.23137255, 1)
+product_name = "Iron bars"
+minerals_per_product = Dictionary[ExtResource("1_6wakc"), int]({
+ExtResource("2_put65"): 2,
+ExtResource("3_fjq5y"): 1
+})
+seconds_per_product = 12.0
+base_food_cost = 800
+base_wood_cost = 120
+upgrades = Array[ExtResource("5_va8f3")]([ExtResource("6_1y3pw"), ExtResource("7_e8vpp"), ExtResource("8_m4rfg")])

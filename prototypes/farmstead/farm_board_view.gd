@@ -18,6 +18,10 @@ const SETTLEMENT := Color("2f6fb3")
 const HUT := Color("5b9bd5")
 const FARMSTEAD := Color("b5533c")
 const LUMBER_CAMP := Color("7a4fa3")
+const MOUNTAIN := Color("565c66")
+const PEAK := Color("858d99")
+const CAVE := Color("16181c")
+const PROGRESS := Color("ffffff")
 const RUINS := Color("8d949c")
 const IN_REACH := Color("ff9d5c")
 const FIELD_EDGE := Color("e8d9a8")
@@ -51,6 +55,8 @@ func show_farm(sim: FarmSim, terrain: TerrainMap) -> void:
 	_sim.harvested.connect(
 			func(hex: Vector2i, _by_worker: bool) -> void: _flash(hex, GATHER_FLASH))
 	_sim.chopped.connect(_flash.bind(GATHER_FLASH))
+	_sim.cave_explored.connect(_flash.bind(GATHER_FLASH))
+	_sim.produced.connect(_flash.bind(CLICK_FLASH))
 	_sim.ruins_explored.connect(_flash.bind(GATHER_FLASH))
 	_sim.worked.connect(_flash.bind(CLICK_FLASH))
 
@@ -87,6 +93,8 @@ func _draw() -> void:
 		return
 	for hex in _terrain.soil:
 		_draw_hex(hex, 0.95, SOIL_COLORS[_terrain.soil[hex]])
+	for hex in _terrain.mountains:
+		_draw_mountain(hex)
 	for hex in _sim.farmland:
 		_draw_farmland(hex, _sim.farmland[hex])
 	for hex in _sim.forests:
@@ -95,21 +103,32 @@ func _draw() -> void:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in reached_hexes:
 		_draw_hex(hex, 0.86, IN_REACH, false)
-	for hex in _flashes:
-		_draw_hex(hex, 0.95, Color(Color.WHITE, _flashes[hex]))
 	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
 	for hex in _sim.huts:
 		_draw_building(hex, HUT, "H")
 	for hex in _sim.craft_buildings:
 		var building := _sim.craft_buildings[hex]
 		_draw_building(hex, building.definition.map_color,
-				building.definition.map_letter + str(building.cooldowns.size()))
+				building.definition.map_letter + str(building.worker_count))
+		_draw_progress(hex, building.progress)
 	for hex in _sim.farmsteads:
-		_draw_building(hex, FARMSTEAD, "F%d" % _sim.farmsteads[hex].cooldowns.size())
+		_draw_building(hex, FARMSTEAD, "F%d" % _sim.farmsteads[hex].worker_count)
 	for hex in _sim.lumber_camps:
-		_draw_building(hex, LUMBER_CAMP, "L%d" % _sim.lumber_camps[hex].cooldowns.size())
+		_draw_building(hex, LUMBER_CAMP, "L%d" % _sim.lumber_camps[hex].worker_count)
+	for hex in _sim.get_unexplored_caves():
+		_draw_cave(hex, "?", Color.WHITE)
+	for hex in _sim.explored_caves:
+		var mineral := _sim.explored_caves[hex]
+		if _sim.mines.has(hex):
+			_draw_building(hex, mineral.map_color,
+					mineral.map_letter + str(_sim.mines[hex].worker_count))
+			_draw_progress(hex, _sim.mines[hex].progress)
+		else:
+			_draw_cave(hex, mineral.map_letter, mineral.map_color.lightened(0.3))
 	for hex in _sim.ruins:
 		_draw_building(hex, RUINS, "?")
+	for hex in _flashes:
+		_draw_hex(hex, 0.95, Color(Color.WHITE, _flashes[hex]))
 	if _hovered != null:
 		_draw_hex(_hovered, 0.97, HOVER_LINE, false)
 
@@ -139,12 +158,39 @@ func _draw_forest(hex: Vector2i, growth: float) -> void:
 		]), color)
 
 
+func _draw_mountain(hex: Vector2i) -> void:
+	_draw_hex(hex, 0.95, MOUNTAIN)
+	var center := HexMath.to_pixel(hex, hex_size)
+	draw_colored_polygon(PackedVector2Array([
+		center + Vector2(0.0, -0.6) * hex_size,
+		center + Vector2(0.6, 0.45) * hex_size,
+		center + Vector2(-0.6, 0.45) * hex_size,
+	]), PEAK)
+
+
+func _draw_cave(hex: Vector2i, label: String, label_color: Color) -> void:
+	draw_circle(HexMath.to_pixel(hex, hex_size), hex_size * 0.48, CAVE)
+	_draw_label(hex, label, label_color)
+
+
+# A bar along the bottom that fills up as the next product gets made.
+func _draw_progress(hex: Vector2i, progress: float) -> void:
+	var bar := Rect2(HexMath.to_pixel(hex, hex_size) + Vector2(-0.5, 0.42) * hex_size,
+			Vector2(1.0, 0.16) * hex_size)
+	draw_rect(bar, Color(Color.BLACK, 0.5))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * progress, bar.size.y)), PROGRESS)
+
+
 func _draw_building(hex: Vector2i, color: Color, label: String) -> void:
 	_draw_hex(hex, 0.9, color)
+	_draw_label(hex, label, Color.WHITE)
+
+
+func _draw_label(hex: Vector2i, label: String, color: Color) -> void:
 	var font_size := roundi(hex_size * 0.7)
 	var baseline := HexMath.to_pixel(hex, hex_size) + Vector2(-hex_size, font_size * 0.36)
 	draw_string(ThemeDB.fallback_font, baseline, label,
-			HORIZONTAL_ALIGNMENT_CENTER, hex_size * 2.0, font_size)
+			HORIZONTAL_ALIGNMENT_CENTER, hex_size * 2.0, font_size, color)
 
 
 func _draw_hex(hex: Vector2i, fill: float, color: Color, filled := true) -> void:
@@ -165,7 +211,7 @@ func _draw_dashed_hex(hex: Vector2i, fill: float, color: Color) -> void:
 func _hex_at(event: InputEventMouse) -> Variant:
 	var local_event := make_input_local(event) as InputEventMouse
 	var hex := HexMath.from_pixel(local_event.position, hex_size)
-	return hex if _terrain.soil.has(hex) else null
+	return hex if _terrain.has_hex(hex) else null
 
 
 func _set_hovered(hex: Variant) -> void:

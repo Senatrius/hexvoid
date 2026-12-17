@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CraftBuildingDefinition" format=3 uid="uid://c0yoryabkuw5e"]
+
+[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="1_mco3e"]
+[ext_resource type="Resource" uid="uid://c0pbywimq0ssl" path="res://game/farm/minerals/gold_ore.tres" id="2_131hw"]
+[ext_resource type="Resource" uid="uid://b8o3qitysbpyu" path="res://game/farm/minerals/coal.tres" id="3_wg0lr"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="4_245av"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/upgrade_definition.gd" id="5_18afk"]
+[ext_resource type="Resource" uid="uid://dlhmljxafcl0l" path="res://game/farm/craft/fine_wages.tres" id="6_3kpwp"]
+[ext_resource type="Resource" uid="uid://cqht14kmd3ql8" path="res://game/farm/craft/masterwork.tres" id="7_ndmrv"]
+
+[resource]
+script = ExtResource("4_245av")
+display_name = "Goldsmith"
+map_letter = "Gs"
+map_color = Color(0.72156864, 0.5411765, 0.101960786, 1)
+product_name = "Jewelry"
+minerals_per_product = Dictionary[ExtResource("1_mco3e"), int]({
+ExtResource("2_131hw"): 1,
+ExtResource("3_wg0lr"): 1
+})
+clicks_per_product = 20
+seconds_per_product = 20.0
+base_food_cost = 1500
+base_wood_cost = 200
+upgrades = Array[ExtResource("5_18afk")]([ExtResource("6_3kpwp"), ExtResource("7_ndmrv")])

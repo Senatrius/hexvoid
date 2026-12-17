@@ -7,6 +7,7 @@ const TICK := 1.0 / 60.0
 const SETTLEMENT := Vector2i(0, -5)
 const FIELD := Vector2i(1, 0)
 const RUINS := Vector2i(5, -5)
+const CAVE := Vector2i(-5, 0)
 
 var _failures := 0
 var _error_counter := ErrorCounter.new()
@@ -469,6 +470,23 @@ func test_every_upgrade_effect_changes_the_rules() -> void:
 	var housing := sim.get_housing()
 	_upgrade_once(sim, effects.HUT_HOUSING, 1.0)
 	_check_equal(sim.get_housing(), housing + sim.huts.size(), "room in every hut")
+	var mineral := MineralDefinition.new()
+	_upgrade_once(sim, effects.MINING_SPEED, 1.0)
+	_check_equal(sim.get_mining_seconds(mineral), mineral.seconds_per_piece / 2.0, "mining")
+	_upgrade_once(sim, effects.CHOP_SPEED, 1.0)
+	_check_equal(sim.get_chop_seconds(), balance.worker_chop_seconds / 2.0, "chopping")
+	var craft := _new_craft([])
+	_upgrade_once(sim, effects.CRAFT_SPEED, 1.0)
+	_check_equal(sim.get_craft_seconds(craft), craft.seconds_per_product / 2.0, "crafting")
+	var worker_cost := sim.get_worker_cost()
+	_upgrade_once(sim, effects.WORKER_PRICE, 1.0)
+	_check_equal(sim.get_worker_cost(), worker_cost / 2, "worker price")
+	var hex := _add_craft_building(sim, craft)
+	_upgrade_once(sim, effects.CRAFT_CLICKS, 1.0)
+	sim.food = 1000
+	sim.work(hex)
+	_check_equal(is_equal_approx(sim.craft_buildings[hex].progress,
+			2.0 / craft.clicks_per_product), true, "craft clicks")
 
 
 func test_growth_upgrade_leaves_clicks_alone() -> void:
@@ -487,13 +505,130 @@ func test_craft_building_files_are_complete() -> void:
 	for craft in balance.craft_buildings:
 		_check_equal(craft.display_name.is_empty() or craft.product_name.is_empty()
 				or craft.map_letter.is_empty(), false, "names in %s" % craft.resource_path)
-		_check_equal(craft.food_per_product + craft.wood_per_product > 0, true, "uses something")
+		_check_equal(craft.food_per_product + craft.wood_per_product
+				+ craft.minerals_per_product.size() > 0, true, "uses something")
+		for mineral in craft.minerals_per_product:
+			_check_equal(balance.minerals.has(mineral), true, "its minerals can be found")
 		_check_equal(craft.upgrades.is_empty(), false, "offers upgrades")
 		for upgrade in craft.upgrades:
 			_check_equal(upgrade.display_name.is_empty() or upgrade.description.is_empty(), false,
 					"texts in %s" % upgrade.resource_path)
 			_check_equal(used_effects.has(upgrade.effect), false, "one upgrade per effect")
 			used_effects[upgrade.effect] = true
+
+
+func test_clicks_craft_without_workers_but_not_without_ingredients() -> void:
+	var sim := _new_farm()
+	var craft := _new_craft([])
+	var hex := _add_craft_building(sim, craft)
+	sim.food = craft.food_per_product - 1
+	_check_equal(sim.work(hex), false, "too little food")
+	sim.food = craft.food_per_product
+	for i in craft.clicks_per_product - 1:
+		_check_equal(sim.work(hex), true, "click counts")
+	_check_equal(sim.get_product_count(craft), 0, "one click short")
+	_check_equal(sim.food, craft.food_per_product, "nothing used up yet")
+	sim.work(hex)
+	_check_equal([sim.get_product_count(craft), sim.food], [1, 0], "done by the last click")
+
+
+func test_clicks_and_workers_share_the_same_progress() -> void:
+	var sim := _new_farm()
+	var craft := _new_craft([])
+	var hex := _add_craft_building(sim, craft)
+	_staff(sim, hex)
+	sim.food = 1000
+	_advance(sim, craft.seconds_per_product * 0.5)
+	for i in ceili(craft.clicks_per_product * 0.5):
+		sim.work(hex)
+	_check_equal(sim.get_product_count(craft), 1, "half by the worker, half by clicks")
+
+
+func test_craft_workers_are_spread_over_buildings_of_a_kind() -> void:
+	var sim := _new_farm()
+	var craft := _new_craft([])
+	_check_equal(sim.assign_craft_worker(craft), false, "no building yet")
+	var first := _add_craft_building(sim, craft)
+	var second := _add_craft_building(sim, craft)
+	for i in 2:
+		_hire(sim)
+		_check_equal(sim.assign_craft_worker(craft), true, "assigned")
+	_check_equal([sim.craft_buildings[first].worker_count,
+			sim.craft_buildings[second].worker_count], [1, 1], "one each")
+	_check_equal(sim.idle_worker_count, 0, "nobody idle")
+	for i in 2:
+		_check_equal(sim.unassign_craft_worker(craft), true, "removed")
+	_check_equal(sim.unassign_craft_worker(craft), false, "nobody left")
+	_check_equal(sim.idle_worker_count, 2, "all idle again")
+
+
+func test_caves_are_explored_then_mined() -> void:
+	var iron := MineralDefinition.new()
+	var tools := _new_craft([])
+	var sim := _new_farm()
+	sim.balance.mining_equipment = tools
+	sim._caves = {CAVE: iron}
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	sim._products[tools] = 1_000_000
+	_check_equal(sim.build_mine(CAVE), false, "rich, but not explored yet")
+	sim.food = sim.get_cave_cost()
+	sim._products[tools] = sim.get_cave_equipment_cost() - 1
+	_check_equal(sim.explore_cave(CAVE), false, "too few tools")
+	_check_equal(sim.is_mineral_discovered(iron), false, "contents unknown")
+	sim._products[tools] += 1
+	_check_equal(sim.explore_cave(CAVE), true, "explored")
+	_check_equal([sim.food, sim.get_product_count(tools)], [0, 0], "costs paid")
+	_check_equal(sim.is_mineral_discovered(iron), true, "contents known")
+	_check_equal(sim.explore_cave(CAVE), false, "only once")
+
+	sim.food = sim.get_mine_cost()
+	sim.wood = sim.get_mine_wood_cost()
+	sim._products[tools] = sim.get_mine_equipment_cost()
+	_check_equal(sim.build_mine(CAVE), true, "mine built")
+	_check_equal([sim.food, sim.wood, sim.get_product_count(tools)], [0, 0, 0], "costs paid")
+	_check_equal(sim.build_mine(CAVE), false, "only once")
+	_advance(sim, 60.0)
+	_check_equal(sim.get_mineral_count(iron), 0, "needs a worker")
+	_staff(sim, CAVE)
+	_advance(sim, iron.seconds_per_piece * 5.0 + 0.1)
+	_check_equal(sim.get_mineral_count(iron), 5, "five pieces")
+
+
+func test_refining_needs_discovered_minerals_and_uses_them() -> void:
+	var iron := MineralDefinition.new()
+	var coal := MineralDefinition.new()
+	var smelter := _new_craft([])
+	smelter.food_per_product = 0
+	smelter.minerals_per_product = {iron: 2, coal: 1}
+	var sim := _new_farm()
+	_build_hut(sim)
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	sim.explored_caves[CAVE] = iron
+	_check_equal(sim.can_afford_craft_building(smelter), false, "coal not found yet")
+	sim.explored_caves[CAVE + Vector2i(0, 1)] = coal
+	var hex := _add_craft_building(sim, smelter)
+	_staff(sim, hex)
+	sim._minerals = {iron: 5, coal: 9}
+	_advance(sim, smelter.seconds_per_product * 6.0)
+	_check_equal(sim.get_product_count(smelter), 2, "iron runs out first")
+	_check_equal([sim.get_mineral_count(iron), sim.get_mineral_count(coal)], [1, 7], "used up")
+
+
+func test_nothing_can_be_built_on_mountains() -> void:
+	var terrain := _new_flat_terrain([Vector2i(-3, 0)])
+	var mountain := Vector2i(2, 0)
+	terrain.soil.erase(mountain)
+	terrain.mountains[mountain] = true
+	var sim := _new_farm(terrain)
+	sim.are_lumber_camps_unlocked = true
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	_check_equal(sim.buy_farmland_at(mountain), false, "farmland")
+	_check_equal(sim.buy_farmstead_at(mountain), false, "farmstead")
+	_check_equal(sim.buy_lumber_camp_at(mountain), false, "lumber camp")
+	_check_equal(sim.can_place_in_village(mountain), false, "village")
 
 
 func test_terrain_is_repeatable_and_evenly_supplied() -> void:
@@ -505,21 +640,31 @@ func test_terrain_is_repeatable_and_evenly_supplied() -> void:
 	_check_equal(first.soil == TerrainMap.generate(hexes, 8).soil, false, "other seed differs")
 	for map_seed in 50:
 		var map := TerrainMap.generate(hexes, map_seed)
-		_check_equal(map.soil.size(), 91, "every hex has soil")
-		_check_equal(map.soil.values().count(TerrainMap.Soil.RICH), 18, "rich hexes")
-		_check_equal(map.soil.values().count(TerrainMap.Soil.POOR), 27, "poor hexes")
-		_check_equal(map.forests.size(), 27, "forest hexes")
+		_check_equal(map.mountains.size(), 11, "mountain hexes")
+		_check_equal(map.soil.size(), 80, "every other hex has soil")
+		_check_equal(map.soil.values().count(TerrainMap.Soil.RICH), 16, "rich hexes")
+		_check_equal(map.soil.values().count(TerrainMap.Soil.POOR), 24, "poor hexes")
+		_check_equal(map.forests.size(), 24, "forest hexes")
+		for hex in map.mountains:
+			_check_equal(map.soil.has(hex) or map.forests.has(hex), false, "bare mountain")
 
 
 func test_starting_layout_is_always_playable() -> void:
-	var hexes := HexMath.hexes_in_range(Vector2i.ZERO, 5)
+	var hexes := HexMath.hexes_in_range(Vector2i.ZERO, 6)
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
 	for map_seed in 500:
 		var terrain := TerrainMap.generate(hexes, map_seed)
-		var layout := StartingLayout.generate(terrain, map_seed)
+		var layout := StartingLayout.generate(terrain, map_seed, balance.minerals)
 		var distance := HexMath.distance(layout.settlement_hex, layout.field_hex)
 		_check_equal(distance in [3, 4], true, "field distance, seed %d" % map_seed)
 		_check_equal(terrain.soil[layout.field_hex], TerrainMap.Soil.NORMAL, "field soil")
 		_check_equal(layout.ruins.size(), 1, "one ruin")
+		_check_equal(layout.caves.size(), StartingLayout.CAVE_COUNT, "caves")
+		for mineral in balance.minerals:
+			_check_equal(layout.caves.values().count(mineral) >= mineral.guaranteed_caves, true,
+					"enough %s" % mineral.display_name)
+		for hex in layout.caves:
+			_check_equal(terrain.mountains.has(hex), true, "cave in a mountain")
 		for hex: Vector2i in [layout.settlement_hex, layout.field_hex, layout.ruins.keys()[0]]:
 			_check_equal(terrain.forests.has(hex), false, "not under trees")
 		var sim := FarmSim.new(terrain, layout, FarmBalance.new())
@@ -582,7 +727,7 @@ func _staff(sim: FarmSim, hex: Vector2i) -> void:
 
 ## Unlocks huts the short way and builds one next to the camp.
 func _build_hut(sim: FarmSim) -> void:
-	sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.Workplace.new()
+	sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.GatheringPlace.new()
 	sim.food = sim.get_hut_cost()
 	sim.wood = sim.get_hut_wood_cost()
 	_check_equal(sim.buy_hut_at(sim.get_village_sites()[0]), true, "hut built")

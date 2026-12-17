@@ -1,11 +1,11 @@
 class_name CraftBuildingDefinition
 extends Resource
-## A village building whose workers turn food or wood into a product, which pays
+## A village building whose workers turn resources into a product, which pays
 ## for the upgrades this building offers. New kinds of craft building only need
 ## a new file like this, listed in farm_balance.tres.
 
 @export var display_name := ""
-## Single letter shown on the map.
+## One or two letters shown on the map.
 @export var map_letter := ""
 @export var map_color := Color.WHITE
 ## Name of what it makes, in plural.
@@ -15,6 +15,11 @@ extends Resource
 ## Used up for each product.
 @export_range(0, 1000, 1, "or_greater") var food_per_product := 0
 @export_range(0, 1000, 1, "or_greater") var wood_per_product := 0
+## Minerals used up for each product. The building can only be built once all
+## of them have been discovered.
+@export var minerals_per_product: Dictionary[MineralDefinition, int] = {}
+## Clicks on the building that make one product without any workers.
+@export_range(1, 1000, 1, "or_greater") var clicks_per_product := 12
 ## Time one worker needs for one product.
 @export_range(0.1, 600.0, 0.1, "or_greater") var seconds_per_product := 8.0
 
