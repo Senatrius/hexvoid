@@ -6,15 +6,36 @@ extends Resource
 @export_group("Farmland")
 ## Seconds for farmland to go from bare to ripe.
 @export_range(0.1, 60.0, 0.1, "or_greater") var grow_seconds := 4.0
-## Food gained per harvest, by hand or by a worker.
-@export_range(1, 100, 1, "or_greater") var food_per_harvest := 1
+## Food per harvest on each soil, by hand or by a worker.
+@export_range(1, 100, 1, "or_greater") var poor_soil_food := 1
+@export_range(1, 100, 1, "or_greater") var normal_soil_food := 2
+@export_range(1, 100, 1, "or_greater") var rich_soil_food := 3
 ## Cost of the second farmland. The first one is free.
-@export_range(1, 1000, 1, "or_greater") var farmland_base_cost := 3
+@export_range(1, 1000, 1, "or_greater") var farmland_base_cost := 6
 ## Each farmland costs this many times more than the one before.
 @export_range(1.0, 3.0, 0.01) var farmland_cost_growth := 1.2
 
+@export_group("Forest")
+## Seconds for a chopped forest to grow back.
+@export_range(0.1, 300.0, 0.1, "or_greater") var forest_regrow_seconds := 12.0
+@export_range(1, 100, 1, "or_greater") var wood_per_chop := 1
+## Wood from clearing a fully grown forest for farmland. Happens only once.
+@export_range(0, 100, 1, "or_greater") var wood_from_clearing := 4
+
 @export_group("Workers")
-@export_range(1, 1000, 1, "or_greater") var worker_base_cost := 20
+@export_range(1, 1000, 1, "or_greater") var worker_base_cost := 40
+@export_range(0, 1000, 1, "or_greater") var worker_base_wood_cost := 5
+## Applies to both the food and the wood cost.
 @export_range(1.0, 3.0, 0.01) var worker_cost_growth := 1.5
 ## Seconds a worker needs between two harvests.
 @export_range(0.1, 60.0, 0.1, "or_greater") var worker_harvest_seconds := 2.0
+
+
+func get_soil_food(soil: TerrainMap.Soil) -> int:
+	match soil:
+		TerrainMap.Soil.POOR:
+			return poor_soil_food
+		TerrainMap.Soil.RICH:
+			return rich_soil_food
+		_:
+			return normal_soil_food

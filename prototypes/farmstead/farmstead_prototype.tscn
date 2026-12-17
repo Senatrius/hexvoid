@@ -16,10 +16,10 @@ script = ExtResource("3_board")
 
 [node name="Panel" type="PanelContainer" parent="Hud"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 0)
+custom_minimum_size = Vector2(300, 0)
 anchors_preset = 9
 anchor_bottom = 1.0
-offset_right = 260.0
+offset_right = 300.0
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="Hud/Panel"]
@@ -35,11 +35,16 @@ theme_override_constants/separation = 10
 
 [node name="HintLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 72)
+custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
 autowrap_mode = 3
 
 [node name="FoodLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+
+[node name="WoodLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
@@ -62,6 +67,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 
+[node name="HoverLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+autowrap_mode = 3
+
 [node name="Spacer" type="Control" parent="Hud/Panel/Margin/Rows"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -70,4 +81,9 @@ mouse_filter = 2
 [node name="RestartButton" type="Button" parent="Hud/Panel/Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Restart"
+text = "Restart this map"
+
+[node name="NewMapButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "New map"
