@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bvhs8jx6gg2r6" path="res://prototypes/farmstead/map_camera.gd" id="4_camera"]
 [ext_resource type="Script" uid="uid://hl3wq160kmcn" path="res://prototypes/farmstead/research_overview.gd" id="5_overview"]
 [ext_resource type="Script" uid="uid://d4cv4juty6mxc" path="res://prototypes/farmstead/building_section.gd" id="6_building"]
+[ext_resource type="Script" uid="uid://cw4qlihm7pmeu" path="res://prototypes/farmstead/buy_amount_picker.gd" id="7_buy"]
 
 [sub_resource type="StyleBoxFlat" id="solid_panel"]
 bg_color = Color(0.13, 0.135, 0.15, 1)
@@ -167,6 +168,11 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
+
+[node name="BuyAmountPicker" type="HBoxContainer" parent="Hud/CraftPanel/Margin/SideRows"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("7_buy")
 
 [node name="SideTabs" type="TabContainer" parent="Hud/CraftPanel/Margin/SideRows"]
 unique_name_in_owner = true

@@ -30,6 +30,9 @@ const DONE := 0.9999
 const MAX_COST := 1e15
 ## Homes take what they need in beats of this length.
 const HOME_SECONDS := 1.0
+## One press never buys more levels than this, so it always ends quickly.
+const MAX_LEVELS_AT_ONCE := 10000
+const _NOTHING_TO_BUY := {"levels": 0, "cost": {}}
 
 var balance: FarmBalance
 
@@ -1083,6 +1086,40 @@ func get_upgrade_factor(hex: Vector2i) -> float:
 
 ## What the next level costs, by ingredient: what the building makes itself.
 func get_upgrade_cost(hex: Vector2i) -> Dictionary:
+	return _get_upgrade_cost_at(get_upgrade_level(hex), hex)
+
+
+func can_upgrade(hex: Vector2i) -> bool:
+	return plan_upgrades(hex, BuyAmount.levels(1)).levels == 1
+
+
+## How many levels [param amount] would buy now, and their total cost:
+## {"levels": int, "cost": Dictionary by ingredient}.
+func plan_upgrades(hex: Vector2i, amount: BuyAmount) -> Dictionary:
+	if get_workplace(hex) == null:
+		return _NOTHING_TO_BUY.duplicate()
+	return _plan_levels(get_upgrade_level(hex), 0, _get_upgrade_cost_at.bind(hex), amount)
+
+
+## Buys the next level.
+func upgrade(hex: Vector2i) -> bool:
+	return buy_upgrades(hex, BuyAmount.levels(1)) == 1
+
+
+## Buys as many levels as [param amount] allows and returns how many. What they
+## cost counts towards taking the building down.
+func buy_upgrades(hex: Vector2i, amount: BuyAmount) -> int:
+	var plan := plan_upgrades(hex, amount)
+	if plan.levels == 0:
+		return 0
+	_pay(hex, plan.cost)
+	get_workplace(hex).upgrade_level += plan.levels
+	changed.emit()
+	return plan.levels
+
+
+# The level comes first, so the hex can be bound to the end.
+func _get_upgrade_cost_at(level: int, hex: Vector2i) -> Dictionary:
 	var base: int
 	var ingredient: Variant
 	if farmsteads.has(hex):
@@ -1099,23 +1136,28 @@ func get_upgrade_cost(hex: Vector2i) -> Dictionary:
 		ingredient = craft_buildings[hex].definition
 	else:
 		return {}
-	return {ingredient: _scaled_cost(base, balance.upgrade_cost_growth, get_upgrade_level(hex))}
+	return {ingredient: _scaled_cost(base, balance.upgrade_cost_growth, level)}
 
 
-func can_upgrade(hex: Vector2i) -> bool:
-	var cost := get_upgrade_cost(hex)
-	return not cost.is_empty() and cost.keys().all(func(ingredient: Variant) -> bool:
-		return get_stock(ingredient) >= cost[ingredient])
-
-
-## Buys the next level. What it cost counts towards taking the building down.
-func upgrade(hex: Vector2i) -> bool:
-	if not can_upgrade(hex):
-		return false
-	_pay(hex, get_upgrade_cost(hex))
-	get_workplace(hex).upgrade_level += 1
-	changed.emit()
-	return true
+# Adds up level after level for as long as [param amount] allows. A
+# [param last_level] of 0 means there is none.
+func _plan_levels(level: int, last_level: int, get_cost_at: Callable,
+		amount: BuyAmount) -> Dictionary:
+	var total := {}
+	var bought := 0
+	while bought < MAX_LEVELS_AT_ONCE \
+			and (amount.max_levels == 0 or bought < amount.max_levels) \
+			and (last_level == 0 or level + bought < last_level):
+		var cost: Dictionary = get_cost_at.call(level + bought)
+		var fits := cost.keys().all(func(ingredient: Variant) -> bool:
+			return total.get(ingredient, 0) + cost[ingredient] \
+					<= floori(get_stock(ingredient) * amount.stock_share))
+		if not fits:
+			break
+		for ingredient: Variant in cost:
+			total[ingredient] = total.get(ingredient, 0) + cost[ingredient]
+		bought += 1
+	return {"levels": bought, "cost": total}
 
 
 # --- Demolition ---
@@ -1165,7 +1207,7 @@ func get_research_level(research: ResearchDefinition) -> int:
 
 
 func get_research_cost(research: ResearchDefinition) -> int:
-	return _scaled_cost(research.base_cost, research.cost_growth, get_research_level(research))
+	return _get_research_cost_at(get_research_level(research), research).values()[0]
 
 
 ## Research become known with the building that makes what they cost.
@@ -1180,18 +1222,36 @@ func get_research_at(hex: Vector2i) -> Array[ResearchDefinition]:
 
 
 func can_buy_research(research: ResearchDefinition) -> bool:
-	return balance.research.has(research) and is_research_known(research) \
-			and (research.max_level == 0 or get_research_level(research) < research.max_level) \
-			and get_product_count(research.paid_with) >= get_research_cost(research)
+	return plan_research(research, BuyAmount.levels(1)).levels == 1
 
 
 func buy_research(research: ResearchDefinition) -> bool:
-	if not can_buy_research(research):
-		return false
-	_products[research.paid_with] -= get_research_cost(research)
-	_research_levels[research] = get_research_level(research) + 1
+	return buy_research_levels(research, BuyAmount.levels(1)) == 1
+
+
+## How many levels [param amount] would buy now, and their total cost:
+## {"levels": int, "cost": Dictionary by ingredient}.
+func plan_research(research: ResearchDefinition, amount: BuyAmount) -> Dictionary:
+	if not balance.research.has(research) or not is_research_known(research):
+		return _NOTHING_TO_BUY.duplicate()
+	return _plan_levels(get_research_level(research), research.max_level,
+			_get_research_cost_at.bind(research), amount)
+
+
+## Buys as many levels as [param amount] allows and returns how many.
+func buy_research_levels(research: ResearchDefinition, amount: BuyAmount) -> int:
+	var plan := plan_research(research, amount)
+	if plan.levels == 0:
+		return 0
+	for ingredient: Variant in plan.cost:
+		set_stock(ingredient, get_stock(ingredient) - plan.cost[ingredient])
+	_research_levels[research] = get_research_level(research) + plan.levels
 	changed.emit()
-	return true
+	return plan.levels
+
+
+func _get_research_cost_at(level: int, research: ResearchDefinition) -> Dictionary:
+	return {research.paid_with: _scaled_cost(research.base_cost, research.cost_growth, level)}
 
 
 func _improves(research: ResearchDefinition, hex: Vector2i) -> bool:

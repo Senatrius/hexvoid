@@ -46,6 +46,7 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _research_tab: Control = %Research
 @onready var _building_tab: Control = %Building
 @onready var _research_overview: ResearchOverview = %ResearchOverview
+@onready var _buy_amount_picker: BuyAmountPicker = %BuyAmountPicker
 @onready var _building_section: BuildingSection = %BuildingSection
 @onready var _craft_rows: VBoxContainer = %CraftRows
 @onready var _hint_label: Label = %HintLabel
@@ -81,7 +82,10 @@ func _ready() -> void:
 	_building_section.improve_pressed.connect(
 			func() -> void: _sim.improve(_selected_hex))
 	_building_section.upgrade_pressed.connect(
-			func() -> void: _sim.upgrade(_selected_hex))
+			func() -> void: _sim.buy_upgrades(_selected_hex, _buy_amount_picker.get_amount()))
+	_buy_amount_picker.changed.connect(func() -> void:
+		if _sim != null:
+			_refresh())
 	_building_section.demolish_confirmed.connect(
 			func() -> void: _sim.demolish(_selected_hex))
 	_farmstead_button.pressed.connect(_toggle_placing.bind(Placing.FARMSTEAD))
@@ -301,9 +305,13 @@ func _refresh_tabs() -> void:
 	_set_tab(_research_tab, "Research" if affordable == 0 else "Research (%d)" % affordable,
 			balance.research.any(_sim.is_research_known))
 	_set_tab(_building_tab, "Building", _selected_hex != null)
-	_research_overview.refresh(_sim)
+	var amount := _buy_amount_picker.get_amount()
+	# Only matters where something has levels: research, or a workplace's upgrades.
+	_buy_amount_picker.visible = balance.research.any(_sim.is_research_known) \
+			or (_selected_hex != null and _sim.get_workplace(_selected_hex) != null)
+	_research_overview.refresh(_sim, amount)
 	if _selected_hex != null:
-		_building_section.refresh(_sim, _selected_hex, _describe_building(_selected_hex),
+		_building_section.refresh(_sim, _selected_hex, amount, _describe_building(_selected_hex),
 				_describe_upgrade(_selected_hex),
 				"" if _sim.get_next_tier(_selected_hex) == null
 				else _describe_next_tier(_selected_hex), _describe_demolition(_selected_hex))
@@ -480,10 +488,12 @@ func _describe_upgrade(hex: Vector2i) -> String:
 	if _sim.get_workplace(hex) == null:
 		return ""
 	var level := _sim.get_upgrade_level(hex)
+	var plan := _sim.plan_upgrades(hex, _buy_amount_picker.get_amount())
+	var count: int = maxi(plan.levels, 1)
+	var cost: Dictionary = plan.cost if plan.levels > 0 else _sim.get_upgrade_cost(hex)
 	return "Upgrade to level %d: workers here +%s%% faster (%s)\nNow: +%s%%" % [
-			level + 1, _format_percent(balance.upgrade_bonus_per_level),
-			_describe_amounts(_sim.get_upgrade_cost(hex)),
-			_format_percent(_sim.get_upgrade_factor(hex) - 1.0)]
+			level + count, _format_percent(balance.upgrade_bonus_per_level * count),
+			_describe_amounts(cost), _format_percent(_sim.get_upgrade_factor(hex) - 1.0)]
 
 
 func _format_percent(share: float) -> String:
@@ -708,7 +718,7 @@ func _try_place(hex: Vector2i) -> bool:
 
 
 func _on_research_bought(research: ResearchDefinition) -> void:
-	_sim.buy_research(research)
+	_sim.buy_research_levels(research, _buy_amount_picker.get_amount())
 
 
 func _on_hover_changed(hex: Variant) -> void:

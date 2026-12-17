@@ -28,11 +28,11 @@ func setup(all_research: Array[ResearchDefinition], on_bought: Callable) -> void
 				_buttons[research] = button
 
 
-func refresh(sim: FarmSim) -> void:
+func refresh(sim: FarmSim, amount: BuyAmount) -> void:
 	for place in _headers:
 		_headers[place].visible = false
 	for research in _buttons:
 		_buttons[research].visible = sim.is_research_known(research)
-		_buttons[research].refresh(sim)
+		_buttons[research].refresh(sim, amount)
 		if _buttons[research].visible:
 			_headers[research.place].visible = true

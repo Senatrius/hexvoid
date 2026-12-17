@@ -1228,6 +1228,67 @@ func test_upgrades_survive_saving_and_count_when_taken_down() -> void:
 			"part of the price comes back")
 
 
+func test_buying_several_levels_at_once() -> void:
+	var sim := _new_sim()
+	var ore := _new_mineral_named("ore")
+	var hex := Vector2i(9, 9)
+	sim.mines[hex] = FarmSim.Mine.new(ore)
+	var costs: Array[int] = []
+	for level in 12:
+		costs.append(sim._get_upgrade_cost_at(level, hex)[ore])
+	var sum := func(count: int) -> int:
+		var total := 0
+		for i in count:
+			total += costs[i]
+		return total
+	sim.set_stock(ore, sum.call(7))
+	_check_equal(sim.plan_upgrades(hex, BuyAmount.levels(5)),
+			{"levels": 5, "cost": {ore: sum.call(5)}}, "five, priced level by level")
+	_check_equal(sim.plan_upgrades(hex, BuyAmount.levels(10)).levels, 7, "ten, but only 7 paid")
+	_check_equal(sim.plan_upgrades(hex, BuyAmount.as_many_as_possible()).levels, 7, "max")
+	# Half the stock pays for exactly as many levels as fit in that half.
+	var half_levels := 0
+	while sum.call(half_levels + 1) <= floori(sum.call(7) * 0.5):
+		half_levels += 1
+	_check_equal(sim.plan_upgrades(hex, BuyAmount.share_of_stock(0.5)).levels, half_levels,
+			"half the stock")
+	_check_equal(sim.buy_upgrades(hex, BuyAmount.levels(5)), 5, "bought")
+	_check_equal([sim.get_upgrade_level(hex), sim.get_stock(ore)],
+			[5, sum.call(7) - sum.call(5)], "levels and stock")
+	_check_equal(sim.get_refund(hex), {ore: floori(sum.call(5) * 0.2)}, "all of it counts")
+	sim.set_stock(ore, 0)
+	_check_equal(sim.buy_upgrades(hex, BuyAmount.as_many_as_possible()), 0, "nothing to spend")
+	_check_equal(sim.plan_upgrades(SETTLEMENT, BuyAmount.levels(5)).levels, 0, "not a workplace")
+
+
+func test_buying_research_stops_at_its_last_level() -> void:
+	var sim := _new_farm()
+	var craft := _new_craft()
+	var capped := _new_research(sim, ResearchDefinition.Effect.HUT_HOUSING, 1.0, craft)
+	capped.max_level = 3
+	_check_equal(sim.plan_research(capped, BuyAmount.levels(1)).levels, 0, "not known yet")
+	_add_craft_building(sim, craft)
+	sim.set_stock(craft, 1_000_000)
+	_check_equal(sim.buy_research_levels(capped, BuyAmount.levels(10)), 3, "only up to 3")
+	_check_equal(sim.buy_research_levels(capped, BuyAmount.as_many_as_possible()), 0, "done")
+	var endless := _new_research(sim, ResearchDefinition.Effect.GROWTH_SPEED, 0.1, craft)
+	endless.max_level = 0
+	var stock := sim.get_stock(craft)
+	var bought := sim.buy_research_levels(endless, BuyAmount.share_of_stock(0.1))
+	_check_equal(bought > 3, true, "several at once")
+	_check_equal(stock - sim.get_stock(craft) <= stock * 0.1, true, "no more than a tenth")
+	_check_equal(sim.get_research_level(endless), bought, "levels")
+
+
+func test_buying_max_ends_even_with_huge_stocks() -> void:
+	var sim := _new_sim()
+	sim.mines[Vector2i(9, 9)] = FarmSim.Mine.new(_new_mineral_named("ore"))
+	sim.balance.upgrade_cost_growth = 1.0
+	sim.set_stock(sim.mines[Vector2i(9, 9)].mineral, 2_000_000_000)
+	_check_equal(sim.buy_upgrades(Vector2i(9, 9), BuyAmount.as_many_as_possible()),
+			FarmSim.MAX_LEVELS_AT_ONCE, "stops at the limit")
+
+
 func test_each_better_home_makes_the_next_one_pricier() -> void:
 	var smelter := _new_craft()
 	var house := _new_home(7, {smelter: 10})

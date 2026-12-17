@@ -17,6 +17,9 @@ var bounds := Rect2():
 
 
 func _process(delta: float) -> void:
+	# Arrow keys belong to an open menu, such as a dropdown in the panels.
+	if _is_menu_open():
+		return
 	var direction := Input.get_vector(
 			&"camera_left", &"camera_right", &"camera_up", &"camera_down")
 	if direction != Vector2.ZERO:
@@ -51,3 +54,8 @@ func _move_to(point: Vector2) -> void:
 	position = point.clamp(bounds.position, bounds.end)
 	# Without this the view would follow one frame late.
 	force_update_scroll()
+
+
+func _is_menu_open() -> bool:
+	return get_viewport().get_embedded_subwindows().any(
+			func(window: Window) -> bool: return window.visible and window is Popup)

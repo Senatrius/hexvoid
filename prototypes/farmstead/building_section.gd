@@ -68,11 +68,11 @@ func setup(all_research: Array[ResearchDefinition], on_bought: Callable) -> void
 
 ## [param next_tier_text] is empty if there is nothing better to rebuild into,
 ## [param upgrade_text] if the building can't be upgraded.
-func refresh(sim: FarmSim, hex: Vector2i, description: String, upgrade_text: String,
-		next_tier_text: String, demolish_text: String) -> void:
+func refresh(sim: FarmSim, hex: Vector2i, amount: BuyAmount, description: String,
+		upgrade_text: String, next_tier_text: String, demolish_text: String) -> void:
 	_upgrade_button.visible = not upgrade_text.is_empty()
 	_upgrade_button.text = upgrade_text
-	_upgrade_button.disabled = not sim.can_upgrade(hex)
+	_upgrade_button.disabled = sim.plan_upgrades(hex, amount).levels == 0
 	if hex != _shown_hex:
 		_shown_hex = hex
 		_is_asking = false
@@ -94,7 +94,7 @@ func refresh(sim: FarmSim, hex: Vector2i, description: String, upgrade_text: Str
 	var available := sim.get_research_at(hex)
 	for research in _research_buttons:
 		_research_buttons[research].visible = available.has(research)
-		_research_buttons[research].refresh(sim)
+		_research_buttons[research].refresh(sim, amount)
 
 
 func _on_demolish_pressed() -> void:
