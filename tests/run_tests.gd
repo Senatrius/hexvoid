@@ -81,17 +81,108 @@ func test_farmsteads_need_open_ground() -> void:
 	_check_equal(sim.buy_farmstead_at(Vector2i(-4, 3)), true, "later ones go anywhere")
 
 
-func test_more_farmsteads_cost_more_but_make_fields_cheaper() -> void:
-	var sim := _new_farm_with_fields(9)
-	var field_cost := sim.get_farmland_cost()
-	var food_cost := sim.get_farmstead_cost()
+func test_each_farmstead_costs_more() -> void:
+	var sim := _new_farm()
+	var cost := sim.get_farmstead_cost()
+	_check_equal(cost > sim.balance.first_farmstead_cost, true, "second costs more")
 	_check_equal(sim.get_farmstead_wood_cost() > 0, true, "second one needs wood")
-	sim.food = food_cost
+	sim.food = cost
 	sim.wood = sim.get_farmstead_wood_cost()
 	_check_equal(sim.buy_farmstead_at(Vector2i(-4, 3)), true, "second farmstead")
 	_check_equal([sim.food, sim.wood], [0, 0], "both spent")
-	_check_equal(sim.get_farmstead_cost() > food_cost, true, "third costs more")
-	_check_equal(sim.get_farmland_cost() < field_cost, true, "fields got cheaper")
+	_check_equal(sim.get_farmstead_cost() > cost, true, "third costs more")
+
+
+func test_farmland_gets_pricier_as_the_settlement_spreads() -> void:
+	var sim := _new_farm_with_fields(10)
+	var crowded := sim.get_farmland_cost()
+	sim.farmsteads[Vector2i(3, 0)] = FarmSim.GatheringPlace.new()
+	_check_equal(sim.get_farmland_cost() < crowded * sim.balance.farmland_cost_per_farmstead, true,
+			"less crowding still helps")
+	# Equally crowded, but with twice the fields.
+	for i in 9:
+		sim.farmland[Vector2i(20 + i, 0)] = 0.0
+	_check_equal(sim.get_farmland_cost() > crowded * 2, true, "never as cheap as before")
+
+
+func test_later_buildings_need_materials() -> void:
+	var sim := _new_farm()
+	var workshop := _new_craft()
+	var sawmill := _new_craft()
+	_add_craft_building(sim, workshop)
+	sim.balance.building_materials = [
+		_new_material(UpgradeDefinition.Place.FARMSTEADS, workshop, 2, 10),
+		_new_material(UpgradeDefinition.Place.FARMSTEADS, sawmill, 3, 5),
+	]
+	_check_equal(sim.get_materials(UpgradeDefinition.Place.FARMSTEADS), _amounts({workshop: 10}),
+			"second needs tools")
+	_check_equal(sim.get_materials(UpgradeDefinition.Place.HOMES), _amounts({}), "only farmsteads")
+	var site := Vector2i(4, -2)
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	sim._products[workshop] = 9
+	_check_equal(sim.buy_farmstead_at(site), false, "one tool short")
+	sim._products[workshop] = 12
+	_check_equal(sim.buy_farmstead_at(site), true, "enough")
+	_check_equal(sim.get_product_count(workshop), 2, "tools spent")
+	_check_equal(sim.get_materials(UpgradeDefinition.Place.FARMSTEADS),
+			_amounts({workshop: 30, sawmill: 5}), "third needs more, and more kinds")
+
+
+func test_every_kind_of_building_can_need_materials() -> void:
+	var sim := _new_sim(_new_flat_terrain([Vector2i(3, 0)]))
+	sim.balance.homes = []
+	var craft := _new_craft()
+	var planks := _new_craft()
+	var ore := _new_mineral_named("ore")
+	var cave := Vector2i(9, 9)
+	sim.explored_caves[cave] = ore
+	_build_hut(sim)
+	for place: UpgradeDefinition.Place in UpgradeDefinition.Place.values():
+		sim.balance.building_materials.append(_new_material(place, planks, 1, 4))
+	var village := sim.get_village_sites()
+	var purchases: Dictionary[String, Callable] = {
+		"farmstead": sim.buy_farmstead_at.bind(Vector2i(0, 0)),
+		"lumber camp": sim.buy_lumber_camp_at.bind(Vector2i(2, 0)),
+		"mine": sim.build_mine.bind(cave),
+		"hut": sim.buy_hut_at.bind(village[0]),
+		"craft building": sim.buy_craft_building_at.bind(village[1], craft),
+	}
+	sim.are_lumber_camps_unlocked = true
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	for kind in purchases:
+		sim._products[planks] = 0
+		_check_equal(purchases[kind].call(), false, "%s without planks" % kind)
+		sim._products[planks] = 1000
+		_check_equal(purchases[kind].call(), true, "%s with planks" % kind)
+		_check_equal(sim.get_product_count(planks) < 1000, true, "%s uses them up" % kind)
+
+
+func test_building_materials_can_be_made_in_time() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	_check_equal(balance.building_materials.is_empty(), false, "later buildings need something")
+	for material in balance.building_materials:
+		_check_equal(balance.craft_buildings.has(material.made_by), true, "somebody makes it")
+		# Otherwise the first building that makes it would need it.
+		_check_equal(material.first_at > 1, true, "the first building of a kind never needs it")
+
+
+func test_prices_never_overflow() -> void:
+	var sim := _new_farm()
+	for i in 200:
+		sim.farmsteads[Vector2i(i, 50)] = FarmSim.GatheringPlace.new()
+	_check_equal(sim.get_farmstead_cost() > 1_000_000_000, true, "farmstead")
+	_check_equal(sim.get_farmland_cost() > 1_000_000_000, true, "farmland")
+
+
+func test_amounts_are_shortened() -> void:
+	var expected: Dictionary[int, String] = {
+		0: "0", 9999: "9999", 10_000: "10.0K", 12_399: "12.3K", 999_999: "999K",
+		1_000_000: "1.00M", 2_456_789: "2.45M", 7_000_000_000: "7.00B",
+	}
+	for value in expected:
+		_check_equal(CostText.amount(value), expected[value], "amount")
 
 
 func test_fields_grow_only_in_farmstead_reach() -> void:
@@ -905,7 +996,7 @@ func test_caves_are_explored_then_mined() -> void:
 	sim._products[tools] = 1_000_000
 	_check_equal(sim.build_mine(CAVE), false, "rich, but not explored yet")
 	sim.food = sim.get_cave_cost()
-	sim._products[tools] = sim.get_cave_equipment_cost() - 1
+	sim._products[tools] = sim.get_cave_materials()[tools] - 1
 	_check_equal(sim.explore_cave(CAVE), false, "too few tools")
 	_check_equal(sim.is_mineral_discovered(iron), false, "contents unknown")
 	sim._products[tools] += 1
@@ -916,7 +1007,7 @@ func test_caves_are_explored_then_mined() -> void:
 
 	sim.food = sim.get_mine_cost()
 	sim.wood = sim.get_mine_wood_cost()
-	sim._products[tools] = sim.get_mine_equipment_cost()
+	sim._products[tools] = sim.get_mine_materials()[tools]
 	_check_equal(sim.build_mine(CAVE), true, "mine built")
 	_check_equal([sim.food, sim.wood, sim.get_product_count(tools)], [0, 0, 0], "costs paid")
 	_check_equal(sim.build_mine(CAVE), false, "only once")
@@ -1296,6 +1387,23 @@ func _new_tier(ability: WorkplaceTier.Ability, amount: float) -> WorkplaceTier:
 	tier.ability = ability
 	tier.amount = amount
 	return tier
+
+
+func _new_material(place: UpgradeDefinition.Place, made_by: CraftBuildingDefinition,
+		first_at: int, amount: int) -> BuildingMaterial:
+	var material := BuildingMaterial.new()
+	material.place = place
+	material.made_by = made_by
+	material.first_at = first_at
+	material.amount = amount
+	material.growth = 3.0
+	return material
+
+
+func _amounts(source: Dictionary) -> Dictionary[CraftBuildingDefinition, int]:
+	var result: Dictionary[CraftBuildingDefinition, int] = {}
+	result.assign(source)
+	return result
 
 
 func _new_mineral_named(id: String) -> MineralDefinition:

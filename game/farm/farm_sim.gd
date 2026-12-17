@@ -19,6 +19,8 @@ signal worked(hex: Vector2i)
 ## Adding up fractions can end just short of 1.0, which would cost an extra
 ## click, so anything this close counts as finished.
 const DONE := 0.9999
+## Keeps absurdly high prices within what an int can hold.
+const MAX_COST := 1e15
 
 var balance: FarmBalance
 
@@ -348,23 +350,21 @@ func get_cave_cost() -> int:
 	return _scaled_cost(balance.cave_base_cost, balance.mining_cost_growth, explored_caves.size())
 
 
-## How many of balance.mining_equipment's products exploring takes.
-func get_cave_equipment_cost() -> int:
-	return _scaled_cost(
-			balance.cave_base_equipment, balance.mining_cost_growth, explored_caves.size())
+func get_cave_materials() -> Dictionary[CraftBuildingDefinition, int]:
+	return _get_equipment(balance.cave_base_equipment, explored_caves.size())
 
 
 func can_explore_cave(hex: Vector2i) -> bool:
 	return is_unexplored_cave(hex) and food >= get_cave_cost() \
-			and _has_equipment(get_cave_equipment_cost())
+			and _has_products(get_cave_materials())
 
 
 func explore_cave(hex: Vector2i) -> bool:
 	if not can_explore_cave(hex):
 		return false
-	var equipment := get_cave_equipment_cost()
+	var materials := get_cave_materials()
 	food -= get_cave_cost()
-	_spend_equipment(equipment)
+	_spend_products(materials)
 	explored_caves[hex] = _caves[hex]
 	cave_explored.emit(hex)
 	changed.emit()
@@ -384,22 +384,34 @@ func get_mine_wood_cost() -> int:
 			balance.mine_base_wood_cost, balance.mining_cost_growth, mines.size()))
 
 
-func get_mine_equipment_cost() -> int:
-	return _scaled_cost(balance.mine_base_equipment, balance.mining_cost_growth, mines.size())
+## Miners need equipment for every mine, besides the usual building materials.
+func get_mine_materials() -> Dictionary[CraftBuildingDefinition, int]:
+	var result := _get_equipment(balance.mine_base_equipment, mines.size())
+	var materials := get_materials(UpgradeDefinition.Place.MINES)
+	for definition in materials:
+		result[definition] = result.get(definition, 0) + materials[definition]
+	return result
+
+
+func _get_equipment(base: int, owned: int) -> Dictionary[CraftBuildingDefinition, int]:
+	if balance.mining_equipment == null:
+		return {}
+	return {balance.mining_equipment: _scaled_cost(base, balance.mining_cost_growth, owned)}
 
 
 func can_build_mine(hex: Vector2i) -> bool:
+	var materials := get_mine_materials()
 	return is_mine_site(hex) and food >= get_mine_cost() and wood >= get_mine_wood_cost() \
-			and _has_equipment(get_mine_equipment_cost())
+			and _has_products(materials)
 
 
 func build_mine(hex: Vector2i) -> bool:
 	if not can_build_mine(hex):
 		return false
-	var equipment := get_mine_equipment_cost()
+	var materials := get_mine_materials()
 	food -= get_mine_cost()
 	wood -= get_mine_wood_cost()
-	_spend_equipment(equipment)
+	_spend_products(materials)
 	mines[hex] = Mine.new(explored_caves[hex])
 	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
@@ -435,7 +447,8 @@ func get_farmstead_wood_cost() -> int:
 
 
 func can_afford_farmstead() -> bool:
-	return food >= get_farmstead_cost() and wood >= get_farmstead_wood_cost()
+	return food >= get_farmstead_cost() and wood >= get_farmstead_wood_cost() \
+			and _has_products(get_materials(UpgradeDefinition.Place.FARMSTEADS))
 
 
 ## Open ground anywhere, except that the first farmstead has to reach the
@@ -456,6 +469,7 @@ func buy_farmstead_at(hex: Vector2i) -> bool:
 		return false
 	food -= get_farmstead_cost()
 	wood -= get_farmstead_wood_cost()
+	_spend_products(get_materials(UpgradeDefinition.Place.FARMSTEADS))
 	farmsteads[hex] = GatheringPlace.new()
 	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
@@ -488,12 +502,15 @@ func get_expansion_hexes() -> Array[Vector2i]:
 	return result
 
 
-## The price follows the average number of fields per farmstead, so another
-## farmstead makes every further field cheaper.
+## The price follows the average number of fields per farmstead, so crowding one
+## farmstead is expensive. Every farmstead also raises the price of all further
+## farmland, or new ones would keep making fields cheap until the map is full.
 func get_farmland_cost() -> int:
-	var fields_per_farmstead := (farmland.size() - 1.0) / maxi(farmsteads.size(), 1)
-	return _scaled_cost(
-			balance.farmland_base_cost, balance.farmland_cost_growth, fields_per_farmstead)
+	var farmstead_count := maxi(farmsteads.size(), 1)
+	var fields_per_farmstead := (farmland.size() - 1.0) / farmstead_count
+	var farmstead_factor := pow(balance.farmland_cost_per_farmstead, farmstead_count - 1)
+	return ceili(minf(MAX_COST, farmstead_factor * _scaled_cost(
+			balance.farmland_base_cost, balance.farmland_cost_growth, fields_per_farmstead)))
 
 
 func can_buy_farmland() -> bool:
@@ -632,7 +649,8 @@ func get_hut_wood_cost() -> int:
 
 
 func can_afford_hut() -> bool:
-	return are_huts_unlocked() and food >= get_hut_cost() and wood >= get_hut_wood_cost()
+	return are_huts_unlocked() and food >= get_hut_cost() and wood >= get_hut_wood_cost() \
+			and _has_products(get_materials(UpgradeDefinition.Place.HOMES))
 
 
 ## The village grows outward: huts and craft buildings touch the camp or each
@@ -655,6 +673,7 @@ func buy_hut_at(hex: Vector2i) -> bool:
 		return false
 	food -= get_hut_cost()
 	wood -= get_hut_wood_cost()
+	_spend_products(get_materials(UpgradeDefinition.Place.HOMES))
 	huts[hex] = 0
 	reveal_around(hex, balance.village_sight)
 	_clear_forest(hex)
@@ -869,7 +888,9 @@ func get_craft_building_wood_cost(definition: CraftBuildingDefinition) -> int:
 
 func can_afford_craft_building(definition: CraftBuildingDefinition) -> bool:
 	return is_craft_known(definition) and food >= get_craft_building_cost(definition) \
-			and wood >= get_craft_building_wood_cost(definition)
+			and wood >= get_craft_building_wood_cost(definition) \
+			and _has_products(
+					get_materials(UpgradeDefinition.Place.CRAFT_BUILDINGS, definition))
 
 
 func buy_craft_building_at(hex: Vector2i, definition: CraftBuildingDefinition) -> bool:
@@ -877,6 +898,7 @@ func buy_craft_building_at(hex: Vector2i, definition: CraftBuildingDefinition) -
 		return false
 	food -= get_craft_building_cost(definition)
 	wood -= get_craft_building_wood_cost(definition)
+	_spend_products(get_materials(UpgradeDefinition.Place.CRAFT_BUILDINGS, definition))
 	craft_buildings[hex] = CraftBuilding.new(definition)
 	reveal_around(hex, balance.village_sight)
 	_clear_forest(hex)
@@ -1029,7 +1051,8 @@ func get_lumber_camp_wood_cost() -> int:
 
 func can_afford_lumber_camp() -> bool:
 	return are_lumber_camps_unlocked and food >= get_lumber_camp_cost() \
-			and wood >= get_lumber_camp_wood_cost()
+			and wood >= get_lumber_camp_wood_cost() \
+			and _has_products(get_materials(UpgradeDefinition.Place.LUMBER_CAMPS))
 
 
 ## Camps stand on open ground anywhere on the map, near at least one forest.
@@ -1052,6 +1075,7 @@ func buy_lumber_camp_at(hex: Vector2i) -> bool:
 		return false
 	food -= get_lumber_camp_cost()
 	wood -= get_lumber_camp_wood_cost()
+	_spend_products(get_materials(UpgradeDefinition.Place.LUMBER_CAMPS))
 	lumber_camps[hex] = GatheringPlace.new()
 	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
@@ -1168,15 +1192,6 @@ func _get_craft_hexes_by_workers(definition: CraftBuildingDefinition) -> Array[V
 	return hexes
 
 
-func _has_equipment(amount: int) -> bool:
-	return balance.mining_equipment == null or get_product_count(balance.mining_equipment) >= amount
-
-
-func _spend_equipment(amount: int) -> void:
-	if balance.mining_equipment != null:
-		_products[balance.mining_equipment] = get_product_count(balance.mining_equipment) - amount
-
-
 func _get_bonus(effect: UpgradeDefinition.Effect) -> float:
 	var bonus := 0.0
 	for upgrade in _upgrade_levels:
@@ -1231,8 +1246,47 @@ func _is_in_reach_of(sources: Array[Vector2i], hex: Vector2i, reach: int) -> boo
 	return false
 
 
+## What the next building of a kind needs besides food and wood.
+func get_materials(place: UpgradeDefinition.Place, craft_building: CraftBuildingDefinition = null
+		) -> Dictionary[CraftBuildingDefinition, int]:
+	var owned := _count_place(place, craft_building)
+	var result: Dictionary[CraftBuildingDefinition, int] = {}
+	for material in balance.building_materials:
+		if material.place != place or (material.craft_building != null
+				and material.craft_building != craft_building):
+			continue
+		var amount := material.get_amount(owned)
+		if amount > 0:
+			result[material.made_by] = result.get(material.made_by, 0) + amount
+	return result
+
+
+func _count_place(place: UpgradeDefinition.Place, craft_building: CraftBuildingDefinition) -> int:
+	match place:
+		UpgradeDefinition.Place.FARMSTEADS:
+			return farmsteads.size()
+		UpgradeDefinition.Place.LUMBER_CAMPS:
+			return lumber_camps.size()
+		UpgradeDefinition.Place.MINES:
+			return mines.size()
+		UpgradeDefinition.Place.HOMES:
+			return huts.size()
+		_:
+			return count_craft_buildings(craft_building)
+
+
+func _has_products(amounts: Dictionary[CraftBuildingDefinition, int]) -> bool:
+	return amounts.keys().all(func(definition: CraftBuildingDefinition) -> bool:
+		return get_product_count(definition) >= amounts[definition])
+
+
+func _spend_products(amounts: Dictionary[CraftBuildingDefinition, int]) -> void:
+	for definition in amounts:
+		_products[definition] = get_product_count(definition) - amounts[definition]
+
+
 func _scaled_cost(base: int, growth: float, owned: float) -> int:
-	return ceili(base * pow(growth, owned))
+	return ceili(minf(base * pow(growth, owned), MAX_COST))
 
 
 ## The first farmstead and lumber camp cost no wood. Nothing produces wood until

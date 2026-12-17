@@ -23,6 +23,7 @@ func setup(definition: CraftBuildingDefinition) -> void:
 	for button: Button in [_build_button, _remove_button, _add_button]:
 		button.focus_mode = Control.FOCUS_NONE
 	_build_button.add_theme_font_size_override("font_size", 14)
+	_build_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_button.pressed.connect(build_pressed.emit)
 	add_child(_build_button)
 
@@ -41,14 +42,15 @@ func setup(definition: CraftBuildingDefinition) -> void:
 
 
 func refresh(sim: FarmSim, is_placing: bool) -> void:
-	_build_button.text = "Cancel placement" if is_placing else "%s (%d food, %d wood)" % [
-			_definition.display_name, sim.get_craft_building_cost(_definition),
-			sim.get_craft_building_wood_cost(_definition)]
+	_build_button.text = "Cancel placement" if is_placing else "%s (%s)" % [
+			_definition.display_name, CostText.cost(sim.get_craft_building_cost(_definition),
+			sim.get_craft_building_wood_cost(_definition),
+			sim.get_materials(UpgradeDefinition.Place.CRAFT_BUILDINGS, _definition))]
 	_build_button.disabled = not is_placing and not sim.can_afford_craft_building(_definition)
 
 	_staff_row.visible = sim.count_craft_buildings(_definition) > 0
-	_product_label.text = "%s: %d" % [
-			_definition.product_name, sim.get_product_count(_definition)]
+	_product_label.text = "%s: %s" % [_definition.product_name,
+			CostText.amount(sim.get_product_count(_definition))]
 	_worker_label.text = str(sim.count_craft_workers(_definition))
 	_remove_button.disabled = sim.count_craft_workers(_definition) == 0
 	_add_button.disabled = sim.idle_worker_count == 0

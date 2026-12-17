@@ -236,8 +236,8 @@ func _toggle_placing(what: Placing) -> void:
 
 func _refresh() -> void:
 	var has_farmstead := not _sim.farmsteads.is_empty()
-	_food_label.text = "Food: %d" % _sim.food
-	_wood_label.text = "Wood: %d" % _sim.wood
+	_food_label.text = "Food: " + CostText.amount(_sim.food)
+	_wood_label.text = "Wood: " + CostText.amount(_sim.wood)
 	_wood_label.visible = _sim.wood > 0 or _sim.are_lumber_camps_unlocked
 	_counts_label.text = "Workers %d of %d, %d idle\nFarmland %d" % [
 			_sim.worker_count, _sim.get_housing(), _sim.idle_worker_count,
@@ -246,18 +246,22 @@ func _refresh() -> void:
 	_hint_label.text = _get_hint()
 
 	_refresh_placing_button(_farmstead_button, Placing.FARMSTEAD, "Farmstead",
-			_sim.get_farmstead_cost(), _sim.get_farmstead_wood_cost(),
+			CostText.cost(_sim.get_farmstead_cost(), _sim.get_farmstead_wood_cost(),
+					_sim.get_materials(UpgradeDefinition.Place.FARMSTEADS)),
 			_sim.can_afford_farmstead())
 	_refresh_placing_button(_farmland_button, Placing.FARMLAND, "Farmland",
-			_sim.get_farmland_cost(), 0, _sim.can_buy_farmland())
+			CostText.cost(_sim.get_farmland_cost(), 0), _sim.can_buy_farmland())
 	_refresh_placing_button(_camp_button, Placing.LUMBER_CAMP, "Lumber camp",
-			_sim.get_lumber_camp_cost(), _sim.get_lumber_camp_wood_cost(),
+			CostText.cost(_sim.get_lumber_camp_cost(), _sim.get_lumber_camp_wood_cost(),
+					_sim.get_materials(UpgradeDefinition.Place.LUMBER_CAMPS)),
 			_sim.can_afford_lumber_camp())
 	_refresh_placing_button(_hut_button, Placing.HUT, "Hut",
-			_sim.get_hut_cost(), _sim.get_hut_wood_cost(), _sim.can_afford_hut())
+			CostText.cost(_sim.get_hut_cost(), _sim.get_hut_wood_cost(),
+					_sim.get_materials(UpgradeDefinition.Place.HOMES)),
+			_sim.can_afford_hut())
 	var has_room := _sim.worker_count < _sim.get_housing()
 	_worker_button.text = "Worker (%s)" % (
-			_format_cost(_sim.get_worker_cost(), 0) if has_room else "no room")
+			CostText.cost(_sim.get_worker_cost(), 0) if has_room else "no room")
 	_worker_button.disabled = not _sim.can_hire_worker()
 	_farmland_button.visible = has_farmstead
 	_worker_button.visible = has_farmstead
@@ -336,16 +340,10 @@ func _refresh_panels() -> void:
 
 
 func _refresh_placing_button(button: Button, what: Placing, label: String,
-		food_cost: int, wood_cost: int, can_afford: bool) -> void:
+		cost: String, can_afford: bool) -> void:
 	button.text = "Cancel placement" if _placing == what \
-			else "%s (%s)" % [label, _format_cost(food_cost, wood_cost)]
+			else "%s (%s)" % [label, cost]
 	button.disabled = _placing != what and not can_afford
-
-
-func _format_cost(food_cost: int, wood_cost: int) -> String:
-	if wood_cost == 0:
-		return "%d food" % food_cost
-	return "%d food, %d wood" % [food_cost, wood_cost]
 
 
 func _get_placeable_hexes() -> Array[Vector2i]:
@@ -486,17 +484,16 @@ func _describe_home(hex: Vector2i) -> String:
 
 func _describe_next_tier(hex: Vector2i) -> String:
 	var tier := _sim.get_next_tier(hex)
-	var costs := PackedStringArray([
-			_format_cost(_sim.get_tier_food_cost(tier), _sim.get_tier_wood_cost(tier))])
+	var products: Dictionary[CraftBuildingDefinition, int] = {}
 	for product in tier.product_costs:
-		costs.append("%d %s" % [_sim.get_tier_product_cost(tier, product),
-				product.product_name.to_lower()])
+		products[product] = _sim.get_tier_product_cost(tier, product)
 	var benefit := ""
 	if tier is HomeDefinition:
 		benefit = "Room for %d workers" % _sim.get_home_housing(_sim.huts[hex] + 1)
 	elif tier is WorkplaceTier:
 		benefit = tier.description
-	return "%s\n%s\n%s" % [tier.display_name, benefit, ", ".join(costs)]
+	return "%s\n%s\n%s" % [tier.display_name, benefit, CostText.cost(
+			_sim.get_tier_food_cost(tier), _sim.get_tier_wood_cost(tier), products)]
 
 
 func _get_building_name(hex: Vector2i, plain_name: String) -> String:
@@ -531,16 +528,15 @@ func _describe_mine(hex: Vector2i) -> String:
 
 
 func _describe_mountain(hex: Vector2i) -> String:
-	var equipment := balance.mining_equipment.product_name.to_lower()
 	if _sim.is_unexplored_cave(hex):
-		return "Unknown cave\nClick to explore: %d food, %d %s" % [
-				_sim.get_cave_cost(), _sim.get_cave_equipment_cost(), equipment]
+		return "Unknown cave\nClick to explore: " \
+				+ CostText.cost(_sim.get_cave_cost(), 0, _sim.get_cave_materials())
 	if not _sim.explored_caves.has(hex):
 		return "Mountain: nothing can be built here"
 	var mineral := _sim.explored_caves[hex]
-	return "Cave with %s\nClick to build a mine: %d food, %d wood, %d %s" % [
-			mineral.display_name.to_lower(), _sim.get_mine_cost(),
-			_sim.get_mine_wood_cost(), _sim.get_mine_equipment_cost(), equipment]
+	return "Cave with %s\nClick to build a mine: %s" % [mineral.display_name.to_lower(),
+			CostText.cost(_sim.get_mine_cost(), _sim.get_mine_wood_cost(),
+					_sim.get_mine_materials())]
 
 
 ## Everything that pays for upgrades and better buildings, or goes into it.
@@ -548,11 +544,12 @@ func _describe_stocks() -> String:
 	var parts := PackedStringArray()
 	for mineral in balance.minerals:
 		if _sim.is_mineral_discovered(mineral):
-			parts.append("%s %d" % [mineral.display_name, _sim.get_mineral_count(mineral)])
+			parts.append("%s %s" % [mineral.display_name,
+					CostText.amount(_sim.get_mineral_count(mineral))])
 	for definition in balance.craft_buildings:
 		if _sim.count_craft_buildings(definition) > 0:
-			parts.append("%s %d" % [
-					definition.product_name, _sim.get_product_count(definition)])
+			parts.append("%s %s" % [definition.product_name,
+					CostText.amount(_sim.get_product_count(definition))])
 	# Names and amounts stay on the same line.
 	return ", ".join(parts).replace(" ", "\u00a0").replace(",\u00a0", ", ")
 

@@ -29,4 +29,4 @@ extends Resource
 @export_range(0, 10000, 1, "or_greater") var base_food_cost := 250
 @export_range(0, 10000, 1, "or_greater") var base_wood_cost := 30
 ## Applies to both the food and the wood cost.
-@export_range(1.0, 10.0, 0.01) var cost_growth := 2.0
+@export_range(1.0, 10.0, 0.01) var cost_growth := 4.0

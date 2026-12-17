@@ -16,6 +16,9 @@ extends Resource
 @export_range(1, 1000, 1, "or_greater") var farmland_base_cost := 12
 ## Price increase for each extra field per farmstead.
 @export_range(1.0, 3.0, 0.01) var farmland_cost_growth := 1.2
+## Price increase of all further farmland for each extra farmstead. Without it,
+## every new farmstead would make fields cheap again.
+@export_range(1.0, 10.0, 0.01) var farmland_cost_per_farmstead := 3.0
 
 @export_group("Farmsteads")
 ## How many hexes away a farmstead makes farmland grow on its own.
@@ -25,7 +28,7 @@ extends Resource
 @export_range(0, 1000, 1, "or_greater") var farmstead_base_cost := 150
 @export_range(0, 1000, 1, "or_greater") var farmstead_base_wood_cost := 15
 ## Applies to both the food and the wood cost.
-@export_range(1.0, 5.0, 0.01) var farmstead_cost_growth := 1.8
+@export_range(1.0, 10.0, 0.01) var farmstead_cost_growth := 4.0
 
 ## What farmsteads can be rebuilt into, one after the other.
 @export var farmstead_tiers: Array[WorkplaceTier] = []
@@ -65,7 +68,7 @@ extends Resource
 ## Wood cost of the second camp. The first one needs none.
 @export_range(0, 1000, 1, "or_greater") var camp_base_wood_cost := 10
 ## Applies to both the food and the wood cost.
-@export_range(1.0, 3.0, 0.01) var camp_cost_growth := 1.6
+@export_range(1.0, 10.0, 0.01) var camp_cost_growth := 3.0
 ## What lumber camps can be rebuilt into, one after the other.
 @export var lumber_camp_tiers: Array[WorkplaceTier] = []
 
@@ -76,7 +79,7 @@ extends Resource
 @export_range(0, 10000, 1, "or_greater") var hut_base_cost := 150
 @export_range(0, 10000, 1, "or_greater") var hut_base_wood_cost := 25
 ## Applies to both the food and the wood cost.
-@export_range(1.0, 5.0, 0.01) var hut_cost_growth := 1.6
+@export_range(1.0, 10.0, 0.01) var hut_cost_growth := 2.2
 ## What huts can be rebuilt into, one after the other.
 @export var homes: Array[HomeDefinition] = []
 
@@ -97,7 +100,7 @@ extends Resource
 @export_range(0, 10000, 1, "or_greater") var mine_base_wood_cost := 60
 @export_range(0, 1000, 1, "or_greater") var mine_base_equipment := 12
 ## Applies to every cost of exploring caves and of building mines.
-@export_range(1.0, 5.0, 0.01) var mining_cost_growth := 1.5
+@export_range(1.0, 10.0, 0.01) var mining_cost_growth := 2.2
 ## What mines can be rebuilt into, one after the other.
 @export var mine_tiers: Array[WorkplaceTier] = []
 
@@ -112,6 +115,10 @@ extends Resource
 ## buildings, because their costs name buildings too and Godot can't load
 ## resources that refer to each other in a circle.
 @export var craft_building_tiers: Array[WorkplaceTier] = []
+
+@export_group("Materials")
+## What buildings need besides food and wood.
+@export var building_materials: Array[BuildingMaterial] = []
 
 @export_group("Upgrades")
 ## Every upgrade, in the order the panel shows them.

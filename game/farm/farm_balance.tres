@@ -33,6 +33,85 @@
 [ext_resource type="Resource" uid="uid://cqht14kmd3ql8" path="res://game/farm/upgrades/masterwork.tres" id="31_masterwork"]
 [ext_resource type="Resource" uid="uid://cwrk5v41vas22" path="res://game/farm/upgrades/finer_saws.tres" id="32_finer_saws"]
 [ext_resource type="Resource" uid="uid://cxcn2vsikvu20" path="res://game/farm/upgrades/timber_frames.tres" id="33_timber_frames"]
+[ext_resource type="Script" uid="uid://cwugtd78w8xvf" path="res://game/farm/building_material.gd" id="40_material"]
+
+[sub_resource type="Resource" id="farmstead_workshop"]
+script = ExtResource("40_material")
+made_by = ExtResource("3_7n7h2")
+amount = 20
+
+[sub_resource type="Resource" id="farmstead_sawmill"]
+script = ExtResource("40_material")
+made_by = ExtResource("6_34xry")
+first_at = 4
+amount = 30
+
+[sub_resource type="Resource" id="farmstead_smelter"]
+script = ExtResource("40_material")
+made_by = ExtResource("4_nrqk6")
+first_at = 6
+amount = 40
+
+[sub_resource type="Resource" id="farmstead_goldsmith"]
+script = ExtResource("40_material")
+made_by = ExtResource("5_h7psi")
+first_at = 8
+amount = 15
+
+[sub_resource type="Resource" id="lumber_camp_workshop"]
+script = ExtResource("40_material")
+place = 1
+made_by = ExtResource("3_7n7h2")
+amount = 20
+
+[sub_resource type="Resource" id="lumber_camp_smelter"]
+script = ExtResource("40_material")
+place = 1
+made_by = ExtResource("4_nrqk6")
+first_at = 5
+amount = 40
+
+[sub_resource type="Resource" id="mine_sawmill"]
+script = ExtResource("40_material")
+place = 2
+made_by = ExtResource("6_34xry")
+first_at = 2
+amount = 20
+
+[sub_resource type="Resource" id="mine_smelter"]
+script = ExtResource("40_material")
+place = 2
+made_by = ExtResource("4_nrqk6")
+amount = 30
+
+[sub_resource type="Resource" id="home_sawmill"]
+script = ExtResource("40_material")
+place = 3
+made_by = ExtResource("6_34xry")
+first_at = 4
+amount = 20
+growth = 2.0
+
+[sub_resource type="Resource" id="home_smelter"]
+script = ExtResource("40_material")
+place = 3
+made_by = ExtResource("4_nrqk6")
+first_at = 7
+amount = 40
+growth = 2.0
+
+[sub_resource type="Resource" id="craft_sawmill"]
+script = ExtResource("40_material")
+place = 4
+made_by = ExtResource("6_34xry")
+first_at = 2
+amount = 40
+
+[sub_resource type="Resource" id="craft_smelter"]
+script = ExtResource("40_material")
+place = 4
+made_by = ExtResource("4_nrqk6")
+amount = 40
 
 [resource]
 script = ExtResource("1_script")
@@ -44,4 +123,5 @@ mining_equipment = ExtResource("3_7n7h2")
 mine_tiers = Array[ExtResource("1_ladcr")]([ExtResource("14_pcy2u")])
 craft_buildings = Array[ExtResource("1_g84bl")]([ExtResource("2_siisb"), ExtResource("3_7n7h2"), ExtResource("6_34xry"), ExtResource("4_nrqk6"), ExtResource("5_h7psi")])
 craft_building_tiers = Array[ExtResource("1_ladcr")]([ExtResource("2_ot71k")])
+building_materials = Array[ExtResource("40_material")]([SubResource("farmstead_workshop"), SubResource("farmstead_sawmill"), SubResource("farmstead_smelter"), SubResource("farmstead_goldsmith"), SubResource("lumber_camp_workshop"), SubResource("lumber_camp_smelter"), SubResource("mine_sawmill"), SubResource("mine_smelter"), SubResource("home_sawmill"), SubResource("home_smelter"), SubResource("craft_sawmill"), SubResource("craft_smelter")])
 upgrades = Array[ExtResource("20_upgrade")]([ExtResource("21_faster_growth"), ExtResource("22_better_seed"), ExtResource("23_longer_reach"), ExtResource("24_sickles"), ExtResource("25_sharper_axes"), ExtResource("26_iron_axes"), ExtResource("27_iron_picks"), ExtResource("28_bunk_beds"), ExtResource("29_fine_wages"), ExtResource("30_heavy_hammers"), ExtResource("31_masterwork"), ExtResource("32_finer_saws"), ExtResource("33_timber_frames")])
