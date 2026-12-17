@@ -1,6 +1,6 @@
 class_name FarmBalance
 extends Resource
-## Tuning numbers for the farm. Edit farm_balance.tres in the inspector;
+## Tuning numbers for the settlement. Edit farm_balance.tres in the inspector;
 ## the game never changes these values while running.
 
 @export_group("Farmland")
@@ -12,10 +12,24 @@ extends Resource
 @export_range(1, 100, 1, "or_greater") var poor_soil_food := 1
 @export_range(1, 100, 1, "or_greater") var normal_soil_food := 2
 @export_range(1, 100, 1, "or_greater") var rich_soil_food := 3
-## Cost of the second farmland. The first one is free.
-@export_range(1, 1000, 1, "or_greater") var farmland_base_cost := 6
-## Each farmland costs this many times more than the one before.
+## Cost of the first farmland the player adds to the starting field.
+@export_range(1, 1000, 1, "or_greater") var farmland_base_cost := 12
+## Price increase for each extra field per farmstead.
 @export_range(1.0, 3.0, 0.01) var farmland_cost_growth := 1.2
+
+@export_group("Farmsteads")
+## How many hexes away a farmstead makes farmland grow on its own.
+@export_range(1, 5) var farmstead_reach := 2
+@export_range(0, 1000, 1, "or_greater") var first_farmstead_cost := 24
+## Cost of the second farmstead.
+@export_range(0, 1000, 1, "or_greater") var farmstead_base_cost := 150
+@export_range(0, 1000, 1, "or_greater") var farmstead_base_wood_cost := 15
+## Applies to both the food and the wood cost.
+@export_range(1.0, 5.0, 0.01) var farmstead_cost_growth := 1.8
+
+@export_group("Ruins")
+@export_range(0, 1000, 1, "or_greater") var ruins_food := 40
+@export_range(0, 1000, 1, "or_greater") var ruins_wood := 10
 
 @export_group("Forest")
 ## Seconds for a chopped forest to grow back.
@@ -31,13 +45,15 @@ extends Resource
 @export_range(1, 5) var camp_reach := 2
 ## Seconds a camp needs between two chops.
 @export_range(0.1, 60.0, 0.1, "or_greater") var camp_chop_seconds := 3.0
-@export_range(0, 1000, 1, "or_greater") var camp_base_cost := 60
+@export_range(0, 1000, 1, "or_greater") var camp_base_cost := 120
+## Wood cost of the second camp. The first one needs none.
 @export_range(0, 1000, 1, "or_greater") var camp_base_wood_cost := 10
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 3.0, 0.01) var camp_cost_growth := 1.6
 
 @export_group("Workers")
-@export_range(1, 1000, 1, "or_greater") var worker_base_cost := 40
+@export_range(1, 1000, 1, "or_greater") var worker_base_cost := 80
+## Wood cost of the second worker. The first one needs none.
 @export_range(0, 1000, 1, "or_greater") var worker_base_wood_cost := 5
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 3.0, 0.01) var worker_cost_growth := 1.5

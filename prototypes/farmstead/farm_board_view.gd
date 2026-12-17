@@ -13,8 +13,10 @@ const SOIL_COLORS: Dictionary[TerrainMap.Soil, Color] = {
 	TerrainMap.Soil.RICH: Color("4b2f1e"),
 }
 const HOVER_LINE := Color("ffffff")
+const SETTLEMENT := Color("2f6fb3")
 const FARMSTEAD := Color("b5533c")
 const LUMBER_CAMP := Color("7a4fa3")
+const RUINS := Color("8d949c")
 const IN_REACH := Color("ff9d5c")
 const FIELD_EDGE := Color("e8d9a8")
 const SPROUT := Color("7fb04f")
@@ -30,8 +32,8 @@ const CLICK_FLASH := 0.25
 
 ## Hexes drawn as valid spots for whatever is being placed.
 var placeable_hexes: Array[Vector2i] = []
-## Forests marked as worked by the lumber camp being placed or inspected.
-var reached_forests: Array[Vector2i] = []
+## Hexes marked as affected by the building being placed or inspected.
+var reached_hexes: Array[Vector2i] = []
 
 var _sim: FarmSim
 var _terrain: TerrainMap
@@ -47,6 +49,7 @@ func show_farm(sim: FarmSim, terrain: TerrainMap) -> void:
 	_sim.harvested.connect(
 			func(hex: Vector2i, _by_worker: bool) -> void: _flash(hex, GATHER_FLASH))
 	_sim.chopped.connect(_flash.bind(GATHER_FLASH))
+	_sim.ruins_explored.connect(_flash.bind(GATHER_FLASH))
 	_sim.worked.connect(_flash.bind(CLICK_FLASH))
 
 
@@ -84,20 +87,27 @@ func _draw() -> void:
 		_draw_forest(hex, _sim.forests[hex])
 	for hex in placeable_hexes:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
-	for hex in reached_forests:
+	for hex in reached_hexes:
 		_draw_hex(hex, 0.86, IN_REACH, false)
 	for hex in _flashes:
 		_draw_hex(hex, 0.95, Color(Color.WHITE, _flashes[hex]))
-	if _sim.has_farmstead:
-		_draw_hex(_sim.farmstead_hex, 0.9, FARMSTEAD)
+	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
+	for hex in _sim.farmsteads:
+		_draw_building(hex, FARMSTEAD, "F")
 	for hex in _sim.lumber_camps:
-		_draw_hex(hex, 0.9, LUMBER_CAMP)
+		_draw_building(hex, LUMBER_CAMP, "L")
+	for hex in _sim.ruins:
+		_draw_building(hex, RUINS, "?")
 	if _hovered != null:
 		_draw_hex(_hovered, 0.97, HOVER_LINE, false)
 
 
+# A dashed edge means no farmstead is in reach, so only clicks make it grow.
 func _draw_farmland(hex: Vector2i, growth: float) -> void:
-	_draw_hex(hex, 0.86, FIELD_EDGE, false)
+	if _sim.has_farmstead_in_reach(hex):
+		_draw_hex(hex, 0.86, FIELD_EDGE, false)
+	else:
+		_draw_dashed_hex(hex, 0.86, FIELD_EDGE)
 	if growth >= 1.0:
 		_draw_hex(hex, 0.74, RIPE)
 	elif growth > 0.0:
@@ -117,6 +127,14 @@ func _draw_forest(hex: Vector2i, growth: float) -> void:
 		]), color)
 
 
+func _draw_building(hex: Vector2i, color: Color, letter: String) -> void:
+	_draw_hex(hex, 0.9, color)
+	var font_size := roundi(hex_size * 0.8)
+	var baseline := HexMath.to_pixel(hex, hex_size) + Vector2(-hex_size * 0.5, font_size * 0.36)
+	draw_string(ThemeDB.fallback_font, baseline, letter,
+			HORIZONTAL_ALIGNMENT_CENTER, hex_size, font_size)
+
+
 func _draw_hex(hex: Vector2i, fill: float, color: Color, filled := true) -> void:
 	var points := HexMath.corners(HexMath.to_pixel(hex, hex_size), hex_size * fill)
 	if filled:
@@ -124,6 +142,12 @@ func _draw_hex(hex: Vector2i, fill: float, color: Color, filled := true) -> void
 	else:
 		points.append(points[0])
 		draw_polyline(points, color, 2.0, true)
+
+
+func _draw_dashed_hex(hex: Vector2i, fill: float, color: Color) -> void:
+	var points := HexMath.corners(HexMath.to_pixel(hex, hex_size), hex_size * fill)
+	for i in points.size():
+		draw_dashed_line(points[i], points[(i + 1) % points.size()], color, 3.0, hex_size * 0.18)
 
 
 func _hex_at(event: InputEventMouse) -> Variant:

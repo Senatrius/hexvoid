@@ -4,6 +4,9 @@ extends SceneTree
 ## Exits with code 1 if a check fails or a script error occurs. Every method named test_* is run.
 
 const TICK := 1.0 / 60.0
+const SETTLEMENT := Vector2i(0, -5)
+const FIELD := Vector2i(1, 0)
+const RUINS := Vector2i(5, -5)
 
 var _failures := 0
 var _error_counter := ErrorCounter.new()
@@ -42,26 +45,78 @@ func test_hex_range_and_distance() -> void:
 	_check_equal(HexMath.distance(Vector2i(-2, 0), Vector2i(1, 1)), 4, "distance")
 
 
-func test_farmstead_is_placed_once_and_on_the_map() -> void:
+func test_starting_field_grows_only_by_clicks() -> void:
 	var sim := _new_sim()
-	_check_equal(sim.place_farmstead(Vector2i(99, 0)), false, "off the map")
-	_check_equal(sim.buy_farmland_at(Vector2i(1, 0)), false, "farmland before farmstead")
-	_check_equal(sim.place_farmstead(Vector2i.ZERO), true, "first farmstead")
-	_check_equal(sim.place_farmstead(Vector2i(1, 0)), false, "second farmstead")
+	_advance(sim, 60.0)
+	_check_equal(sim.farmland[FIELD], 0.0, "no growth without a farmstead")
+	for i in sim.balance.farmland_clicks:
+		sim.work(FIELD)
+	_check_equal(sim.food, sim.balance.normal_soil_food, "clicks still harvest")
 
 
-func test_farmland_must_touch_the_farm() -> void:
+func test_first_farmstead_must_reach_the_field() -> void:
+	var sim := _new_sim()
+	sim.food = sim.get_farmstead_cost() - 1
+	_check_equal(sim.buy_farmstead_at(Vector2i.ZERO), false, "too poor")
+	sim.food += 1
+	_check_equal(sim.buy_farmstead_at(Vector2i(-2, 0)), false, "field out of reach")
+	_check_equal(sim.buy_farmstead_at(FIELD), false, "on the field")
+	_check_equal(sim.buy_farmstead_at(Vector2i(99, 0)), false, "off the map")
+	_check_equal(sim.buy_farmstead_at(Vector2i.ZERO), true, "near the field")
+	_check_equal(sim.food, 0, "food spent")
+	_advance(sim, sim.balance.grow_seconds + 0.1)
+	_check_equal(sim.is_ripe(FIELD), true, "field grows now")
+
+
+func test_farmsteads_need_open_ground() -> void:
+	var forest := Vector2i(2, 0)
+	var sim := _new_farm(_new_flat_terrain([forest]))
+	sim.food = 10_000
+	sim.wood = 10_000
+	_check_equal(sim.buy_farmstead_at(forest), false, "on forest")
+	_check_equal(sim.buy_farmstead_at(SETTLEMENT), false, "on the camp")
+	_check_equal(sim.buy_farmstead_at(RUINS), false, "on ruins")
+	_check_equal(sim.buy_farmstead_at(Vector2i.ZERO), false, "on a farmstead")
+	_check_equal(sim.buy_farmstead_at(Vector2i(-4, 3)), true, "later ones go anywhere")
+
+
+func test_more_farmsteads_cost_more_but_make_fields_cheaper() -> void:
+	var sim := _new_farm_with_fields(9)
+	var field_cost := sim.get_farmland_cost()
+	var food_cost := sim.get_farmstead_cost()
+	_check_equal(sim.get_farmstead_wood_cost() > 0, true, "second one needs wood")
+	sim.food = food_cost
+	sim.wood = sim.get_farmstead_wood_cost()
+	_check_equal(sim.buy_farmstead_at(Vector2i(-4, 3)), true, "second farmstead")
+	_check_equal([sim.food, sim.wood], [0, 0], "both spent")
+	_check_equal(sim.get_farmstead_cost() > food_cost, true, "third costs more")
+	_check_equal(sim.get_farmland_cost() < field_cost, true, "fields got cheaper")
+
+
+func test_fields_grow_only_in_farmstead_reach() -> void:
 	var sim := _new_farm()
+	for hex: Vector2i in [Vector2i(2, 0), Vector2i(3, 0)]:
+		sim.food = sim.get_farmland_cost()
+		_check_equal(sim.buy_farmland_at(hex), true, "placed")
+	_advance(sim, sim.balance.grow_seconds + 0.1)
+	_check_equal(sim.is_ripe(Vector2i(2, 0)), true, "2 hexes away")
+	_check_equal(sim.farmland[Vector2i(3, 0)], 0.0, "3 hexes away")
+
+
+func test_farmland_needs_a_farmstead_and_must_touch_the_farm() -> void:
+	var sim := _new_sim()
+	sim.food = 1000
+	_check_equal(sim.buy_farmland_at(Vector2i(2, 0)), false, "before any farmstead")
+	sim = _new_farm()
 	sim.food = 1000
 	_check_equal(sim.buy_farmland_at(Vector2i(3, 0)), false, "gap")
 	_check_equal(sim.buy_farmland_at(Vector2i.ZERO), false, "on farmstead")
-	_check_equal(sim.buy_farmland_at(Vector2i(1, 0)), false, "on farmland")
+	_check_equal(sim.buy_farmland_at(FIELD), false, "on farmland")
 	_check_equal(sim.buy_farmland_at(Vector2i(2, 0)), true, "next to farmland")
 
 
 func test_farmland_costs_food_and_gets_pricier() -> void:
 	var sim := _new_farm()
-	_check_equal(sim.food, 0, "first farmland is free")
 	var cost := sim.get_farmland_cost()
 	sim.food = cost - 1
 	_check_equal(sim.buy_farmland_at(Vector2i(2, 0)), false, "too poor")
@@ -71,116 +126,36 @@ func test_farmland_costs_food_and_gets_pricier() -> void:
 	_check_equal(sim.get_farmland_cost() > cost, true, "next one costs more")
 
 
-func test_only_ripe_farmland_can_be_harvested() -> void:
-	var sim := _new_farm()
-	var field := Vector2i(1, 0)
-	_advance(sim, sim.balance.grow_seconds * 0.9)
-	_check_equal(sim.harvest(field), false, "still growing")
-	_advance(sim, sim.balance.grow_seconds * 0.2)
-	_check_equal(sim.harvest(field), true, "ripe")
-	_check_equal(sim.food, sim.balance.normal_soil_food, "food gained")
-
-
-func test_harvested_farmland_has_to_regrow() -> void:
-	var sim := _new_farm()
-	var field := Vector2i(1, 0)
-	_advance(sim, sim.balance.grow_seconds + 0.1)
-	sim.harvest(field)
-	_check_equal(sim.harvest(field), false, "right after harvesting")
-	_advance(sim, sim.balance.grow_seconds + 0.1)
-	_check_equal(sim.harvest(field), true, "after regrowing")
-
-
-func test_worker_harvests_alone_at_its_own_pace() -> void:
-	# Plenty of ripe farmland, so only the worker's speed limits the result.
-	var sim := _new_farm_with_fields(10)
-	_advance(sim, sim.balance.grow_seconds + 0.1)
-	sim.food = sim.get_worker_cost()
-	sim.wood = sim.get_worker_wood_cost()
-	_check_equal(sim.hire_worker(), true, "hired")
-	_advance(sim, sim.balance.worker_harvest_seconds * 10.0 + 0.1)
-	_check_equal(sim.food, 10 * sim.balance.normal_soil_food, "ten harvests")
-
-
-func test_workers_take_turns_between_fields() -> void:
-	var sim := _new_farm_with_fields(5)
-	sim.food = 1000
-	sim.wood = 1000
-	sim.hire_worker()
-	_advance(sim, sim.balance.grow_seconds + 0.1)
-	var visited: Dictionary[Vector2i, bool] = {}
-	sim.harvested.connect(func(hex: Vector2i, _by_worker: bool) -> void: visited[hex] = true)
-	_advance(sim, sim.balance.worker_harvest_seconds * 5.0 + 0.1)
-	_check_equal(visited.size(), 5, "every field")
-
-
 func test_farm_can_fill_the_map_then_stops() -> void:
-	var sim := _new_farm_with_fields(90)
-	_check_equal(sim.farmland.size(), 90, "every hex but the farmstead")
-	_check_equal(sim.farmland.has(sim.farmstead_hex), false, "farmstead kept")
+	var sim := _new_farm_with_fields(88)
+	_check_equal(sim.farmland.size(), 88, "all but farmstead, camp and ruins")
 	sim.food = 1_000_000_000
 	_check_equal(sim.can_buy_farmland(), false, "nothing left to buy")
 
 
+func test_only_ripe_farmland_can_be_harvested() -> void:
+	var sim := _new_farm()
+	_advance(sim, sim.balance.grow_seconds * 0.9)
+	_check_equal(sim.harvest(FIELD), false, "still growing")
+	_advance(sim, sim.balance.grow_seconds * 0.2)
+	_check_equal(sim.harvest(FIELD), true, "ripe")
+	_check_equal(sim.food, sim.balance.normal_soil_food, "food gained")
+	_check_equal(sim.harvest(FIELD), false, "has to regrow")
+
+
 func test_soil_decides_the_yield() -> void:
 	var terrain := _new_flat_terrain()
-	terrain.soil[Vector2i(1, 0)] = TerrainMap.Soil.POOR
+	terrain.soil[FIELD] = TerrainMap.Soil.POOR
 	terrain.soil[Vector2i(0, 1)] = TerrainMap.Soil.RICH
 	var sim := _new_farm(terrain)
 	sim.food = sim.get_farmland_cost()
 	sim.buy_farmland_at(Vector2i(0, 1))
 	_advance(sim, sim.balance.grow_seconds + 0.1)
-	sim.harvest(Vector2i(1, 0))
+	sim.harvest(FIELD)
 	_check_equal(sim.food, sim.balance.poor_soil_food, "poor")
 	sim.food = 0
 	sim.harvest(Vector2i(0, 1))
 	_check_equal(sim.food, sim.balance.rich_soil_food, "rich")
-
-
-func test_only_forest_next_to_the_farm_can_be_chopped() -> void:
-	var sim := _new_farm(_new_flat_terrain([Vector2i(2, 0), Vector2i(3, 0)]))
-	_check_equal(sim.chop(Vector2i(3, 0)), false, "out of reach")
-	_check_equal(sim.chop(Vector2i(2, 0)), true, "next to farmland")
-	_check_equal(sim.wood, sim.balance.wood_per_chop, "wood gained")
-
-
-func test_chopped_forest_grows_back() -> void:
-	var forest := Vector2i(2, 0)
-	var sim := _new_farm(_new_flat_terrain([forest]))
-	sim.chop(forest)
-	_advance(sim, sim.balance.forest_regrow_seconds * 0.9)
-	_check_equal(sim.chop(forest), false, "still growing")
-	_advance(sim, sim.balance.forest_regrow_seconds * 0.2)
-	_check_equal(sim.chop(forest), true, "grown back")
-
-
-func test_clearing_forest_gives_wood_once_and_removes_it() -> void:
-	var forest := Vector2i(2, 0)
-	var sim := _new_farm(_new_flat_terrain([forest]))
-	sim.food = sim.get_farmland_cost()
-	_check_equal(sim.buy_farmland_at(forest), true, "forest can become farmland")
-	_check_equal(sim.wood, sim.balance.wood_from_clearing, "clearing wood")
-	_check_equal(sim.forests.has(forest), false, "forest gone")
-
-
-func test_chopping_before_clearing_gives_no_bonus() -> void:
-	var forest := Vector2i(2, 0)
-	var sim := _new_farm(_new_flat_terrain([forest]))
-	sim.chop(forest)
-	sim.food = sim.get_farmland_cost()
-	sim.buy_farmland_at(forest)
-	_check_equal(sim.wood, sim.balance.wood_per_chop, "only the chop counts")
-
-
-func test_clicks_grow_farmland_and_the_last_one_harvests() -> void:
-	var sim := _new_farm()
-	var field := Vector2i(1, 0)
-	for i in sim.balance.farmland_clicks - 1:
-		_check_equal(sim.work(field), true, "click counts")
-	_check_equal(sim.food, 0, "one click short")
-	sim.work(field)
-	_check_equal(sim.food, sim.balance.normal_soil_food, "harvested by the last click")
-	_check_equal(sim.farmland[field], 0.0, "bare again")
 
 
 func test_every_click_count_is_exact() -> void:
@@ -189,64 +164,112 @@ func test_every_click_count_is_exact() -> void:
 		var sim := _new_farm()
 		sim.balance.farmland_clicks = clicks
 		for i in clicks - 1:
-			sim.work(Vector2i(1, 0))
+			sim.work(FIELD)
 		_check_equal(sim.food, 0, "%d clicks, one short" % clicks)
-		sim.work(Vector2i(1, 0))
+		sim.work(FIELD)
 		_check_equal(sim.food, sim.balance.normal_soil_food, "%d clicks" % clicks)
 
 
-func test_one_click_gathers_grown_land() -> void:
-	var sim := _new_farm(_new_flat_terrain([Vector2i(2, 0)]))
-	_advance(sim, sim.balance.grow_seconds + 0.1)
-	sim.work(Vector2i(1, 0))
-	sim.work(Vector2i(2, 0))
-	_check_equal(sim.food, sim.balance.normal_soil_food, "food")
-	_check_equal(sim.wood, sim.balance.wood_per_chop, "wood")
-
-
-func test_clicks_regrow_forest_only_in_reach() -> void:
-	var near := Vector2i(2, 0)
-	var far := Vector2i(4, 0)
-	var sim := _new_farm(_new_flat_terrain([near, far]))
-	_check_equal(sim.work(far), false, "out of reach")
-	_check_equal(sim.work(Vector2i(-3, 0)), false, "empty land")
-	sim.work(near)
-	for i in sim.balance.forest_clicks:
-		sim.work(near)
-	_check_equal(sim.wood, 2 * sim.balance.wood_per_chop, "chopped twice")
-
-
-func test_farmstead_needs_open_ground() -> void:
-	var sim := FarmSim.new(_new_flat_terrain([Vector2i.ZERO]), FarmBalance.new())
-	_check_equal(sim.place_farmstead(Vector2i.ZERO), false, "on forest")
-	_check_equal(sim.place_farmstead(Vector2i(1, 0)), true, "on open ground")
-
-
-func test_workers_cost_food_and_wood() -> void:
-	var sim := _new_farm()
+func test_first_worker_needs_a_farmstead_but_no_wood() -> void:
+	var sim := _new_sim()
+	sim.food = 1000
+	_check_equal(sim.hire_worker(), false, "no farmstead")
+	sim = _new_farm()
+	sim.food = sim.get_worker_cost()
+	_check_equal(sim.hire_worker(), true, "food alone is enough")
+	_check_equal(sim.food, 0, "food spent")
 	sim.food = sim.get_worker_cost()
 	sim.wood = sim.get_worker_wood_cost() - 1
-	_check_equal(sim.hire_worker(), false, "too little wood")
+	_check_equal(sim.hire_worker(), false, "second needs wood")
 	sim.wood += 1
 	_check_equal(sim.hire_worker(), true, "exact cost")
-	_check_equal([sim.food, sim.wood], [0, 0], "both spent")
+	_check_equal(sim.wood, 0, "wood spent")
 
 
-func test_camp_cost_and_placement() -> void:
+func test_worker_harvests_alone_at_its_own_pace() -> void:
+	# Plenty of ripe farmland, so only the worker's speed limits the result.
+	var sim := _new_farm_with_fields(10)
+	_advance(sim, sim.balance.grow_seconds + 0.1)
+	_hire(sim)
+	sim.food = 0
+	_advance(sim, sim.balance.worker_harvest_seconds * 10.0 + 0.1)
+	_check_equal(sim.food, 10 * sim.balance.normal_soil_food, "ten harvests")
+
+
+func test_workers_take_turns_between_fields() -> void:
+	var sim := _new_farm_with_fields(5)
+	_hire(sim)
+	_advance(sim, sim.balance.grow_seconds + 0.1)
+	var visited: Dictionary[Vector2i, bool] = {}
+	sim.harvested.connect(func(hex: Vector2i, _by_worker: bool) -> void: visited[hex] = true)
+	_advance(sim, sim.balance.worker_harvest_seconds * 5.0 + 0.1)
+	_check_equal(visited.size(), 5, "every field")
+
+
+func test_ruins_need_a_worker_and_unlock_lumber_camps() -> void:
 	var sim := _new_farm(_new_flat_terrain([Vector2i(-3, 0)]))
-	var site := Vector2i(-2, 0)
-	sim.food = sim.get_lumber_camp_cost()
-	sim.wood = sim.get_lumber_camp_wood_cost() - 1
-	_check_equal(sim.buy_lumber_camp_at(site), false, "too little wood")
-	sim.wood += 1
-	_check_equal(sim.buy_lumber_camp_at(Vector2i(-3, 0)), false, "on forest")
-	_check_equal(sim.buy_lumber_camp_at(Vector2i.ZERO), false, "on farmstead")
-	_check_equal(sim.buy_lumber_camp_at(Vector2i(1, 0)), false, "on farmland")
-	_check_equal(sim.buy_lumber_camp_at(Vector2i(3, 0)), false, "no forest in reach")
-	_check_equal(sim.buy_lumber_camp_at(site), true, "valid site")
-	_check_equal([sim.food, sim.wood], [0, 0], "both spent")
 	sim.food = 1000
-	_check_equal(sim.buy_farmland_at(site), false, "farmland can't replace a camp")
+	_check_equal(sim.buy_lumber_camp_at(Vector2i(-2, 0)), false, "camp still locked")
+	_check_equal(sim.explore_ruins(RUINS), false, "no worker yet")
+	_hire(sim)
+	sim.food = 0
+	_check_equal(sim.explore_ruins(FIELD), false, "not ruins")
+	_check_equal(sim.explore_ruins(RUINS), true, "explored")
+	_check_equal([sim.food, sim.wood],
+			[sim.balance.ruins_food, sim.balance.ruins_wood], "reward")
+	_check_equal(sim.explore_ruins(RUINS), false, "only once")
+	sim.food = sim.get_lumber_camp_cost()
+	sim.wood = 0
+	_check_equal(sim.buy_lumber_camp_at(Vector2i(-2, 0)), true, "first camp needs no wood")
+
+
+func test_lumber_camp_placement() -> void:
+	var forest := Vector2i(-3, 0)
+	var sim := _new_farm(_new_flat_terrain([forest]))
+	sim.are_lumber_camps_unlocked = true
+	sim.food = 1000
+	_check_equal(sim.buy_lumber_camp_at(forest), false, "on forest")
+	_check_equal(sim.buy_lumber_camp_at(Vector2i.ZERO), false, "on farmstead")
+	_check_equal(sim.buy_lumber_camp_at(FIELD), false, "on farmland")
+	_check_equal(sim.buy_lumber_camp_at(Vector2i(3, 0)), false, "no forest in reach")
+	_check_equal(sim.buy_lumber_camp_at(Vector2i(-2, 0)), true, "valid site")
+	_check_equal(sim.buy_farmland_at(Vector2i(-2, 0)), false, "farmland can't replace a camp")
+
+
+func test_forest_needs_a_lumber_camp_to_be_worked() -> void:
+	var near := Vector2i(2, 0)
+	var far := Vector2i(-4, 0)
+	var sim := _new_farm(_new_flat_terrain([near, far]))
+	_check_equal(sim.work(near), false, "touching farmland is not enough")
+	_add_camp(sim, Vector2i(2, 1))
+	sim.wood = 0
+	_check_equal(sim.work(near), true, "in camp reach")
+	_check_equal(sim.wood, sim.balance.wood_per_chop, "one click chops a grown forest")
+	_check_equal(sim.work(far), false, "out of camp reach")
+	for i in sim.balance.forest_clicks:
+		sim.work(near)
+	_check_equal(sim.wood, 2 * sim.balance.wood_per_chop, "clicks regrow it")
+
+
+func test_chopped_forest_grows_back() -> void:
+	var forest := Vector2i(2, 0)
+	var sim := _new_farm(_new_flat_terrain([forest]))
+	sim.forests[forest] = 0.0
+	_advance(sim, sim.balance.forest_regrow_seconds * 0.9)
+	_check_equal(sim.forests[forest] < 1.0, true, "still growing")
+	_advance(sim, sim.balance.forest_regrow_seconds * 0.2)
+	_check_equal(sim.forests[forest], 1.0, "grown back")
+
+
+func test_clearing_forest_gives_wood_by_growth_and_removes_it() -> void:
+	for growth: float in [1.0, 0.0]:
+		var forest := Vector2i(2, 0)
+		var sim := _new_farm(_new_flat_terrain([forest]))
+		sim.forests[forest] = growth
+		sim.food = sim.get_farmland_cost()
+		_check_equal(sim.buy_farmland_at(forest), true, "forest can become farmland")
+		_check_equal(sim.wood, int(sim.balance.wood_from_clearing * growth), "clearing wood")
+		_check_equal(sim.forests.has(forest), false, "forest gone")
 
 
 func test_camp_chops_only_forests_in_reach() -> void:
@@ -291,14 +314,6 @@ func test_camp_survives_losing_its_forests() -> void:
 	_check_equal(sim.wood, 0, "nothing left to chop")
 
 
-func test_camp_lets_the_player_chop_distant_forest() -> void:
-	var forest := Vector2i(-4, 0)
-	var sim := _new_farm(_new_flat_terrain([forest]))
-	_check_equal(sim.chop(forest), false, "before the camp")
-	_add_camp(sim, Vector2i(-2, 0))
-	_check_equal(sim.chop(forest), true, "with the camp")
-
-
 func test_terrain_is_repeatable_and_evenly_supplied() -> void:
 	var hexes := HexMath.hexes_in_range(Vector2i.ZERO, 5)
 	var first := TerrainMap.generate(hexes, 7)
@@ -314,6 +329,25 @@ func test_terrain_is_repeatable_and_evenly_supplied() -> void:
 		_check_equal(map.forests.size(), 27, "forest hexes")
 
 
+func test_starting_layout_is_always_playable() -> void:
+	var hexes := HexMath.hexes_in_range(Vector2i.ZERO, 5)
+	for map_seed in 500:
+		var terrain := TerrainMap.generate(hexes, map_seed)
+		var layout := StartingLayout.generate(terrain, map_seed)
+		var distance := HexMath.distance(layout.settlement_hex, layout.field_hex)
+		_check_equal(distance in [3, 4], true, "field distance, seed %d" % map_seed)
+		_check_equal(terrain.soil[layout.field_hex], TerrainMap.Soil.NORMAL, "field soil")
+		_check_equal(layout.ruins.size(), 1, "one ruin")
+		for hex: Vector2i in [layout.settlement_hex, layout.field_hex, layout.ruins.keys()[0]]:
+			_check_equal(terrain.forests.has(hex), false, "not under trees")
+		var sim := FarmSim.new(terrain, layout, FarmBalance.new())
+		_check_equal(sim.get_farmstead_sites().is_empty(), false, "farmstead fits")
+		_check_equal(sim.get_lumber_camp_sites().is_empty(), false, "lumber camp fits")
+	var terrain := TerrainMap.generate(hexes, 7)
+	_check_equal(StartingLayout.generate(terrain, 3).field_hex,
+			StartingLayout.generate(terrain, 3).field_hex, "repeatable")
+
+
 ## Normal soil everywhere, with trees only where asked.
 func _new_flat_terrain(forest_hexes: Array[Vector2i] = []) -> TerrainMap:
 	var terrain := TerrainMap.new()
@@ -324,27 +358,42 @@ func _new_flat_terrain(forest_hexes: Array[Vector2i] = []) -> TerrainMap:
 	return terrain
 
 
+## Camp, field and ruins at the positions in the constants above.
 func _new_sim(terrain := _new_flat_terrain()) -> FarmSim:
-	return FarmSim.new(terrain, FarmBalance.new())
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	layout.ruins[RUINS] = true
+	return FarmSim.new(terrain, layout, FarmBalance.new())
 
 
-## A farmstead with its first farmland at (1, 0).
+## Adds a farmstead at (0, 0), next to the starting field, and no spare food.
 func _new_farm(terrain := _new_flat_terrain()) -> FarmSim:
 	var sim := _new_sim(terrain)
-	sim.place_farmstead(Vector2i.ZERO)
-	sim.buy_farmland_at(Vector2i(1, 0))
+	sim.food = sim.get_farmstead_cost()
+	sim.buy_farmstead_at(Vector2i.ZERO)
 	return sim
 
 
+## Fills the farmstead's reach before spilling over.
 func _new_farm_with_fields(count: int) -> FarmSim:
 	var sim := _new_farm()
 	while sim.farmland.size() < count:
+		var sites := sim.get_expansion_hexes()
+		var growing := sites.filter(sim.has_farmstead_in_reach)
 		sim.food = sim.get_farmland_cost()
-		sim.buy_farmland_at(sim.get_expansion_hexes()[0])
+		sim.buy_farmland_at(sites[0] if growing.is_empty() else growing[0])
 	return sim
 
 
+func _hire(sim: FarmSim) -> void:
+	sim.food = sim.get_worker_cost()
+	sim.wood = sim.get_worker_wood_cost()
+	_check_equal(sim.hire_worker(), true, "hired")
+
+
 func _add_camp(sim: FarmSim, hex: Vector2i) -> void:
+	sim.are_lumber_camps_unlocked = true
 	sim.food = sim.get_lumber_camp_cost()
 	sim.wood = sim.get_lumber_camp_wood_cost()
 	_check_equal(sim.buy_lumber_camp_at(hex), true, "camp built")
