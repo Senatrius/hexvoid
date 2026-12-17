@@ -1,7 +1,8 @@
 extends Node2D
 ## Playable test of a young settlement: the opening unlocks each building in
 ## turn, huts make room for workers, craft buildings pay for upgrades, and
-## caves in the mountains become mines that feed refining.
+## caves in the mountains become mines that feed refining. Most of the map is
+## hidden until buildings stand close enough to see it.
 ## Connects FarmSim to the board and the side panels. No game rules live here.
 
 enum Placing { NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT, CRAFT_BUILDING }
@@ -12,21 +13,31 @@ const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 	TerrainMap.Soil.RICH: "Rich soil",
 }
 
+const SAVE_PATH := "user://settlement.json"
+## Shorter absences are made up for without a message.
+const MIN_AWAY_MESSAGE_SECONDS := 60.0
 const ASSIGN_HELP := "Click adds, right-click removes"
 
 @export var balance: FarmBalance
-@export_range(1, 20) var map_radius := 6
+## Number of hexes on a new map.
+@export_range(61, 2000) var map_size := 256
 
 var _sim: FarmSim
 var _terrain: TerrainMap
 var _layout: StartingLayout
 var _hovered_hex: Variant = null # Vector2i, or null.
 var _placing := Placing.NOTHING
+# When the simulation last ran, to notice gaps such as a sleeping computer.
+var _last_tick_at := 0.0
+var _known_hex_count := 0
 # Which kind is being placed while _placing is CRAFT_BUILDING.
 var _placing_definition: CraftBuildingDefinition
 var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 
 @onready var _board: FarmBoardView = %Board
+@onready var _camera: MapCamera = %Camera
+@onready var _panel_fold_button: Button = %PanelFoldButton
+@onready var _craft_fold_button: Button = %CraftFoldButton
 @onready var _panel: PanelContainer = %Panel
 @onready var _craft_panel: PanelContainer = %CraftPanel
 @onready var _minerals_label: Label = %MineralsLabel
@@ -41,6 +52,8 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _camp_button: Button = %CampButton
 @onready var _hut_button: Button = %HutButton
 @onready var _hover_label: Label = %HoverLabel
+@onready var _autosave_timer: Timer = %AutosaveTimer
+@onready var _away_dialog: AcceptDialog = %AwayDialog
 @onready var _restart_button: Button = %RestartButton
 @onready var _new_map_button: Button = %NewMapButton
 
@@ -59,12 +72,24 @@ func _ready() -> void:
 	_worker_button.pressed.connect(func() -> void: _sim.hire_worker())
 	_restart_button.pressed.connect(_start_settlement)
 	_new_map_button.pressed.connect(_start_new_map)
-	get_viewport().size_changed.connect(_center_board)
-	_center_board.call_deferred()
-	_start_new_map()
+	get_viewport().size_changed.connect(_refresh_panels)
+	_panel_fold_button.toggled.connect(func(_is_folded: bool) -> void: _refresh_panels())
+	_craft_fold_button.toggled.connect(func(_is_folded: bool) -> void: _refresh_panels())
+	_autosave_timer.timeout.connect(_save)
+	if not _load():
+		_start_new_map()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_save()
 
 
 func _physics_process(delta: float) -> void:
+	var now := Time.get_unix_time_from_system()
+	if now - _last_tick_at > MIN_AWAY_MESSAGE_SECONDS:
+		_catch_up(now - _last_tick_at)
+	_last_tick_at = now
 	_sim.tick(delta)
 
 
@@ -72,7 +97,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Right-clicks on the grid arrive through the board; this one is beside it.
 	var is_right_click: bool = event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_RIGHT
-	if _placing != Placing.NOTHING \
+	if event.is_action_pressed(&"camera_home"):
+		_center_on_settlement()
+		get_viewport().set_input_as_handled()
+	elif _placing != Placing.NOTHING \
 			and (is_right_click or event.is_action_pressed(&"ui_cancel")):
 		_set_placing(Placing.NOTHING)
 		get_viewport().set_input_as_handled()
@@ -80,17 +108,85 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _start_new_map() -> void:
 	var map_seed := randi()
-	_terrain = TerrainMap.generate(HexMath.hexes_in_range(Vector2i.ZERO, map_radius), map_seed)
+	_terrain = TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, map_size), map_seed)
 	_layout = StartingLayout.generate(_terrain, map_seed, balance.minerals)
 	_start_settlement()
 
 
 ## Starts over on the current map.
 func _start_settlement() -> void:
-	_sim = FarmSim.new(_terrain, _layout, balance)
+	_show_settlement(FarmSim.new(_terrain, _layout, balance))
+	_save()
+
+
+func _show_settlement(sim: FarmSim) -> void:
+	_sim = sim
 	_sim.changed.connect(_refresh)
+	_last_tick_at = Time.get_unix_time_from_system()
 	_board.show_farm(_sim, _terrain)
+	_known_hex_count = 0
 	_set_placing(Placing.NOTHING)
+	# The window has its final size only after the first frame.
+	_center_on_settlement.call_deferred()
+
+
+func _save() -> void:
+	SaveFile.write(SAVE_PATH, {
+		"saved_at": Time.get_unix_time_from_system(),
+		"terrain": _terrain.to_save_data(),
+		"layout": _layout.to_save_data(),
+		"settlement": _sim.to_save_data(),
+	})
+
+
+func _load() -> bool:
+	var data := SaveFile.read(SAVE_PATH)
+	if data.is_empty():
+		return false
+	if not data.has_all(["saved_at", "terrain", "layout", "settlement"]):
+		SaveFile.set_aside(SAVE_PATH)
+		return false
+	_terrain = TerrainMap.from_save_data(data.terrain)
+	_layout = StartingLayout.from_save_data(data.layout, balance)
+	_show_settlement(FarmSim.from_save_data(data.settlement, _terrain, _layout, balance))
+	_catch_up(Time.get_unix_time_from_system() - data.saved_at)
+	return true
+
+
+## Gives the settlement the time it missed and says what came of it.
+func _catch_up(seconds_away: float) -> void:
+	# The clock can also have been set back, which must not undo anything.
+	var seconds := clampf(seconds_away, 0.0, balance.max_offline_hours * 3600.0)
+	var before := _get_stocks()
+	OfflineProgress.apply(_sim, seconds)
+	_refresh()
+	if seconds >= MIN_AWAY_MESSAGE_SECONDS:
+		_away_dialog.dialog_text = _describe_absence(seconds, before, _get_stocks())
+		_away_dialog.popup_centered()
+
+
+## Everything the player collects, by name.
+func _get_stocks() -> Dictionary[String, int]:
+	var stocks: Dictionary[String, int] = {"Food": _sim.food, "Wood": _sim.wood}
+	for mineral in balance.minerals:
+		stocks[mineral.display_name] = _sim.get_mineral_count(mineral)
+	for definition in balance.craft_buildings:
+		stocks[definition.product_name] = _sim.get_product_count(definition)
+	return stocks
+
+
+func _describe_absence(seconds: float, before: Dictionary[String, int],
+		after: Dictionary[String, int]) -> String:
+	var minutes := floori(seconds / 60.0)
+	var lines := PackedStringArray([
+			"Your settlement worked for %d h %d min while you were away." % [
+					floori(minutes / 60.0), minutes % 60]])
+	for stock in after:
+		if after[stock] != before[stock]:
+			lines.append("%s: %+d" % [stock, after[stock] - before[stock]])
+	if lines.size() == 1:
+		lines.append("Nothing was produced. Assign workers to change that.")
+	return "\n".join(lines)
 
 
 func _set_placing(what: Placing) -> void:
@@ -159,7 +255,10 @@ func _refresh() -> void:
 	_camp_button.visible = _sim.are_lumber_camps_unlocked
 	_hut_button.visible = _sim.are_huts_unlocked()
 
-	_craft_panel.visible = _sim.are_craft_buildings_unlocked()
+	_refresh_panels()
+	if _sim.revealed.size() != _known_hex_count:
+		_known_hex_count = _sim.revealed.size()
+		_camera.bounds = _board.get_revealed_rect()
 	_minerals_label.text = _describe_minerals()
 	_minerals_label.visible = not _sim.explored_caves.is_empty()
 	for definition in _craft_sections:
@@ -169,6 +268,28 @@ func _refresh() -> void:
 
 	_board.placeable_hexes = _get_placeable_hexes()
 	_refresh_hover()
+
+
+## Each fold button sits beside its panel, or in the corner once it is folded.
+## The folded left one still shows what there is to spend.
+func _refresh_panels() -> void:
+	var is_folded := _panel_fold_button.button_pressed
+	_panel.visible = not is_folded
+	var stocks := _food_label.text
+	if _wood_label.visible:
+		stocks += "   " + _wood_label.text
+	_panel_fold_button.text = stocks + "   >" if is_folded else "<"
+	_panel_fold_button.reset_size()
+	_panel_fold_button.position.x = 0.0 if is_folded else _panel.custom_minimum_size.x
+
+	var are_crafts_folded := _craft_fold_button.button_pressed
+	var has_crafts := _sim.are_craft_buildings_unlocked()
+	_craft_panel.visible = has_crafts and not are_crafts_folded
+	_craft_fold_button.visible = has_crafts
+	_craft_fold_button.text = "<   Crafts" if are_crafts_folded else ">"
+	_craft_fold_button.reset_size()
+	_craft_fold_button.position.x = get_viewport_rect().size.x - _craft_fold_button.size.x \
+			- (0.0 if are_crafts_folded else _craft_panel.custom_minimum_size.x)
 
 
 func _refresh_placing_button(button: Button, what: Placing, label: String,
@@ -205,7 +326,7 @@ func _refresh_hover() -> void:
 		return
 	if _is_farmstead_or_site(_hovered_hex):
 		_board.reached_hexes = HexMath.hexes_in_range(_hovered_hex, _sim.get_farmstead_reach()).filter(
-				func(hex: Vector2i) -> bool: return _terrain.soil.has(hex) and hex != _hovered_hex)
+				func(hex: Vector2i) -> bool: return _sim.revealed.has(hex) and hex != _hovered_hex)
 	elif _is_camp_or_site(_hovered_hex):
 		_board.reached_hexes = _sim.get_forests_in_camp_reach(_hovered_hex)
 
@@ -251,13 +372,15 @@ func _get_hint() -> String:
 	if _sim.craft_buildings.is_empty():
 		return "The village can learn crafts now. Build one from the panel on the right."
 	if _sim.explored_caves.is_empty() and _sim.get_product_count(balance.mining_equipment) > 0:
+		if _sim.get_unexplored_caves().is_empty():
+			return "Mountains can hide caves. Build outward to reveal more of the land."
 		return "With tools, someone could explore the caves in the mountains."
 	return "The land is yours. Click fields and bright trees to speed them up."
 
 
 func _describe_hex(hex: Variant) -> String:
 	if hex == null:
-		return "Point at a hex to inspect it."
+		return "Point at a hex to inspect it.\nMove: WASD or middle mouse\nZoom: mouse wheel\nBack to camp: H"
 	if hex == _sim.settlement_hex:
 		return "Your camp: room for %d workers" % balance.settlement_housing
 	if _sim.huts.has(hex):
@@ -346,13 +469,13 @@ func _describe_camp(hex: Vector2i) -> String:
 	return text
 
 
-func _center_board() -> void:
+## Puts the camp in the middle of the space between the panels.
+func _center_on_settlement() -> void:
 	var view_size := get_viewport_rect().size
-	var left := _panel.get_rect().end.x
-	# The craft panel's space is kept free while it is hidden, so the grid does
-	# not jump under the mouse when the panel appears.
-	var right := view_size.x - _craft_panel.custom_minimum_size.x
-	_board.position = Vector2((left + right) * 0.5, view_size.y * 0.5)
+	var left := _panel.custom_minimum_size.x if _panel.visible else 0.0
+	var right := view_size.x - (_craft_panel.custom_minimum_size.x if _craft_panel.visible else 0.0)
+	_camera.show_at(HexMath.to_pixel(_sim.settlement_hex, _board.hex_size),
+			Vector2((left + right) * 0.5, view_size.y * 0.5))
 
 
 func _on_hex_clicked(hex: Vector2i) -> void:

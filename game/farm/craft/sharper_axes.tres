@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_ih64s")
+id = &"sharper_axes"
 display_name = "Sharper axes"
 description = "+1 wood per chop"
 effect = 4

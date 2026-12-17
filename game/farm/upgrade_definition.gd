@@ -17,6 +17,8 @@ enum Effect {
 	WORKER_PRICE, ## How much cheaper workers get: 1.0 halves the price.
 }
 
+## Identifies this in save files, so never change it once players have saves.
+@export var id: StringName
 @export var display_name := ""
 ## Short text for the player about what one level does.
 @export var description := ""

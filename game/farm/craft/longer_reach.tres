@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_3vdmk")
+id = &"longer_reach"
 display_name = "Wide farms"
 description = "Farmsteads reach 1 hex further"
 effect = 2

@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_g5x1d")
+id = &"iron_picks"
 display_name = "Iron picks"
 description = "Miners dig 25% faster"
 effect = 6

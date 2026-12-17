@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_vxyao")
+id = &"fine_wages"
 display_name = "Fine wages"
 description = "Workers get cheaper"
 effect = 10

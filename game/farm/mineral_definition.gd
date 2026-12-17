@@ -3,6 +3,8 @@ extends Resource
 ## Something that can be mined. Which one a cave holds is unknown until it is
 ## explored. New minerals only need a new file, listed in farm_balance.tres.
 
+## Identifies this in save files, so never change it once players have saves.
+@export var id: StringName
 @export var display_name := ""
 ## One or two letters shown on its mines.
 @export var map_letter := ""

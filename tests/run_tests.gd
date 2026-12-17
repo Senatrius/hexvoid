@@ -502,6 +502,16 @@ func test_craft_building_files_are_complete() -> void:
 	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
 	_check_equal(balance.craft_buildings.is_empty(), false, "has craft buildings")
 	var used_effects: Dictionary[UpgradeDefinition.Effect, bool] = {}
+	var used_ids: Dictionary[StringName, bool] = {}
+	var definitions: Array[Resource] = []
+	definitions.append_array(balance.minerals)
+	definitions.append_array(balance.craft_buildings)
+	for craft in balance.craft_buildings:
+		definitions.append_array(craft.upgrades)
+	for definition in definitions:
+		_check_equal(definition.id.is_empty() or used_ids.has(definition.id), false,
+				"own id in %s" % definition.resource_path)
+		used_ids[definition.id] = true
 	for craft in balance.craft_buildings:
 		_check_equal(craft.display_name.is_empty() or craft.product_name.is_empty()
 				or craft.map_letter.is_empty(), false, "names in %s" % craft.resource_path)
@@ -631,6 +641,189 @@ func test_nothing_can_be_built_on_mountains() -> void:
 	_check_equal(sim.can_place_in_village(mountain), false, "village")
 
 
+func test_nearest_hexes_gives_any_number_without_holes() -> void:
+	for count: int in [1, 7, 91, 256, 500]:
+		var hexes := HexMath.nearest_hexes(Vector2i(3, -2), count)
+		_check_equal(hexes.size(), count, "asked for %d" % count)
+		var chosen: Dictionary[Vector2i, bool] = {}
+		for hex in hexes:
+			chosen[hex] = true
+		_check_equal(chosen.size(), count, "no duplicates")
+		# Everything left out must be at least as far away as everything chosen.
+		var origin := HexMath.to_pixel(Vector2i(3, -2), 1.0)
+		var farthest := 0.0
+		for hex in hexes:
+			farthest = maxf(farthest, HexMath.to_pixel(hex, 1.0).distance_to(origin))
+		for hex in HexMath.hexes_in_range(Vector2i(3, -2), 20):
+			if not chosen.has(hex):
+				_check_equal(HexMath.to_pixel(hex, 1.0).distance_to(origin) >= farthest - 0.001,
+						true, "nearest first")
+
+
+func test_nothing_happens_outside_of_sight() -> void:
+	var hidden_tree := Vector2i(4, 1)
+	var sim := _new_hidden_sim([hidden_tree])
+	var far := Vector2i(3, 2)
+	_check_equal(sim.revealed.has(far), false, "hidden")
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	sim.are_lumber_camps_unlocked = true
+	_check_equal(sim.buy_farmstead_at(Vector2i.ZERO), true, "farmstead in sight")
+	_hire(sim)
+	var hidden_ruins := Vector2i(-5, 5)
+	var hidden_cave := Vector2i(-5, 4)
+	sim.ruins[hidden_ruins] = true
+	sim._caves = {hidden_cave: MineralDefinition.new()}
+	sim.food = 1_000_000
+	_check_equal(sim.buy_lumber_camp_at(Vector2i(5, 0)), false, "hidden land")
+	_check_equal(sim.explore_ruins(hidden_ruins), false, "hidden ruins")
+	_check_equal(sim.get_unexplored_caves().is_empty(), true, "hidden cave not listed")
+	_check_equal(sim.explore_cave(hidden_cave), false, "hidden cave")
+
+
+func test_everything_built_extends_the_view() -> void:
+	var sim := _new_hidden_sim([])
+	var balance := sim.balance
+	var check_sight := func(center: Vector2i, sight: int, what: String) -> void:
+		for hex in HexMath.hexes_in_range(center, sight):
+			if sim._terrain.has_hex(hex):
+				_check_equal(sim.revealed.has(hex), true, "%s sees %s" % [what, hex])
+	check_sight.call(sim.settlement_hex, balance.settlement_sight, "camp")
+	sim.food = sim.get_farmstead_cost()
+	sim.buy_farmstead_at(Vector2i.ZERO)
+	check_sight.call(Vector2i.ZERO, balance.outpost_sight, "farmstead")
+	sim.food = sim.get_farmland_cost()
+	sim.buy_farmland_at(Vector2i(2, 0))
+	check_sight.call(Vector2i(2, 0), balance.farmland_sight, "farmland")
+	_hire(sim)
+	sim.ruins[Vector2i(-2, 0)] = true
+	_check_equal(sim.explore_ruins(Vector2i(-2, 0)), true, "explored")
+	check_sight.call(Vector2i(-2, 0), balance.ruins_sight, "ruins")
+
+
+func test_later_ruins_give_more() -> void:
+	var sim := _new_farm()
+	_hire(sim)
+	var second := Vector2i(-3, 3)
+	sim.ruins[second] = true
+	sim.food = 0
+	sim.explore_ruins(RUINS)
+	var first_reward := sim.food
+	sim.food = 0
+	sim.explore_ruins(second)
+	_check_equal(sim.food, roundi(first_reward * sim.balance.ruins_reward_growth), "second ruins")
+
+
+func test_saves_from_before_hidden_land_still_load() -> void:
+	var sim := _new_farm()
+	_hire(sim)
+	sim.explore_ruins(RUINS)
+	var data := sim.to_save_data()
+	data.erase("revealed")
+	data.erase("ruins_explored_count")
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	layout.ruins[RUINS] = true
+	var loaded := FarmSim.from_save_data(data, _new_flat_terrain(), layout, sim.balance)
+	_check_equal(loaded.ruins_explored_count, 1, "ruins counted")
+	_check_equal(loaded.revealed.has(Vector2i(-3, 0)), true, "sees around its farmstead")
+
+
+func test_settlement_survives_saving_and_loading() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 256), 4)
+	var layout := StartingLayout.generate(terrain, 4, balance.minerals)
+	var sim := _new_busy_settlement(terrain, layout, balance)
+	var path := "user://test_save.json"
+	_check_equal(SaveFile.write(path, {"terrain": terrain.to_save_data(),
+			"layout": layout.to_save_data(), "sim": sim.to_save_data()}), true, "written")
+	var data := SaveFile.read(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	var loaded_terrain := TerrainMap.from_save_data(data.terrain)
+	var loaded_layout := StartingLayout.from_save_data(data.layout, balance)
+	var loaded := FarmSim.from_save_data(data.sim, loaded_terrain, loaded_layout, balance)
+	_check_equal(loaded_terrain.to_save_data(), terrain.to_save_data(), "same land")
+	_check_equal(loaded_layout.to_save_data(), layout.to_save_data(), "same layout")
+	_check_equal(_rounded(loaded.to_save_data()), _rounded(sim.to_save_data()), "same settlement")
+	# Both have to play on identically, which catches state nobody saved.
+	for each: FarmSim in [sim, loaded]:
+		_advance(each, 90.0)
+		each.hire_worker()
+	_check_equal(_rounded(loaded.to_save_data()), _rounded(sim.to_save_data()), "same future")
+
+
+func test_loading_skips_things_that_no_longer_exist() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 256), 4)
+	var layout := StartingLayout.generate(terrain, 4, balance.minerals)
+	var data := _new_busy_settlement(terrain, layout, balance).to_save_data()
+	var idle_before := FarmSim.from_save_data(data, terrain, layout, balance).idle_worker_count
+	var removed: Vector2i = data.craft_buildings.keys()[0]
+	data.craft_buildings[removed].id = "removed_building"
+	data.upgrades["removed_upgrade"] = 3
+	var loaded := FarmSim.from_save_data(data, terrain, layout, balance)
+	_check_equal(loaded.craft_buildings.has(removed), false, "building left out")
+	_check_equal(loaded.idle_worker_count,
+			idle_before + data.craft_buildings[removed].workers, "its workers are idle")
+
+
+func test_damaged_saves_are_set_aside() -> void:
+	var path := "user://test_broken.json"
+	var broken_path := path + ".broken"
+	for content: String in ["", "{", "[]", '{"version": 999, "data": {}}', '{"version": 1}']:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(content)
+		file.close()
+		_check_equal(SaveFile.read(path), {}, "unusable: %s" % content)
+		_check_equal(FileAccess.file_exists(path), false, "moved away")
+		_check_equal(FileAccess.get_file_as_string(broken_path), content, "kept")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(broken_path))
+	_check_equal(SaveFile.read("user://does_not_exist.json"), {}, "no save")
+
+
+func test_offline_progress_matches_playing() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	for map_seed: int in [4, 11, 23]:
+		var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 256), map_seed)
+		var layout := StartingLayout.generate(terrain, map_seed, balance.minerals)
+		var data := _new_busy_settlement(terrain, layout, balance).to_save_data()
+		var played := FarmSim.from_save_data(data, terrain, layout, balance)
+		var away := FarmSim.from_save_data(data, terrain, layout, balance)
+		for i in 1800 * 10:
+			played.tick(0.1)
+		OfflineProgress.apply(away, 1800.0)
+		_check_close(away.food, played.food, "food, seed %d" % map_seed)
+		_check_close(away.wood, played.wood, "wood, seed %d" % map_seed)
+		for mineral in balance.minerals:
+			_check_close(away.get_mineral_count(mineral), played.get_mineral_count(mineral),
+					"%s, seed %d" % [mineral.display_name, map_seed])
+		for definition in balance.craft_buildings:
+			_check_close(away.get_product_count(definition), played.get_product_count(definition),
+					"%s, seed %d" % [definition.product_name, map_seed])
+
+
+func test_offline_crafting_stops_when_ingredients_run_out() -> void:
+	var sim := _new_farm()
+	var craft := _new_craft([])
+	var hex := _add_craft_building(sim, craft)
+	_staff(sim, hex)
+	sim.food = craft.food_per_product * 7 + 2
+	OfflineProgress.apply(sim, 24.0 * 3600.0)
+	_check_equal(sim.get_product_count(craft), 7, "seven products")
+	_check_equal(sim.food >= 0 and sim.food <= 2, true, "never negative")
+
+
+func test_offline_time_of_zero_or_less_changes_nothing() -> void:
+	var sim := _new_farm_with_fields(5)
+	_staff(sim, Vector2i.ZERO)
+	var before := sim.to_save_data()
+	for seconds: float in [0.0, -500.0]:
+		OfflineProgress.apply(sim, seconds)
+	_check_equal(sim.to_save_data(), before, "unchanged")
+
+
 func test_terrain_is_repeatable_and_evenly_supplied() -> void:
 	var hexes := HexMath.hexes_in_range(Vector2i.ZERO, 5)
 	var first := TerrainMap.generate(hexes, 7)
@@ -650,24 +843,45 @@ func test_terrain_is_repeatable_and_evenly_supplied() -> void:
 
 
 func test_starting_layout_is_always_playable() -> void:
-	var hexes := HexMath.hexes_in_range(Vector2i.ZERO, 6)
+	var hexes := HexMath.nearest_hexes(Vector2i.ZERO, 256)
 	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
 	for map_seed in 500:
 		var terrain := TerrainMap.generate(hexes, map_seed)
 		var layout := StartingLayout.generate(terrain, map_seed, balance.minerals)
 		var distance := HexMath.distance(layout.settlement_hex, layout.field_hex)
 		_check_equal(distance in [3, 4], true, "field distance, seed %d" % map_seed)
+		_check_equal(HexMath.distance(layout.settlement_hex, Vector2i.ZERO)
+				<= StartingLayout.SETTLEMENT_MAX_DISTANCE, true, "camp near the middle")
 		_check_equal(terrain.soil[layout.field_hex], TerrainMap.Soil.NORMAL, "field soil")
-		_check_equal(layout.ruins.size(), 1, "one ruin")
+		_check_equal(layout.ruins.size(), StartingLayout.RUIN_COUNT, "ruins, seed %d" % map_seed)
 		_check_equal(layout.caves.size(), StartingLayout.CAVE_COUNT, "caves")
 		for mineral in balance.minerals:
 			_check_equal(layout.caves.values().count(mineral) >= mineral.guaranteed_caves, true,
 					"enough %s" % mineral.display_name)
 		for hex in layout.caves:
 			_check_equal(terrain.mountains.has(hex), true, "cave in a mountain")
-		for hex: Vector2i in [layout.settlement_hex, layout.field_hex, layout.ruins.keys()[0]]:
-			_check_equal(terrain.forests.has(hex), false, "not under trees")
+		for hex: Vector2i in [layout.settlement_hex, layout.field_hex] + layout.ruins.keys():
+			_check_equal(terrain.soil.has(hex) and not terrain.forests.has(hex), true, "open ground")
+		_check_equal(layout.ruins.has(layout.field_hex) or layout.ruins.has(layout.settlement_hex),
+				false, "ruins have their own place")
+		var by_distance := layout.caves.keys()
+		by_distance.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			return HexMath.distance(a, layout.settlement_hex) \
+					< HexMath.distance(b, layout.settlement_hex))
+		var farthest_basic := 0
+		for mineral in balance.minerals.filter(
+				func(each: MineralDefinition) -> bool: return each.guaranteed_caves > 0):
+			for hex: Vector2i in by_distance:
+				if layout.caves[hex] == mineral:
+					farthest_basic = maxi(farthest_basic,
+							HexMath.distance(hex, layout.settlement_hex))
+					break
+		_check_equal(farthest_basic <= HexMath.distance(by_distance[2], layout.settlement_hex),
+				true, "coal and iron in the nearest caves")
 		var sim := FarmSim.new(terrain, layout, FarmBalance.new())
+		_check_equal(sim.revealed.has(layout.field_hex), true, "field in sight")
+		_check_equal(layout.ruins.keys().any(
+				func(hex: Vector2i) -> bool: return sim.revealed.has(hex)), true, "ruins in sight")
 		_check_equal(sim.get_farmstead_sites().is_empty(), false, "farmstead fits")
 		_check_equal(sim.get_lumber_camp_sites().is_empty(), false, "lumber camp fits")
 		_check_equal(sim.get_village_sites().size() >= 3, true, "room for huts")
@@ -692,7 +906,18 @@ func _new_sim(terrain := _new_flat_terrain()) -> FarmSim:
 	layout.settlement_hex = SETTLEMENT
 	layout.field_hex = FIELD
 	layout.ruins[RUINS] = true
-	return FarmSim.new(terrain, layout, FarmBalance.new())
+	var sim := FarmSim.new(terrain, layout, FarmBalance.new())
+	# Only the tests about sight care about hidden land.
+	sim.reveal_around(Vector2i.ZERO, 10)
+	return sim
+
+
+## Like _new_sim, but only what the camp and the field can see is revealed.
+func _new_hidden_sim(trees: Array[Vector2i]) -> FarmSim:
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	return FarmSim.new(_new_flat_terrain(trees), layout, FarmBalance.new())
 
 
 ## Adds a farmstead at (0, 0), next to the starting field, and no spare food.
@@ -766,6 +991,54 @@ func _upgrade_once(sim: FarmSim, effect: UpgradeDefinition.Effect, amount: float
 	_check_equal(sim.buy_upgrade(craft, upgrade), true, "upgrade bought")
 
 
+## Every kind of building, all staffed, with some stock of everything.
+func _new_busy_settlement(terrain: TerrainMap, layout: StartingLayout,
+		balance: FarmBalance) -> FarmSim:
+	var sim := FarmSim.new(terrain, layout, balance)
+	var refill := func() -> void:
+		sim.food = 1_000_000
+		sim.wood = 1_000_000
+		for definition in balance.craft_buildings:
+			sim._products[definition] = 10_000
+	refill.call()
+	sim.buy_farmstead_at(sim.get_farmstead_sites()[0])
+	for i in 14:
+		refill.call()
+		var growing := sim.get_expansion_hexes().filter(sim.has_farmstead_in_reach)
+		if not growing.is_empty():
+			sim.buy_farmland_at(growing[0])
+	sim.hire_worker()
+	sim.explore_ruins(sim.ruins.keys().filter(
+			func(hex: Vector2i) -> bool: return sim.revealed.has(hex))[0])
+	sim.reveal_around(Vector2i.ZERO, 12)
+	sim.buy_lumber_camp_at(sim.get_lumber_camp_sites()[0])
+	for i in 5:
+		refill.call()
+		sim.buy_hut_at(sim.get_village_sites()[0])
+	for hex in sim.get_unexplored_caves():
+		refill.call()
+		sim.explore_cave(hex)
+		refill.call()
+		sim.build_mine(hex)
+	for definition in balance.craft_buildings:
+		refill.call()
+		sim.buy_craft_building_at(sim.get_village_sites()[0], definition)
+		sim.buy_upgrade(definition, definition.upgrades[0])
+	for i in 16:
+		refill.call()
+		sim.hire_worker()
+	for hexes: Array in [sim.farmsteads.keys(), sim.lumber_camps.keys(), sim.mines.keys(),
+			sim.craft_buildings.keys(), sim.farmsteads.keys(), sim.farmsteads.keys()]:
+		for hex: Vector2i in hexes:
+			sim.assign_worker(hex)
+	sim.food = 500
+	sim.wood = 300
+	for definition in balance.craft_buildings:
+		sim._products[definition] = 3
+	_advance(sim, 7.3)
+	return sim
+
+
 func _measure_food(sim: FarmSim) -> int:
 	_advance(sim, 10.0)
 	sim.food = 0
@@ -783,6 +1056,27 @@ func _add_camp(sim: FarmSim, hex: Vector2i) -> void:
 func _advance(sim: FarmSim, seconds: float) -> void:
 	for i in roundi(seconds / TICK):
 		sim.tick(TICK)
+
+
+## JSON keeps about 14 digits of a float, so the last ones can differ.
+func _rounded(value: Variant) -> Variant:
+	if value is float:
+		return snappedf(value, 0.000001)
+	if value is Array:
+		return value.map(_rounded)
+	if value is Dictionary:
+		var result := {}
+		for key: Variant in value:
+			result[key] = _rounded(value[key])
+		return result
+	return value
+
+
+## Allows 5 percent, or a few pieces for small numbers.
+func _check_close(actual: int, expected: int, what: String) -> void:
+	if absi(actual - expected) > maxi(roundi(expected * 0.05), 4):
+		_failures += 1
+		printerr("  %s: expected about %d, got %d" % [what, expected, actual])
 
 
 func _check_equal(actual: Variant, expected: Variant, what: String) -> void:

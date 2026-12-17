@@ -1,13 +1,22 @@
 class_name StartingLayout
 extends RefCounted
 ## What already stands on a new map: the settlers' camp, one abandoned field
-## some way off, ancient ruins, and caves in the mountains. The same terrain and seed always give the
-## same layout.
+## some way off, ancient ruins, and caves in the mountains. The same terrain and
+## seed always give the same layout.
 
 const FIELD_MIN_DISTANCE := 3
 const FIELD_MAX_DISTANCE := 4
-const RUIN_MIN_DISTANCE := 3
-const CAVE_COUNT := 4
+## How far the camp may be from the middle of the map, so there is something to
+## discover in every direction.
+const SETTLEMENT_MAX_DISTANCE := 4
+## Trees that must stand this close to the camp, for the first lumber camp.
+const TREE_MAX_DISTANCE := 3
+const MIN_TREES := 3
+## The first ruins can be seen from the camp, the others have to be found.
+const FIRST_RUIN_DISTANCE := 4
+const RUIN_COUNT := 6
+const RUIN_SPACING := 4
+const CAVE_COUNT := 8
 
 var settlement_hex: Vector2i
 var field_hex: Vector2i
@@ -27,29 +36,80 @@ static func generate(terrain: TerrainMap, layout_seed: int,
 
 	# Trying camps in random order finds one that has a usable field in range.
 	for settlement in _shuffled(open_hexes, rng):
-		if _count_open_neighbors(terrain, settlement) < 3:
-			continue # The village needs room to grow.
+		if HexMath.distance(settlement, Vector2i.ZERO) > SETTLEMENT_MAX_DISTANCE \
+				or _count_open_neighbors(terrain, settlement) < 3 \
+				or _count_trees_near(terrain, settlement) < MIN_TREES:
+			continue
 		var fields := open_hexes.filter(func(hex: Vector2i) -> bool:
 			var distance := HexMath.distance(settlement, hex)
 			return distance >= FIELD_MIN_DISTANCE and distance <= FIELD_MAX_DISTANCE \
 					and terrain.soil[hex] == TerrainMap.Soil.NORMAL \
 					and _count_open_neighbors(terrain, hex) >= 3)
-		if fields.is_empty():
+		var ruin_hexes := open_hexes.filter(func(hex: Vector2i) -> bool:
+			return HexMath.distance(settlement, hex) == FIRST_RUIN_DISTANCE)
+		if fields.is_empty() or ruin_hexes.size() < 2:
 			continue
 		layout.settlement_hex = settlement
 		layout.field_hex = fields[rng.randi_range(0, fields.size() - 1)]
+		ruin_hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			return HexMath.distance(a, layout.field_hex) > HexMath.distance(b, layout.field_hex))
+		layout.ruins[ruin_hexes[0]] = true
 		break
 
 	for hex in _shuffled(open_hexes, rng):
-		if HexMath.distance(hex, layout.settlement_hex) >= RUIN_MIN_DISTANCE \
-				and HexMath.distance(hex, layout.field_hex) >= RUIN_MIN_DISTANCE:
-			layout.ruins[hex] = true
+		if layout.ruins.size() >= RUIN_COUNT:
 			break
+		if HexMath.distance(hex, layout.settlement_hex) > FIRST_RUIN_DISTANCE \
+				and layout.ruins.keys().all(func(ruin: Vector2i) -> bool:
+					return HexMath.distance(hex, ruin) >= RUIN_SPACING):
+			layout.ruins[hex] = true
 
-	var cave_hexes := _shuffled(terrain.mountains.keys(), rng)
-	var contents := _pick_cave_contents(minerals, mini(CAVE_COUNT, cave_hexes.size()), rng)
+	_fill_caves(layout, terrain, minerals, rng)
+	return layout
+
+
+# The minerals every map is sure to have go into the caves nearest to the camp,
+# together with one random one, so finding the basic metals never takes forever.
+static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
+		minerals: Array[MineralDefinition], rng: RandomNumberGenerator) -> void:
+	var cave_hexes := _shuffled(terrain.mountains.keys(), rng).slice(0, CAVE_COUNT)
+	cave_hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var distance_a := HexMath.distance(a, layout.settlement_hex)
+		var distance_b := HexMath.distance(b, layout.settlement_hex)
+		return a < b if distance_a == distance_b else distance_a < distance_b)
+	var contents := _pick_cave_contents(minerals, cave_hexes.size(), rng)
+	var guaranteed := 0
+	for mineral in minerals:
+		guaranteed += mineral.guaranteed_caves
+	var swap_with := rng.randi_range(0, mini(guaranteed, contents.size() - 1))
 	for i in contents.size():
-		layout.caves[cave_hexes[i]] = contents[i]
+		# Moving the random one to any of the first places hides which is which.
+		var source := i
+		if i == swap_with:
+			source = mini(guaranteed, contents.size() - 1)
+		elif i == guaranteed:
+			source = swap_with
+		layout.caves[cave_hexes[i]] = contents[source]
+
+
+func to_save_data() -> Dictionary:
+	var cave_ids := {}
+	for hex in caves:
+		cave_ids[hex] = String(caves[hex].id)
+	return {"settlement": settlement_hex, "field": field_hex, "ruins": ruins.keys(),
+			"caves": cave_ids}
+
+
+static func from_save_data(data: Dictionary, balance: FarmBalance) -> StartingLayout:
+	var layout := StartingLayout.new()
+	layout.settlement_hex = data.settlement
+	layout.field_hex = data.field
+	for hex: Vector2i in data.ruins:
+		layout.ruins[hex] = true
+	for hex: Vector2i in data.caves:
+		var mineral := balance.find_mineral(data.caves[hex])
+		if mineral != null:
+			layout.caves[hex] = mineral
 	return layout
 
 
@@ -67,6 +127,11 @@ static func _pick_cave_contents(minerals: Array[MineralDefinition], count: int,
 	while contents.size() < count:
 		contents.append(minerals[rng.rand_weighted(weights)])
 	return contents.slice(0, count)
+
+
+static func _count_trees_near(terrain: TerrainMap, center: Vector2i) -> int:
+	return HexMath.hexes_in_range(center, TREE_MAX_DISTANCE).filter(
+			func(hex: Vector2i) -> bool: return terrain.forests.has(hex)).size()
 
 
 static func _count_open_neighbors(terrain: TerrainMap, hex: Vector2i) -> int:

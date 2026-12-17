@@ -2,8 +2,8 @@ class_name FarmSim
 extends RefCounted
 ## Rules and state of one settlement: its fields, farmsteads, lumber camps,
 ## mines, huts, craft buildings, upgrades, workers, and the forests, ruins and
-## caves around them. Has no nodes, input or
-## drawing, so it can run headless in tests and be displayed by any view.
+## caves around them. Has no nodes, input or drawing, so it can run headless in
+## tests and be displayed by any view.
 
 ## Resources, land, buildings, workers or unlocks changed.
 signal changed
@@ -40,6 +40,9 @@ var explored_caves: Dictionary[Vector2i, MineralDefinition] = {}
 var huts: Dictionary[Vector2i, bool] = {}
 var craft_buildings: Dictionary[Vector2i, CraftBuilding] = {}
 var are_lumber_camps_unlocked := false
+var ruins_explored_count := 0
+## Set of hexes the player can see. Nothing can be done outside it.
+var revealed: Dictionary[Vector2i, bool] = {}
 ## All workers, whether they are assigned somewhere or not.
 var worker_count := 0
 
@@ -67,6 +70,7 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 	_caves = layout.caves
 	for hex in terrain.forests:
 		forests[hex] = 1.0
+	_reveal_from_everything()
 
 
 ## Advances growth and workers. Call with a fixed timestep.
@@ -87,6 +91,133 @@ func tick(delta: float) -> void:
 	for hex in craft_buildings:
 		var building := craft_buildings[hex]
 		_advance_craft(hex, building.worker_count * delta / get_craft_seconds(building.definition))
+
+
+# --- Saving ---
+
+func to_save_data() -> Dictionary:
+	return {
+		"food": food,
+		"wood": wood,
+		"worker_count": worker_count,
+		"are_lumber_camps_unlocked": are_lumber_camps_unlocked,
+		"farmland": Dictionary(farmland),
+		"forests": Dictionary(forests),
+		"ruins": ruins.keys(),
+		"ruins_explored_count": ruins_explored_count,
+		"revealed": revealed.keys(),
+		"farmsteads": _gathering_places_to_data(farmsteads),
+		"lumber_camps": _gathering_places_to_data(lumber_camps),
+		"huts": huts.keys(),
+		"explored_caves": explored_caves.keys(),
+		"mines": _map_values(mines, func(mine: Mine) -> Dictionary:
+			return {"workers": mine.worker_count, "progress": mine.progress}),
+		"craft_buildings": _map_values(craft_buildings,
+			func(building: CraftBuilding) -> Dictionary:
+				return {"id": String(building.definition.id), "workers": building.worker_count,
+						"progress": building.progress}),
+		"minerals": _counts_to_data(_minerals),
+		"products": _counts_to_data(_products),
+		"upgrades": _counts_to_data(_upgrade_levels),
+	}
+
+
+## Rebuilds a saved settlement on its own map. Buildings, minerals and upgrades
+## that no longer exist in the game are left out; their workers become idle.
+static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: StartingLayout,
+		farm_balance: FarmBalance) -> FarmSim:
+	var sim := FarmSim.new(terrain, layout, farm_balance)
+	sim.food = data.food
+	sim.wood = data.wood
+	sim.worker_count = data.worker_count
+	sim.are_lumber_camps_unlocked = data.are_lumber_camps_unlocked
+	sim.farmland.assign(data.farmland)
+	sim.forests.assign(data.forests)
+	sim.ruins.clear()
+	for hex: Vector2i in data.ruins:
+		sim.ruins[hex] = true
+	for hex: Vector2i in data.huts:
+		sim.huts[hex] = true
+	_load_gathering_places(sim.farmsteads, data.farmsteads)
+	_load_gathering_places(sim.lumber_camps, data.lumber_camps)
+	for hex: Vector2i in data.explored_caves:
+		if sim._caves.has(hex):
+			sim.explored_caves[hex] = sim._caves[hex]
+	for hex: Vector2i in data.mines:
+		if sim.explored_caves.has(hex):
+			var mine := Mine.new(sim.explored_caves[hex])
+			mine.worker_count = data.mines[hex].workers
+			mine.progress = data.mines[hex].progress
+			sim.mines[hex] = mine
+	for hex: Vector2i in data.craft_buildings:
+		var saved: Dictionary = data.craft_buildings[hex]
+		var definition := farm_balance.find_craft_building(saved.id)
+		if definition != null:
+			var building := CraftBuilding.new(definition)
+			building.worker_count = saved.workers
+			building.progress = saved.progress
+			sim.craft_buildings[hex] = building
+	_load_counts(sim._minerals, data.minerals, farm_balance.find_mineral)
+	_load_counts(sim._products, data.products, farm_balance.find_craft_building)
+	_load_counts(sim._upgrade_levels, data.upgrades, farm_balance.find_upgrade)
+	# Saves from before there was anything hidden have neither of these.
+	sim.ruins_explored_count = data.get(
+			"ruins_explored_count", layout.ruins.size() - sim.ruins.size())
+	for hex: Vector2i in data.get("revealed", []):
+		sim.revealed[hex] = true
+	sim._reveal_from_everything()
+	return sim
+
+
+## Sets what offline progress worked out.
+func set_stocks(new_food: int, new_wood: int,
+		new_minerals: Dictionary[MineralDefinition, int]) -> void:
+	food = new_food
+	wood = new_wood
+	_minerals = new_minerals
+	changed.emit()
+
+
+func add_products(definition: CraftBuildingDefinition, amount: int) -> void:
+	_products[definition] = get_product_count(definition) + amount
+	changed.emit()
+
+
+static func _gathering_places_to_data(places: Dictionary[Vector2i, GatheringPlace]) -> Dictionary:
+	return _map_values(places, func(place: GatheringPlace) -> Dictionary:
+		return {"cooldowns": Array(place.cooldowns), "next_target": place.next_target})
+
+
+static func _load_gathering_places(places: Dictionary[Vector2i, GatheringPlace],
+		data: Dictionary) -> void:
+	for hex: Vector2i in data:
+		var place := GatheringPlace.new()
+		place.cooldowns.assign(data[hex].cooldowns)
+		place.worker_count = place.cooldowns.size()
+		place.next_target = data[hex].next_target
+		places[hex] = place
+
+
+static func _map_values(source: Dictionary, convert: Callable) -> Dictionary:
+	var result := {}
+	for key: Variant in source:
+		result[key] = convert.call(source[key])
+	return result
+
+
+# Definitions are saved by their id, because a save must not contain objects.
+static func _counts_to_data(counts: Dictionary) -> Dictionary:
+	var result := {}
+	for definition: Resource in counts:
+		result[String(definition.id)] = counts[definition]
+	return result
+
+
+static func _load_counts(counts: Dictionary, data: Dictionary, find: Callable) -> void:
+	for id: String in data:
+		var definition: Resource = find.call(StringName(id))
+		if definition != null:
+			counts[definition] = data[id]
 
 
 # --- Gathering by hand ---
@@ -139,6 +270,26 @@ func can_reach_forest(hex: Vector2i) -> bool:
 	return forests.has(hex) and _is_in_reach_of(lumber_camps.keys(), hex, balance.camp_reach)
 
 
+# --- Sight ---
+
+func reveal_around(center: Vector2i, radius: int) -> void:
+	for hex in HexMath.hexes_in_range(center, radius):
+		if _terrain.has_hex(hex):
+			revealed[hex] = true
+
+
+func _reveal_from_everything() -> void:
+	reveal_around(settlement_hex, balance.settlement_sight)
+	for hex in farmland:
+		reveal_around(hex, balance.farmland_sight)
+	for outposts: Dictionary in [farmsteads, lumber_camps, mines]:
+		for hex: Vector2i in outposts:
+			reveal_around(hex, balance.outpost_sight)
+	for village: Dictionary in [huts, craft_buildings]:
+		for hex: Vector2i in village:
+			reveal_around(hex, balance.village_sight)
+
+
 # --- Ruins ---
 
 ## Someone has to go and look, so exploring needs a first worker.
@@ -146,12 +297,22 @@ func can_explore_ruins() -> bool:
 	return worker_count > 0
 
 
+func get_ruins_food() -> int:
+	return _scaled_cost(balance.ruins_food, balance.ruins_reward_growth, ruins_explored_count)
+
+
+func get_ruins_wood() -> int:
+	return _scaled_cost(balance.ruins_wood, balance.ruins_reward_growth, ruins_explored_count)
+
+
 func explore_ruins(hex: Vector2i) -> bool:
-	if not ruins.has(hex) or not can_explore_ruins():
+	if not ruins.has(hex) or not revealed.has(hex) or not can_explore_ruins():
 		return false
 	ruins.erase(hex)
-	food += balance.ruins_food
-	wood += balance.ruins_wood
+	food += get_ruins_food()
+	wood += get_ruins_wood()
+	ruins_explored_count += 1
+	reveal_around(hex, balance.ruins_sight)
 	are_lumber_camps_unlocked = true
 	ruins_explored.emit(hex)
 	changed.emit()
@@ -160,14 +321,13 @@ func explore_ruins(hex: Vector2i) -> bool:
 
 # --- Caves and mines ---
 
-## Caves nobody has explored yet.
+## Caves the player can see but nobody has explored yet.
 func get_unexplored_caves() -> Array[Vector2i]:
-	return _caves.keys().filter(
-			func(hex: Vector2i) -> bool: return not explored_caves.has(hex))
+	return _caves.keys().filter(is_unexplored_cave)
 
 
 func is_unexplored_cave(hex: Vector2i) -> bool:
-	return _caves.has(hex) and not explored_caves.has(hex)
+	return _caves.has(hex) and revealed.has(hex) and not explored_caves.has(hex)
 
 
 func get_cave_cost() -> int:
@@ -226,6 +386,7 @@ func build_mine(hex: Vector2i) -> bool:
 	wood -= get_mine_wood_cost()
 	_spend_equipment(equipment)
 	mines[hex] = Mine.new(explored_caves[hex])
+	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
 	return true
 
@@ -280,6 +441,7 @@ func buy_farmstead_at(hex: Vector2i) -> bool:
 	food -= get_farmstead_cost()
 	wood -= get_farmstead_wood_cost()
 	farmsteads[hex] = GatheringPlace.new()
+	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
 	return true
 
@@ -329,6 +491,7 @@ func buy_farmland_at(hex: Vector2i) -> bool:
 		return false
 	food -= get_farmland_cost()
 	farmland[hex] = 0.0
+	reveal_around(hex, balance.farmland_sight)
 	_clear_forest(hex)
 	changed.emit()
 	return true
@@ -448,6 +611,7 @@ func buy_hut_at(hex: Vector2i) -> bool:
 	food -= get_hut_cost()
 	wood -= get_hut_wood_cost()
 	huts[hex] = true
+	reveal_around(hex, balance.village_sight)
 	_clear_forest(hex)
 	changed.emit()
 	return true
@@ -492,6 +656,7 @@ func buy_craft_building_at(hex: Vector2i, definition: CraftBuildingDefinition) -
 	food -= get_craft_building_cost(definition)
 	wood -= get_craft_building_wood_cost(definition)
 	craft_buildings[hex] = CraftBuilding.new(definition)
+	reveal_around(hex, balance.village_sight)
 	_clear_forest(hex)
 	changed.emit()
 	return true
@@ -634,6 +799,7 @@ func buy_lumber_camp_at(hex: Vector2i) -> bool:
 	food -= get_lumber_camp_cost()
 	wood -= get_lumber_camp_wood_cost()
 	lumber_camps[hex] = GatheringPlace.new()
+	reveal_around(hex, balance.outpost_sight)
 	changed.emit()
 	return true
 
@@ -751,7 +917,7 @@ func _gather_next(workplace: GatheringPlace, hexes: Array[Vector2i], gather: Cal
 
 
 func _is_free(hex: Vector2i) -> bool:
-	return _terrain.soil.has(hex) and hex != settlement_hex and not farmland.has(hex) \
+	return revealed.has(hex) and _terrain.soil.has(hex) and hex != settlement_hex and not farmland.has(hex) \
 			and not farmsteads.has(hex) and not lumber_camps.has(hex) and not huts.has(hex) \
 			and not craft_buildings.has(hex) and not ruins.has(hex)
 

@@ -35,6 +35,23 @@ static func hexes_in_range(center: Vector2i, radius: int) -> Array[Vector2i]:
 	return result
 
 
+## The [param count] hexes closest to [param center], which makes a roughly round
+## area of any size.
+static func nearest_hexes(center: Vector2i, count: int) -> Array[Vector2i]:
+	var radius := 0
+	while 3 * radius * (radius + 1) + 1 < count:
+		radius += 1
+	# The corners of a bigger hexagon are further away than the middles of the
+	# next ring's sides, so a few more rings have to be considered.
+	var candidates := hexes_in_range(center, radius + ceili(radius * 0.2) + 1)
+	var origin := to_pixel(center, 1.0)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var distance_a := snappedf(to_pixel(a, 1.0).distance_squared_to(origin), 0.001)
+		var distance_b := snappedf(to_pixel(b, 1.0).distance_squared_to(origin), 0.001)
+		return a < b if distance_a == distance_b else distance_a < distance_b)
+	return candidates.slice(0, count)
+
+
 ## Center of a hex. [param size] is the distance from the center to a corner.
 static func to_pixel(hex: Vector2i, size: float) -> Vector2:
 	return Vector2(size * SQRT_3 * (hex.x + hex.y * 0.5), size * 1.5 * hex.y)

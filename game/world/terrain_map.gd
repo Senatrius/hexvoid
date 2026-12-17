@@ -54,6 +54,23 @@ static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
 	return map
 
 
+## Saves keep the land itself instead of its seed, so changing the generator
+## never alters a map someone is already playing.
+func to_save_data() -> Dictionary:
+	return {"soil": Dictionary(soil), "mountains": mountains.keys(), "forests": forests.keys()}
+
+
+static func from_save_data(data: Dictionary) -> TerrainMap:
+	var map := TerrainMap.new()
+	for hex: Vector2i in data.soil:
+		map.soil[hex] = data.soil[hex]
+	for hex: Vector2i in data.mountains:
+		map.mountains[hex] = true
+	for hex: Vector2i in data.forests:
+		map.forests[hex] = true
+	return map
+
+
 func has_hex(hex: Vector2i) -> bool:
 	return soil.has(hex) or mountains.has(hex)
 

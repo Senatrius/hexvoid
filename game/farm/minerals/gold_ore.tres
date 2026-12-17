@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_lntb4")
+id = &"gold_ore"
 display_name = "Gold ore"
 map_letter = "Go"
 map_color = Color(0.7882353, 0.59607846, 0.12156863, 1)

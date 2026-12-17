@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_uj8vh")
+id = &"heavy_hammers"
 display_name = "Heavy hammers"
 description = "Clicks on crafts do 50% more"
 effect = 9

@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_raslb")
+id = &"sickles"
 display_name = "Sickles"
 description = "Farm workers harvest 25% faster"
 effect = 3

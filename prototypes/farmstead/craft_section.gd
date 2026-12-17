@@ -24,6 +24,8 @@ var _upgrade_buttons: Dictionary[UpgradeDefinition, Button] = {}
 func setup(definition: CraftBuildingDefinition, on_upgrade_pressed: Callable) -> void:
 	_definition = definition
 	add_theme_constant_override("separation", 4)
+	for button: Button in [_build_button, _upgrades_toggle, _remove_button, _add_button]:
+		button.focus_mode = Control.FOCUS_NONE
 	_build_button.add_theme_font_size_override("font_size", 14)
 	_build_button.pressed.connect(build_pressed.emit)
 	add_child(_build_button)
@@ -47,6 +49,7 @@ func setup(definition: CraftBuildingDefinition, on_upgrade_pressed: Callable) ->
 	add_child(_upgrade_list)
 	for upgrade in definition.upgrades:
 		var button := Button.new()
+		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 13)
 		button.pressed.connect(on_upgrade_pressed.bind(definition, upgrade))
 		_upgrade_list.add_child(button)

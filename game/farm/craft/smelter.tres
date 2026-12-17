@@ -11,6 +11,7 @@
 
 [resource]
 script = ExtResource("4_ei0ac")
+id = &"smelter"
 display_name = "Smelter"
 map_letter = "Sm"
 map_color = Color(0.5411765, 0.23137255, 0.23137255, 1)

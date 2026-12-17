@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_vxoyu")
+id = &"better_seed"
 display_name = "Better seed"
 description = "+100% of the soil's basic food"
 effect = 1

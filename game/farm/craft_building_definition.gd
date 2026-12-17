@@ -4,6 +4,8 @@ extends Resource
 ## for the upgrades this building offers. New kinds of craft building only need
 ## a new file like this, listed in farm_balance.tres.
 
+## Identifies this in save files, so never change it once players have saves.
+@export var id: StringName
 @export var display_name := ""
 ## One or two letters shown on the map.
 @export var map_letter := ""

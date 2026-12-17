@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_53f12")
+id = &"iron_axes"
 display_name = "Iron axes"
 description = "Lumber workers chop 25% faster"
 effect = 7

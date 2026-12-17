@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_ihd1b")
+id = &"bunk_beds"
 display_name = "Bunk beds"
 description = "+1 worker in every hut"
 effect = 5

@@ -13,6 +13,7 @@ const SOIL_COLORS: Dictionary[TerrainMap.Soil, Color] = {
 	TerrainMap.Soil.NORMAL: Color("85694a"),
 	TerrainMap.Soil.RICH: Color("4b2f1e"),
 }
+const FOG := Color("35383d")
 const HOVER_LINE := Color("ffffff")
 const SETTLEMENT := Color("2f6fb3")
 const HUT := Color("5b9bd5")
@@ -44,6 +45,12 @@ var reached_hexes: Array[Vector2i] = []
 var _sim: FarmSim
 var _terrain: TerrainMap
 var _hovered: Variant = null # Vector2i, or null when the mouse is off the grid.
+# Mouse position on screen, or null when it is over a panel. The map moves under
+# a still mouse, so the hovered hex has to be looked up again all the time.
+var _mouse_position: Variant = null
+# Hidden hexes next to visible ones, drawn as the edge of the unknown.
+var _fog_hexes: Dictionary[Vector2i, bool] = {}
+var _revealed_count := 0
 # Opacity of the white flash on each hex, fading to zero.
 var _flashes: Dictionary[Vector2i, float] = {}
 
@@ -52,6 +59,7 @@ func show_farm(sim: FarmSim, terrain: TerrainMap) -> void:
 	_sim = sim
 	_terrain = terrain
 	_flashes.clear()
+	_revealed_count = 0
 	_sim.harvested.connect(
 			func(hex: Vector2i, _by_worker: bool) -> void: _flash(hex, GATHER_FLASH))
 	_sim.chopped.connect(_flash.bind(GATHER_FLASH))
@@ -62,7 +70,16 @@ func show_farm(sim: FarmSim, terrain: TerrainMap) -> void:
 
 
 func clear_hover() -> void:
+	_mouse_position = null
 	_set_hovered(null)
+
+
+## The area the visible part of the map takes up.
+func get_revealed_rect() -> Rect2:
+	var rect := Rect2(HexMath.to_pixel(_sim.settlement_hex, hex_size), Vector2.ZERO)
+	for hex in _sim.revealed:
+		rect = rect.expand(HexMath.to_pixel(hex, hex_size))
+	return rect
 
 
 func _process(delta: float) -> void:
@@ -70,15 +87,20 @@ func _process(delta: float) -> void:
 		_flashes[hex] -= delta * GATHER_FLASH / FLASH_SECONDS
 		if _flashes[hex] <= 0.0:
 			_flashes.erase(hex)
+	if _sim.revealed.size() != _revealed_count:
+		_update_fog()
+	if _mouse_position != null:
+		_set_hovered(_hex_at(_mouse_position))
 	queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		_set_hovered(_hex_at(event))
+		_mouse_position = event.position
+		_set_hovered(_hex_at(event.position))
 	elif event is InputEventMouseButton and event.pressed \
 			and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		var hex: Variant = _hex_at(event)
+		var hex: Variant = _hex_at(event.position)
 		if hex == null:
 			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -91,14 +113,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if _sim == null:
 		return
-	for hex in _terrain.soil:
-		_draw_hex(hex, 0.95, SOIL_COLORS[_terrain.soil[hex]])
-	for hex in _terrain.mountains:
-		_draw_mountain(hex)
+	for hex in _fog_hexes:
+		_draw_hex(hex, 0.95, FOG)
+	for hex in _sim.revealed:
+		if _terrain.mountains.has(hex):
+			_draw_mountain(hex)
+		else:
+			_draw_hex(hex, 0.95, SOIL_COLORS[_terrain.soil[hex]])
 	for hex in _sim.farmland:
 		_draw_farmland(hex, _sim.farmland[hex])
 	for hex in _sim.forests:
-		_draw_forest(hex, _sim.forests[hex])
+		if _sim.revealed.has(hex):
+			_draw_forest(hex, _sim.forests[hex])
 	for hex in placeable_hexes:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in reached_hexes:
@@ -126,7 +152,8 @@ func _draw() -> void:
 		else:
 			_draw_cave(hex, mineral.map_letter, mineral.map_color.lightened(0.3))
 	for hex in _sim.ruins:
-		_draw_building(hex, RUINS, "?")
+		if _sim.revealed.has(hex):
+			_draw_building(hex, RUINS, "?")
 	for hex in _flashes:
 		_draw_hex(hex, 0.95, Color(Color.WHITE, _flashes[hex]))
 	if _hovered != null:
@@ -208,10 +235,20 @@ func _draw_dashed_hex(hex: Vector2i, fill: float, color: Color) -> void:
 		draw_dashed_line(points[i], points[(i + 1) % points.size()], color, 3.0, hex_size * 0.18)
 
 
-func _hex_at(event: InputEventMouse) -> Variant:
-	var local_event := make_input_local(event) as InputEventMouse
-	var hex := HexMath.from_pixel(local_event.position, hex_size)
-	return hex if _terrain.has_hex(hex) else null
+## The visible hex at a screen position, or null.
+func _hex_at(screen_point: Vector2) -> Variant:
+	var point := get_global_transform_with_canvas().affine_inverse() * screen_point
+	var hex := HexMath.from_pixel(point, hex_size)
+	return hex if _sim.revealed.has(hex) else null
+
+
+func _update_fog() -> void:
+	_revealed_count = _sim.revealed.size()
+	_fog_hexes.clear()
+	for hex in _sim.revealed:
+		for neighbor in HexMath.neighbors(hex):
+			if _terrain.has_hex(neighbor) and not _sim.revealed.has(neighbor):
+				_fog_hexes[neighbor] = true
 
 
 func _set_hovered(hex: Variant) -> void:

@@ -10,6 +10,7 @@
 
 [resource]
 script = ExtResource("4_245av")
+id = &"goldsmith"
 display_name = "Goldsmith"
 map_letter = "Gs"
 map_color = Color(0.72156864, 0.5411765, 0.101960786, 1)

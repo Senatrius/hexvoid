@@ -30,6 +30,19 @@ extends Resource
 @export_group("Ruins")
 @export_range(0, 1000, 1, "or_greater") var ruins_food := 40
 @export_range(0, 1000, 1, "or_greater") var ruins_wood := 10
+## Every further ruin gives this many times more than the one before.
+@export_range(1.0, 10.0, 0.1) var ruins_reward_growth := 3.0
+
+@export_group("Sight")
+## How many hexes around each thing are revealed.
+@export_range(1, 20) var settlement_sight := 4
+## Farmsteads, lumber camps and mines.
+@export_range(0, 20) var outpost_sight := 3
+## Huts and craft buildings.
+@export_range(0, 20) var village_sight := 2
+@export_range(0, 20) var farmland_sight := 1
+## Exploring ruins turns up old maps of the land around them.
+@export_range(0, 20) var ruins_sight := 4
 
 @export_group("Forest")
 ## Seconds for a chopped forest to grow back.
@@ -79,6 +92,10 @@ extends Resource
 ## Applies to every cost of exploring caves and of building mines.
 @export_range(1.0, 5.0, 0.01) var mining_cost_growth := 1.5
 
+@export_group("Offline")
+## Longer absences count as this many hours.
+@export_range(0.0, 1000.0, 0.5, "or_greater") var max_offline_hours := 24.0
+
 @export_group("Craft buildings")
 ## Every kind of craft building, in the order the panel shows them.
 @export var craft_buildings: Array[CraftBuildingDefinition] = []
@@ -92,3 +109,26 @@ func get_soil_food(soil: TerrainMap.Soil) -> int:
 			return rich_soil_food
 		_:
 			return normal_soil_food
+
+
+## Returns null if there is no such mineral (any more).
+func find_mineral(id: StringName) -> MineralDefinition:
+	for mineral in minerals:
+		if mineral.id == id:
+			return mineral
+	return null
+
+
+func find_craft_building(id: StringName) -> CraftBuildingDefinition:
+	for definition in craft_buildings:
+		if definition.id == id:
+			return definition
+	return null
+
+
+func find_upgrade(id: StringName) -> UpgradeDefinition:
+	for definition in craft_buildings:
+		for upgrade in definition.upgrades:
+			if upgrade.id == id:
+				return upgrade
+	return null

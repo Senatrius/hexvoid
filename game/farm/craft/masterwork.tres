@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_rfj05")
+id = &"masterwork"
 display_name = "Masterwork"
 description = "Crafts work 25% faster"
 effect = 8

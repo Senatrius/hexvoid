@@ -8,6 +8,7 @@
 
 [resource]
 script = ExtResource("1_t1dvm")
+id = &"seed_house"
 display_name = "Seed house"
 map_letter = "S"
 map_color = Color(0.24705882, 0.56078434, 0.47843137, 1)
