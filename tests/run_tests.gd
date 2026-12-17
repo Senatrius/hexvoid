@@ -36,6 +36,18 @@ func test_hex_range_and_distance() -> void:
 	_check_equal(HexMath.distance(Vector2i(-2, 0), Vector2i(1, 1)), 4, "distance")
 
 
+func test_line_visits_hexes_in_order_without_gaps() -> void:
+	var start := HexMath.to_pixel(Vector2i(-4, 0), 32.0)
+	var straight := HexMath.hexes_on_line(start, HexMath.to_pixel(Vector2i(4, 0), 32.0), 32.0)
+	_check_equal(straight.size(), 9, "straight row length")
+	for target in HexMath.hexes_in_range(Vector2i.ZERO, 5):
+		var line := HexMath.hexes_on_line(start, HexMath.to_pixel(target, 32.0), 32.0)
+		_check_equal(line.front(), Vector2i(-4, 0), "starts at the start")
+		_check_equal(line.back(), target, "ends at the end")
+		for i in range(1, line.size()):
+			_check_equal(HexMath.distance(line[i - 1], line[i]), 1, "no gaps")
+
+
 func test_farmstead_is_placed_once_and_on_the_map() -> void:
 	var sim := _new_sim()
 	_check_equal(sim.place_farmstead(Vector2i(99, 0)), false, "off the map")
@@ -75,20 +87,19 @@ func test_only_ripe_farmland_can_be_harvested() -> void:
 	_check_equal(sim.food, sim.balance.food_per_harvest, "food gained")
 
 
-func test_harvest_modes() -> void:
+func test_harvested_farmland_has_to_regrow() -> void:
 	var sim := _new_farm()
 	var field := Vector2i(1, 0)
 	_advance(sim, sim.balance.grow_seconds + 0.1)
 	sim.harvest(field)
-	_check_equal(sim.harvest(field), false, "regrow mode needs time")
-	sim.harvest_mode = FarmSim.HarvestMode.STAY_RIPE
+	_check_equal(sim.harvest(field), false, "right after harvesting")
 	_advance(sim, sim.balance.grow_seconds + 0.1)
-	_check_equal(sim.harvest(field) and sim.harvest(field), true, "stays ripe")
+	_check_equal(sim.harvest(field), true, "after regrowing")
 
 
 func test_worker_harvests_alone_at_its_own_pace() -> void:
-	var sim := _new_farm()
-	sim.harvest_mode = FarmSim.HarvestMode.STAY_RIPE
+	# Plenty of ripe farmland, so only the worker's speed limits the result.
+	var sim := _new_farm_with_fields(10)
 	_advance(sim, sim.balance.grow_seconds + 0.1)
 	sim.food = sim.get_worker_cost()
 	_check_equal(sim.hire_worker(), true, "hired")
@@ -97,32 +108,26 @@ func test_worker_harvests_alone_at_its_own_pace() -> void:
 
 
 func test_workers_take_turns_between_fields() -> void:
-	var sim := _new_farm()
-	sim.harvest_mode = FarmSim.HarvestMode.STAY_RIPE
+	var sim := _new_farm_with_fields(5)
 	sim.food = 1000
-	sim.buy_farmland_at(Vector2i(2, 0))
 	sim.hire_worker()
 	_advance(sim, sim.balance.grow_seconds + 0.1)
 	var visited: Dictionary[Vector2i, bool] = {}
 	sim.harvested.connect(func(hex: Vector2i, _by_worker: bool) -> void: visited[hex] = true)
-	_advance(sim, sim.balance.worker_harvest_seconds * 2.0 + 0.1)
-	_check_equal(visited.size(), 2, "both fields")
+	_advance(sim, sim.balance.worker_harvest_seconds * 5.0 + 0.1)
+	_check_equal(visited.size(), 5, "every field")
 
 
-func test_random_expansion_fills_the_map_then_stops() -> void:
-	var sim := _new_farm()
-	sim.food = 1_000_000_000
-	while sim.buy_random_farmland():
-		pass
+func test_farm_can_fill_the_map_then_stops() -> void:
+	var sim := _new_farm_with_fields(90)
 	_check_equal(sim.farmland.size(), 90, "every hex but the farmstead")
 	_check_equal(sim.farmland.has(sim.farmstead_hex), false, "farmstead kept")
+	sim.food = 1_000_000_000
 	_check_equal(sim.can_buy_farmland(), false, "nothing left to buy")
 
 
 func _new_sim() -> FarmSim:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	return FarmSim.new(HexMath.hexes_in_range(Vector2i.ZERO, 5), FarmBalance.new(), rng)
+	return FarmSim.new(HexMath.hexes_in_range(Vector2i.ZERO, 5), FarmBalance.new())
 
 
 ## A farmstead with its first farmland at (1, 0).
@@ -130,6 +135,14 @@ func _new_farm() -> FarmSim:
 	var sim := _new_sim()
 	sim.place_farmstead(Vector2i.ZERO)
 	sim.buy_farmland_at(Vector2i(1, 0))
+	return sim
+
+
+func _new_farm_with_fields(count: int) -> FarmSim:
+	var sim := _new_farm()
+	while sim.farmland.size() < count:
+		sim.food = sim.get_farmland_cost()
+		sim.buy_farmland_at(sim.get_expansion_hexes()[0])
 	return sim
 
 

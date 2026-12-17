@@ -7,13 +7,7 @@ extends RefCounted
 signal changed
 signal harvested(hex: Vector2i, by_worker: bool)
 
-enum HarvestMode {
-	REGROW, ## Harvesting clears the farmland and it has to grow again.
-	STAY_RIPE, ## Grown farmland stays ripe and can be harvested without limit.
-}
-
 var balance: FarmBalance
-var harvest_mode := HarvestMode.REGROW
 
 var food := 0
 var has_farmstead := false
@@ -30,16 +24,10 @@ var _map: Dictionary[Vector2i, bool] = {}
 var _worker_cooldowns: Array[float] = []
 # Where workers resume looking for ripe farmland, so every field gets a turn.
 var _next_field := 0
-var _rng: RandomNumberGenerator
 
 
-func _init(
-		map_hexes: Array[Vector2i],
-		farm_balance: FarmBalance,
-		rng := RandomNumberGenerator.new(),
-) -> void:
+func _init(map_hexes: Array[Vector2i], farm_balance: FarmBalance) -> void:
 	balance = farm_balance
-	_rng = rng
 	for hex in map_hexes:
 		_map[hex] = true
 
@@ -109,13 +97,6 @@ func buy_farmland_at(hex: Vector2i) -> bool:
 	return true
 
 
-func buy_random_farmland() -> bool:
-	if not can_buy_farmland():
-		return false
-	var options := get_expansion_hexes()
-	return buy_farmland_at(options[_rng.randi_range(0, options.size() - 1)])
-
-
 func get_worker_cost() -> int:
 	return _scaled_cost(balance.worker_base_cost, balance.worker_cost_growth, worker_count)
 
@@ -137,7 +118,8 @@ func is_ripe(hex: Vector2i) -> bool:
 	return farmland.has(hex) and farmland[hex] >= 1.0
 
 
-## Harvests by hand. Returns false if there is nothing ripe on [param hex].
+## Harvests by hand, after which the farmland has to grow again.
+## Returns false if there is nothing ripe on [param hex].
 func harvest(hex: Vector2i) -> bool:
 	return _harvest(hex, false)
 
@@ -145,8 +127,7 @@ func harvest(hex: Vector2i) -> bool:
 func _harvest(hex: Vector2i, by_worker: bool) -> bool:
 	if not is_ripe(hex):
 		return false
-	if harvest_mode == HarvestMode.REGROW:
-		farmland[hex] = 0.0
+	farmland[hex] = 0.0
 	food += balance.food_per_harvest
 	harvested.emit(hex, by_worker)
 	changed.emit()

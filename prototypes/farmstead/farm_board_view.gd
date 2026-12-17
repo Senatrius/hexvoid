@@ -1,9 +1,11 @@
 class_name FarmBoardView
 extends Node2D
-## Draws a FarmSim as a plain hex grid and reports which hex was clicked.
+## Draws a FarmSim as a plain hex grid and reports clicks and sweeps on it.
 ## Placeholder visuals: it only reads the simulation and never changes it.
 
 signal hex_clicked(hex: Vector2i)
+## The mouse moved over this hex with the left button held.
+signal hex_swept(hex: Vector2i)
 
 const GRID_LINE := Color("737b8c")
 const HOVER_LINE := Color("ffffff")
@@ -47,6 +49,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_hovered = _hex_at(event)
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			_sweep(event)
 	elif event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT:
 		var hex: Variant = _hex_at(event)
@@ -87,6 +91,16 @@ func _draw_hex(hex: Vector2i, fill: float, color: Color, filled := true) -> void
 	else:
 		points.append(points[0])
 		draw_polyline(points, color, 2.0, true)
+
+
+# A fast mouse can jump over several hexes between two events, so the whole
+# path since the last event counts, not just where the pointer ended up.
+func _sweep(event: InputEventMouseMotion) -> void:
+	var motion := make_input_local(event) as InputEventMouseMotion
+	var start := motion.position - motion.relative
+	for hex in HexMath.hexes_on_line(start, motion.position, hex_size):
+		if _map_hexes.has(hex):
+			hex_swept.emit(hex)
 
 
 func _hex_at(event: InputEventMouse) -> Variant:

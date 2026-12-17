@@ -2,8 +2,6 @@ extends Node2D
 ## Playable test of the farmstead loop: place, grow, harvest, expand, automate.
 ## Connects FarmSim to the board and the side panel. No game rules live here.
 
-enum ExpansionMode { CHOOSE, RANDOM }
-
 @export var balance: FarmBalance
 @export_range(1, 20) var map_radius := 5
 
@@ -18,18 +16,15 @@ var _is_placing_farmland := false
 @onready var _worker_label: Label = %WorkerLabel
 @onready var _farmland_button: Button = %FarmlandButton
 @onready var _worker_button: Button = %WorkerButton
-@onready var _harvest_option: OptionButton = %HarvestOption
-@onready var _expansion_option: OptionButton = %ExpansionOption
 @onready var _restart_button: Button = %RestartButton
 
 
 func _ready() -> void:
 	_board.hex_clicked.connect(_on_hex_clicked)
+	_board.hex_swept.connect(_on_hex_swept)
 	_panel.mouse_entered.connect(_board.clear_hover)
 	_farmland_button.pressed.connect(_on_farmland_button_pressed)
 	_worker_button.pressed.connect(func() -> void: _sim.hire_worker())
-	_harvest_option.item_selected.connect(_on_harvest_option_selected)
-	_expansion_option.item_selected.connect(_on_expansion_option_selected)
 	_restart_button.pressed.connect(_start_new_farm)
 	get_viewport().size_changed.connect(_center_board)
 	_center_board.call_deferred()
@@ -51,7 +46,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _start_new_farm() -> void:
 	var map_hexes := HexMath.hexes_in_range(Vector2i.ZERO, map_radius)
 	_sim = FarmSim.new(map_hexes, balance)
-	_sim.harvest_mode = _harvest_option.selected as FarmSim.HarvestMode
 	_sim.changed.connect(_refresh)
 	_board.show_farm(_sim, map_hexes)
 	_set_placing_farmland(false)
@@ -93,7 +87,7 @@ func _get_hint() -> String:
 		return "Place your first farmland on a blue hex. It's free."
 	if _is_placing_farmland:
 		return "Pick a blue hex. Right-click or Esc cancels."
-	return "Click yellow farmland to harvest it."
+	return "Click yellow farmland to harvest it, or hold and sweep across it."
 
 
 func _center_board() -> void:
@@ -115,18 +109,10 @@ func _on_hex_clicked(hex: Vector2i) -> void:
 		_sim.harvest(hex)
 
 
+# Sweeping only ever harvests, so a drag can't buy or place anything.
+func _on_hex_swept(hex: Vector2i) -> void:
+	_sim.harvest(hex)
+
+
 func _on_farmland_button_pressed() -> void:
-	if _is_placing_farmland:
-		_set_placing_farmland(false)
-	elif _expansion_option.selected == ExpansionMode.RANDOM:
-		_sim.buy_random_farmland()
-	else:
-		_set_placing_farmland(true)
-
-
-func _on_harvest_option_selected(index: int) -> void:
-	_sim.harvest_mode = index as FarmSim.HarvestMode
-
-
-func _on_expansion_option_selected(_index: int) -> void:
-	_set_placing_farmland(false)
+	_set_placing_farmland(not _is_placing_farmland)

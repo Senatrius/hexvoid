@@ -67,30 +67,6 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="TestLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
-layout_mode = 2
-text = "Test switches"
-
-[node name="HarvestOption" type="OptionButton" parent="Hud/Panel/Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-selected = 0
-item_count = 2
-popup/item_0/text = "Harvest: regrows"
-popup/item_0/id = 0
-popup/item_1/text = "Harvest: stays ripe"
-popup/item_1/id = 1
-
-[node name="ExpansionOption" type="OptionButton" parent="Hud/Panel/Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-selected = 0
-item_count = 2
-popup/item_0/text = "Expansion: I choose"
-popup/item_0/id = 0
-popup/item_1/text = "Expansion: random"
-popup/item_1/id = 1
-
 [node name="RestartButton" type="Button" parent="Hud/Panel/Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
