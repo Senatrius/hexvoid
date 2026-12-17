@@ -16,6 +16,8 @@ const SOIL_COLORS: Dictionary[TerrainMap.Soil, Color] = {
 }
 const HOVER_LINE := Color("ffffff")
 const FARMSTEAD := Color("b5533c")
+const LUMBER_CAMP := Color("7a4fa3")
+const IN_REACH := Color("ff9d5c")
 const FIELD_EDGE := Color("e8d9a8")
 const SPROUT := Color("7fb04f")
 const RIPE := Color("f2c84b")
@@ -28,6 +30,8 @@ const FLASH_SECONDS := 0.15
 
 ## Hexes drawn as valid spots for whatever is being placed.
 var placeable_hexes: Array[Vector2i] = []
+## Forests marked as worked by the lumber camp being placed or inspected.
+var reached_forests: Array[Vector2i] = []
 
 var _sim: FarmSim
 var _terrain: TerrainMap
@@ -79,10 +83,14 @@ func _draw() -> void:
 		_draw_forest(hex, _sim.forests[hex])
 	for hex in placeable_hexes:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
+	for hex in reached_forests:
+		_draw_hex(hex, 0.86, IN_REACH, false)
 	for hex in _flashes:
 		_draw_hex(hex, 0.95, Color(Color.WHITE, 0.7 * _flashes[hex] / FLASH_SECONDS))
 	if _sim.has_farmstead:
 		_draw_hex(_sim.farmstead_hex, 0.9, FARMSTEAD)
+	for hex in _sim.lumber_camps:
+		_draw_hex(hex, 0.9, LUMBER_CAMP)
 	if _hovered != null:
 		_draw_hex(_hovered, 0.97, HOVER_LINE, false)
 

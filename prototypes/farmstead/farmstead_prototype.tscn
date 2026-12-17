@@ -31,7 +31,7 @@ theme_override_constants/margin_bottom = 16
 
 [node name="Rows" type="VBoxContainer" parent="Hud/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="HintLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
 unique_name_in_owner = true
@@ -57,7 +57,16 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="CampLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="CampButton" type="Button" parent="Hud/Panel/Margin/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -69,7 +78,7 @@ layout_mode = 2
 
 [node name="HoverLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 120)
+custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 autowrap_mode = 3
 

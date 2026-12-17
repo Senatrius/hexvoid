@@ -1,23 +1,29 @@
 extends SceneTree
 ## Headless rule tests. Run from the project folder:
 ##   godot --headless -s res://tests/run_tests.gd
-## Exits with code 1 if anything fails. Every method named test_* is run.
+## Exits with code 1 if a check fails or a script error occurs. Every method named test_* is run.
 
 const TICK := 1.0 / 60.0
 
 var _failures := 0
+var _error_counter := ErrorCounter.new()
 
 
 func _initialize() -> void:
+	OS.add_logger(_error_counter)
 	var count := 0
 	for method in get_method_list():
 		var method_name: String = method.name
 		if method_name.begins_with("test_"):
 			count += 1
 			var failures_before := _failures
+			var errors_before := _error_counter.count
 			call(method_name)
+			if _error_counter.count > errors_before:
+				_failures += 1
 			print("%s  %s" % ["ok  " if _failures == failures_before else "FAIL", method_name])
 	print("%d tests, %d failed checks" % [count, _failures])
+	OS.remove_logger(_error_counter)
 	quit(1 if _failures > 0 else 0)
 
 
@@ -194,6 +200,73 @@ func test_workers_cost_food_and_wood() -> void:
 	_check_equal([sim.food, sim.wood], [0, 0], "both spent")
 
 
+func test_camp_cost_and_placement() -> void:
+	var sim := _new_farm(_new_flat_terrain([Vector2i(-3, 0)]))
+	var site := Vector2i(-2, 0)
+	sim.food = sim.get_lumber_camp_cost()
+	sim.wood = sim.get_lumber_camp_wood_cost() - 1
+	_check_equal(sim.buy_lumber_camp_at(site), false, "too little wood")
+	sim.wood += 1
+	_check_equal(sim.buy_lumber_camp_at(Vector2i(-3, 0)), false, "on forest")
+	_check_equal(sim.buy_lumber_camp_at(Vector2i.ZERO), false, "on farmstead")
+	_check_equal(sim.buy_lumber_camp_at(Vector2i(1, 0)), false, "on farmland")
+	_check_equal(sim.buy_lumber_camp_at(Vector2i(3, 0)), false, "no forest in reach")
+	_check_equal(sim.buy_lumber_camp_at(site), true, "valid site")
+	_check_equal([sim.food, sim.wood], [0, 0], "both spent")
+	sim.food = 1000
+	_check_equal(sim.buy_farmland_at(site), false, "farmland can't replace a camp")
+
+
+func test_camp_chops_only_forests_in_reach() -> void:
+	# The first two forests are 1 and 2 hexes from the camp, the last one 3.
+	var sim := _new_farm(_new_flat_terrain([Vector2i(-3, 0), Vector2i(-4, 0), Vector2i(-5, 0)]))
+	_add_camp(sim, Vector2i(-2, 0))
+	_advance(sim, sim.balance.camp_chop_seconds * 3.0 + 0.1)
+	_check_equal(sim.wood, 2 * sim.balance.wood_per_chop, "two chops")
+	_check_equal(sim.forests[Vector2i(-5, 0)], 1.0, "far forest untouched")
+
+
+func test_camp_speed_is_the_limit_with_many_forests() -> void:
+	var forests := HexMath.hexes_in_range(Vector2i(-3, 0), 2)
+	forests.erase(Vector2i(-3, 0))
+	forests.erase(Vector2i(-1, 0))
+	var sim := _new_farm(_new_flat_terrain(forests))
+	_add_camp(sim, Vector2i(-3, 0))
+	_advance(sim, sim.balance.camp_chop_seconds * 20.0 + 0.1)
+	_check_equal(sim.wood, 20 * sim.balance.wood_per_chop, "twenty chops")
+
+
+func test_camps_sharing_forests_do_not_double_the_wood() -> void:
+	var forests: Array[Vector2i] = [Vector2i(-3, 0), Vector2i(-3, 1)]
+	var alone := _new_farm(_new_flat_terrain(forests))
+	_add_camp(alone, Vector2i(-2, 0))
+	var shared := _new_farm(_new_flat_terrain(forests))
+	_add_camp(shared, Vector2i(-2, 0))
+	_add_camp(shared, Vector2i(-4, 1))
+	_advance(alone, 125.0)
+	_advance(shared, 125.0)
+	_check_equal(shared.wood <= alone.wood + forests.size(), true, "regrowth is the limit")
+
+
+func test_camp_survives_losing_its_forests() -> void:
+	var forest := Vector2i(2, 0)
+	var sim := _new_farm(_new_flat_terrain([forest]))
+	_add_camp(sim, Vector2i(3, 0))
+	sim.food = sim.get_farmland_cost()
+	sim.buy_farmland_at(forest)
+	sim.wood = 0
+	_advance(sim, 30.0)
+	_check_equal(sim.wood, 0, "nothing left to chop")
+
+
+func test_camp_lets_the_player_chop_distant_forest() -> void:
+	var forest := Vector2i(-4, 0)
+	var sim := _new_farm(_new_flat_terrain([forest]))
+	_check_equal(sim.chop(forest), false, "before the camp")
+	_add_camp(sim, Vector2i(-2, 0))
+	_check_equal(sim.chop(forest), true, "with the camp")
+
+
 func test_terrain_is_repeatable_and_evenly_supplied() -> void:
 	var hexes := HexMath.hexes_in_range(Vector2i.ZERO, 5)
 	var first := TerrainMap.generate(hexes, 7)
@@ -239,6 +312,12 @@ func _new_farm_with_fields(count: int) -> FarmSim:
 	return sim
 
 
+func _add_camp(sim: FarmSim, hex: Vector2i) -> void:
+	sim.food = sim.get_lumber_camp_cost()
+	sim.wood = sim.get_lumber_camp_wood_cost()
+	_check_equal(sim.buy_lumber_camp_at(hex), true, "camp built")
+
+
 func _advance(sim: FarmSim, seconds: float) -> void:
 	for i in roundi(seconds / TICK):
 		sim.tick(TICK)
@@ -248,3 +327,15 @@ func _check_equal(actual: Variant, expected: Variant, what: String) -> void:
 	if actual != expected:
 		_failures += 1
 		printerr("  %s: expected %s, got %s" % [what, expected, actual])
+
+
+## A script error stops a test early without failing any check, so errors are
+## counted separately.
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String,
+			_rationale: String, _editor_notify: bool, error_type: int,
+			_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == Logger.ERROR_TYPE_SCRIPT:
+			count += 1

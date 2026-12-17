@@ -22,6 +22,16 @@ extends Resource
 ## Wood from clearing a fully grown forest for farmland. Happens only once.
 @export_range(0, 100, 1, "or_greater") var wood_from_clearing := 4
 
+@export_group("Lumber camps")
+## How many hexes away a camp can chop.
+@export_range(1, 5) var camp_reach := 2
+## Seconds a camp needs between two chops.
+@export_range(0.1, 60.0, 0.1, "or_greater") var camp_chop_seconds := 2.0
+@export_range(0, 1000, 1, "or_greater") var camp_base_cost := 60
+@export_range(0, 1000, 1, "or_greater") var camp_base_wood_cost := 10
+## Applies to both the food and the wood cost.
+@export_range(1.0, 3.0, 0.01) var camp_cost_growth := 1.6
+
 @export_group("Workers")
 @export_range(1, 1000, 1, "or_greater") var worker_base_cost := 40
 @export_range(0, 1000, 1, "or_greater") var worker_base_wood_cost := 5

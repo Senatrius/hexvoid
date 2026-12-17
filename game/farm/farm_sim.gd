@@ -1,9 +1,10 @@
 class_name FarmSim
 extends RefCounted
-## Rules and state of one farmstead and the land around it. Has no nodes, input or drawing, so it can
-## run headless in tests and be displayed by any view.
+## Rules and state of one farmstead, its lumber camps and the land around them.
+## Has no nodes, input or drawing, so it can run headless in tests and be
+## displayed by any view.
 
-## Food, wood, land or workers changed.
+## Food, wood, land, buildings or workers changed.
 signal changed
 signal harvested(hex: Vector2i, by_worker: bool)
 signal chopped(hex: Vector2i)
@@ -18,6 +19,8 @@ var farmstead_hex := Vector2i.ZERO
 var farmland: Dictionary[Vector2i, float] = {}
 ## Growth of each forest, from 0.0 (just chopped) to 1.0 (fully grown).
 var forests: Dictionary[Vector2i, float] = {}
+
+var lumber_camps: Dictionary[Vector2i, LumberCamp] = {}
 
 var worker_count: int:
 	get:
@@ -51,6 +54,15 @@ func tick(delta: float) -> void:
 			_worker_cooldowns[i] += balance.worker_harvest_seconds
 		else:
 			_worker_cooldowns[i] = 0.0
+	for hex in lumber_camps:
+		var camp := lumber_camps[hex]
+		camp.cooldown -= delta
+		if camp.cooldown > 0.0:
+			continue
+		if _chop_next_grown_forest(camp):
+			camp.cooldown += balance.camp_chop_seconds
+		else:
+			camp.cooldown = 0.0
 
 
 func can_place_farmstead(hex: Vector2i) -> bool:
@@ -151,10 +163,14 @@ func harvest(hex: Vector2i) -> bool:
 	return _harvest(hex, false)
 
 
-## Only forests next to the farmstead or farmland are close enough to chop.
+## Hand chopping needs a forest next to the farmstead or farmland, or within
+## reach of a lumber camp.
 func can_reach_forest(hex: Vector2i) -> bool:
 	if not forests.has(hex):
 		return false
+	for camp_hex in lumber_camps:
+		if HexMath.distance(camp_hex, hex) <= balance.camp_reach:
+			return true
 	for neighbor in HexMath.neighbors(hex):
 		if farmland.has(neighbor) or (has_farmstead and neighbor == farmstead_hex):
 			return true
@@ -163,13 +179,64 @@ func can_reach_forest(hex: Vector2i) -> bool:
 
 ## Chops a fully grown forest by hand, after which it has to grow back.
 func chop(hex: Vector2i) -> bool:
-	if not can_reach_forest(hex) or forests[hex] < 1.0:
+	return can_reach_forest(hex) and _chop(hex)
+
+
+func get_lumber_camp_cost() -> int:
+	return _scaled_cost(balance.camp_base_cost, balance.camp_cost_growth, lumber_camps.size())
+
+
+func get_lumber_camp_wood_cost() -> int:
+	return _scaled_cost(balance.camp_base_wood_cost, balance.camp_cost_growth, lumber_camps.size())
+
+
+func can_afford_lumber_camp() -> bool:
+	return has_farmstead and food >= get_lumber_camp_cost() and wood >= get_lumber_camp_wood_cost()
+
+
+## Camps stand on open ground anywhere on the map, near at least one forest.
+func can_place_lumber_camp(hex: Vector2i) -> bool:
+	return _is_free(hex) and not forests.has(hex) and not get_forests_in_camp_reach(hex).is_empty()
+
+
+func get_lumber_camp_sites() -> Array[Vector2i]:
+	return _terrain.soil.keys().filter(can_place_lumber_camp)
+
+
+## Forests a camp on [param camp_hex] works, or would work if built there.
+func get_forests_in_camp_reach(camp_hex: Vector2i) -> Array[Vector2i]:
+	return HexMath.hexes_in_range(camp_hex, balance.camp_reach).filter(
+			func(hex: Vector2i) -> bool: return forests.has(hex))
+
+
+func buy_lumber_camp_at(hex: Vector2i) -> bool:
+	if not can_afford_lumber_camp() or not can_place_lumber_camp(hex):
+		return false
+	food -= get_lumber_camp_cost()
+	wood -= get_lumber_camp_wood_cost()
+	lumber_camps[hex] = LumberCamp.new(hex, balance.camp_chop_seconds)
+	changed.emit()
+	return true
+
+
+func _chop(hex: Vector2i) -> bool:
+	if forests[hex] < 1.0:
 		return false
 	forests[hex] = 0.0
 	wood += balance.wood_per_chop
 	chopped.emit(hex)
 	changed.emit()
 	return true
+
+
+func _chop_next_grown_forest(camp: LumberCamp) -> bool:
+	var hexes := get_forests_in_camp_reach(camp.hex)
+	for step in hexes.size():
+		var index := (camp.next_forest + step) % hexes.size()
+		if _chop(hexes[index]):
+			camp.next_forest = (index + 1) % hexes.size()
+			return true
+	return false
 
 
 func _harvest(hex: Vector2i, by_worker: bool) -> bool:
@@ -193,8 +260,21 @@ func _harvest_next_ripe_field() -> bool:
 
 
 func _is_free(hex: Vector2i) -> bool:
-	return _terrain.soil.has(hex) and hex != farmstead_hex and not farmland.has(hex)
+	return _terrain.soil.has(hex) and hex != farmstead_hex \
+			and not farmland.has(hex) and not lumber_camps.has(hex)
 
 
 func _scaled_cost(base: int, growth: float, owned: int) -> int:
 	return ceili(base * pow(growth, owned))
+
+
+class LumberCamp:
+	var hex: Vector2i
+	## Seconds until the camp can chop again.
+	var cooldown: float
+	## Where the camp resumes looking, so every forest gets a turn.
+	var next_forest := 0
+
+	func _init(camp_hex: Vector2i, first_cooldown: float) -> void:
+		hex = camp_hex
+		cooldown = first_cooldown
