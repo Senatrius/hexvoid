@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://b5h33wbnq8n5k"]
+
+[ext_resource type="Script" uid="uid://dcfyb4miwfhao" path="res://prototypes/farmstead/farmstead_prototype.gd" id="1_main"]
+[ext_resource type="Resource" uid="uid://dai2tku4mxt12" path="res://game/farm/farm_balance.tres" id="2_balance"]
+[ext_resource type="Script" uid="uid://d36k75yaafsm6" path="res://prototypes/farmstead/farm_board_view.gd" id="3_board"]
+
+[node name="FarmsteadPrototype" type="Node2D"]
+script = ExtResource("1_main")
+balance = ExtResource("2_balance")
+
+[node name="Board" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_board")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Panel" type="PanelContainer" parent="Hud"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 0)
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 260.0
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Hud/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="Rows" type="VBoxContainer" parent="Hud/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HintLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="FoodLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+
+[node name="FarmlandLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="WorkerLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="WorkerButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Hud/Panel/Margin/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="TestLabel" type="Label" parent="Hud/Panel/Margin/Rows"]
+layout_mode = 2
+text = "Test switches"
+
+[node name="HarvestOption" type="OptionButton" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 2
+popup/item_0/text = "Harvest: regrows"
+popup/item_0/id = 0
+popup/item_1/text = "Harvest: stays ripe"
+popup/item_1/id = 1
+
+[node name="ExpansionOption" type="OptionButton" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 2
+popup/item_0/text = "Expansion: I choose"
+popup/item_0/id = 0
+popup/item_1/text = "Expansion: random"
+popup/item_1/id = 1
+
+[node name="RestartButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Restart"
