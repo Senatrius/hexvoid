@@ -37,13 +37,13 @@ theme_override_styles/panel = SubResource("solid_panel")
 [node name="Margin" type="MarginContainer" parent="Hud/Panel" unique_id=1790245556]
 layout_mode = 2
 theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_bottom = 10
 
 [node name="Rows" type="VBoxContainer" parent="Hud/Panel/Margin" unique_id=146817184]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 
 [node name="HintLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=2036662043]
 unique_name_in_owner = true
@@ -51,19 +51,19 @@ custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Stocks" type="HBoxContainer" parent="Hud/Panel/Margin/Rows"]
+[node name="Stocks" type="VBoxContainer" parent="Hud/Panel/Margin/Rows"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = -2
 
 [node name="FoodLabel" type="Label" parent="Hud/Panel/Margin/Rows/Stocks" unique_id=687713516]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 19
 
 [node name="WoodLabel" type="Label" parent="Hud/Panel/Margin/Rows/Stocks" unique_id=531462550]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 19
 
 [node name="CountsLabel" type="Label" parent="Hud/Panel/Margin/Rows" unique_id=1118647733]
 unique_name_in_owner = true
@@ -73,7 +73,7 @@ autowrap_mode = 3
 
 [node name="FarmsteadButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1054471655]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
@@ -81,19 +81,19 @@ autowrap_mode = 3
 
 [node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1113660904]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 focus_mode = 0
 
 [node name="WorkerButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2006192272]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 focus_mode = 0
 
 [node name="CampButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=525005826]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
@@ -101,7 +101,15 @@ autowrap_mode = 3
 
 [node name="HutButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1688105532]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="StorehouseButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
@@ -109,7 +117,7 @@ autowrap_mode = 3
 
 [node name="ImproveButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2002867984]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 focus_mode = 0
 

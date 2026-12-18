@@ -109,8 +109,12 @@ func _get_stock(ingredient: Variant) -> float:
 	return _stocks.get(ingredient, 0.0)
 
 
+# Gains stop at the cap, whatever was already above it stays.
 func _add(ingredient: Variant, amount: float) -> void:
-	_stocks[ingredient] = _get_stock(ingredient) + amount
+	var stock := _get_stock(ingredient)
+	if amount > 0.0:
+		amount = maxf(minf(amount, _sim.get_storage(ingredient) - stock), 0.0)
+	_stocks[ingredient] = stock + amount
 
 
 func _at_speed(per_second: PackedFloat64Array, speed: float) -> float:
@@ -194,6 +198,9 @@ func _craft(delta: float) -> void:
 		for ingredient: Variant in ingredients:
 			share = minf(share, shares[ingredient])
 		var amount := _get_craft_amount(hex, delta) * share
+		# A full product stops the building, as it does while playing.
+		var room := _sim.get_storage(building.definition) - _get_stock(building.definition)
+		amount = clampf(amount, 0.0, room / _sim.get_products_per_batch(hex))
 		for ingredient: Variant in ingredients:
 			_add(ingredient, -amount * ingredients[ingredient])
 		building.progress += amount

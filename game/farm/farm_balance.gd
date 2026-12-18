@@ -102,6 +102,22 @@ extends Resource
 ## Neighbours can never bring the fuel below this share.
 @export_range(0.0, 1.0, 0.05) var least_heating_share := 0.3
 
+@export_group("Storage")
+## What the camp holds of each resource before any storehouse. What arrives
+## at a full camp is lost.
+@export_range(1, 10000000, 1, "or_greater") var food_storage := 10000
+@export_range(1, 10000000, 1, "or_greater") var wood_storage := 2000
+## For every mineral and every product, times its own storage_scale.
+@export_range(1, 10000000, 1, "or_greater") var mineral_storage := 500
+@export_range(1, 10000000, 1, "or_greater") var product_storage := 500
+## Every storehouse multiplies all caps by this.
+@export_range(1.0, 10.0, 0.05) var storehouse_storage_growth := 1.5
+@export_range(0, 1000000, 1, "or_greater") var storehouse_base_cost := 1500
+@export_range(0, 1000000, 1, "or_greater") var storehouse_base_wood_cost := 300
+## Kept no higher than storehouse_storage_growth, so a full camp can always
+## afford the next storehouse.
+@export_range(1.0, 10.0, 0.05) var storehouse_cost_growth := 1.5
+
 @export_group("Carriers and roads")
 ## Units one carrier takes on a trip, whatever they are.
 @export_range(1, 10000, 1, "or_greater") var carrier_load := 30

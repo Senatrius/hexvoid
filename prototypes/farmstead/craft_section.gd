@@ -49,8 +49,9 @@ func refresh(sim: FarmSim, is_placing: bool) -> void:
 	_build_button.disabled = not is_placing and not sim.can_afford_craft_building(_definition)
 
 	_staff_row.visible = sim.count_craft_buildings(_definition) > 0
-	_product_label.text = "%s: %s" % [_definition.product_name,
-			CostText.amount(sim.get_product_count(_definition))]
+	_product_label.text = "%s: %s/%s" % [_definition.product_name,
+			CostText.amount(sim.get_product_count(_definition)),
+			CostText.amount(sim.get_storage(_definition))]
 	_worker_label.text = str(sim.count_craft_workers(_definition))
 	_remove_button.disabled = sim.count_craft_workers(_definition) == 0
 	_add_button.disabled = sim.idle_worker_count == 0

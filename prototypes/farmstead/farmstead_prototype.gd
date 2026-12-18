@@ -5,7 +5,9 @@ extends Node2D
 ## hidden until buildings stand close enough to see it.
 ## Connects FarmSim to the board and the side panels. No game rules live here.
 
-enum Placing { NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT, CRAFT_BUILDING, BETTER_BUILDING }
+enum Placing {
+	NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT, CRAFT_BUILDING, BETTER_BUILDING, STOREHOUSE,
+}
 
 const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 	TerrainMap.Soil.POOR: "Poor soil",
@@ -58,6 +60,7 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _worker_button: Button = %WorkerButton
 @onready var _camp_button: Button = %CampButton
 @onready var _hut_button: Button = %HutButton
+@onready var _storehouse_button: Button = %StorehouseButton
 @onready var _improve_button: Button = %ImproveButton
 @onready var _hover_label: Label = %HoverLabel
 @onready var _autosave_timer: Timer = %AutosaveTimer
@@ -92,6 +95,7 @@ func _ready() -> void:
 	_farmland_button.pressed.connect(_toggle_placing.bind(Placing.FARMLAND))
 	_camp_button.pressed.connect(_toggle_placing.bind(Placing.LUMBER_CAMP))
 	_hut_button.pressed.connect(_toggle_placing.bind(Placing.HUT))
+	_storehouse_button.pressed.connect(_toggle_placing.bind(Placing.STOREHOUSE))
 	_improve_button.pressed.connect(_toggle_placing.bind(Placing.BETTER_BUILDING))
 	_worker_button.pressed.connect(func() -> void: _sim.hire_worker())
 	_restart_button.pressed.connect(_start_settlement)
@@ -246,8 +250,8 @@ func _refresh() -> void:
 	if _selected_hex != null and not _can_select(_selected_hex):
 		_selected_hex = null
 	var has_farmstead := not _sim.farmsteads.is_empty()
-	_food_label.text = "Food: " + CostText.amount(_sim.food)
-	_wood_label.text = "Wood: " + CostText.amount(_sim.wood)
+	_food_label.text = "Food: " + _describe_stock(&"food")
+	_wood_label.text = "Wood: " + _describe_stock(&"wood")
 	_wood_label.visible = _sim.wood > 0 or _sim.are_lumber_camps_unlocked
 	_counts_label.text = _describe_settlement()
 	_counts_label.visible = has_farmstead
@@ -267,6 +271,9 @@ func _refresh() -> void:
 			CostText.cost(_sim.get_hut_cost(), _sim.get_hut_wood_cost(),
 					_sim.get_materials(ResearchDefinition.Place.HOMES)),
 			_sim.can_afford_hut())
+	_refresh_placing_button(_storehouse_button, Placing.STOREHOUSE, "Storehouse",
+			CostText.cost(_sim.get_storehouse_cost(), _sim.get_storehouse_wood_cost()),
+			_sim.can_afford_storehouse())
 	var has_room := _sim.worker_count < _sim.get_housing()
 	_worker_button.text = "Worker (%s)" % (
 			CostText.cost(_sim.get_worker_cost(), 0) if has_room else "no room")
@@ -275,6 +282,7 @@ func _refresh() -> void:
 	_worker_button.visible = has_farmstead
 	_camp_button.visible = _sim.are_lumber_camps_unlocked
 	_hut_button.visible = _sim.are_huts_unlocked()
+	_storehouse_button.visible = not _sim.huts.is_empty()
 	_improve_button.visible = _sim.are_tiers_unlocked()
 	_improve_button.text = "Cancel" if _placing == Placing.BETTER_BUILDING \
 			else "Improve a building"
@@ -374,7 +382,7 @@ func _get_placeable_hexes() -> Array[Vector2i]:
 			return _sim.get_expansion_hexes()
 		Placing.LUMBER_CAMP:
 			return _sim.get_lumber_camp_sites()
-		Placing.HUT, Placing.CRAFT_BUILDING:
+		Placing.HUT, Placing.CRAFT_BUILDING, Placing.STOREHOUSE:
 			return _sim.get_village_sites()
 		Placing.BETTER_BUILDING:
 			return _sim.get_improvable_hexes()
@@ -416,6 +424,8 @@ func _get_hint() -> String:
 			return "Pick a green-edged hex. Point at it to see what a hut would use there."
 		Placing.CRAFT_BUILDING:
 			return "Pick a green-edged hex in the village. Trees there are cleared."
+		Placing.STOREHOUSE:
+			return "Pick a green-edged hex in the village. Each storehouse lets the camp hold %d%% more of everything." % roundi((balance.storehouse_storage_growth - 1.0) * 100.0)
 		Placing.BETTER_BUILDING:
 			return "Pick a green-edged building to rebuild. Point at any building to see the cost."
 	if _sim.farmsteads.is_empty():
@@ -484,7 +494,7 @@ func _describe_hex(hex: Variant) -> String:
 
 
 func _is_building(hex: Vector2i) -> bool:
-	return _sim.huts.has(hex) or _sim.get_workplace(hex) != null
+	return _sim.huts.has(hex) or _sim.storehouses.has(hex) or _sim.get_workplace(hex) != null
 
 
 ## Everything that stands on a hex and can be taken down again.
@@ -546,6 +556,9 @@ func _describe_carrier(hex: Vector2i) -> String:
 
 
 func _describe_building_itself(hex: Vector2i) -> String:
+	if _sim.storehouses.has(hex):
+		return "Storehouse: the camp holds %d%% more of everything" % roundi(
+				(balance.storehouse_storage_growth - 1.0) * 100.0)
 	if _sim.farmland.has(hex):
 		return "Field on %s, %s land\n%d food per harvest, ripens in %.1f s" % [
 				SOIL_NAMES[_terrain.soil[hex]].to_lower(), _describe_climate(hex).to_lower(),
@@ -587,6 +600,12 @@ func _describe_climate(hex: Vector2i) -> String:
 			return "Hot"
 		_:
 			return "Temperate"
+
+
+## Amount and cap, like 4.5K/10.0K, kept on one line.
+func _describe_stock(ingredient: Variant) -> String:
+	return "%s/%s" % [CostText.amount(_sim.get_stock(ingredient)),
+			CostText.amount(_sim.get_storage(ingredient))]
 
 
 func _describe_settlement() -> String:
@@ -684,12 +703,10 @@ func _describe_stocks() -> String:
 	var parts := PackedStringArray()
 	for mineral in balance.minerals:
 		if _sim.is_mineral_discovered(mineral):
-			parts.append("%s %s" % [mineral.display_name,
-					CostText.amount(_sim.get_mineral_count(mineral))])
+			parts.append("%s %s" % [mineral.display_name, _describe_stock(mineral)])
 	for definition in balance.craft_buildings:
 		if _sim.count_craft_buildings(definition) > 0:
-			parts.append("%s %s" % [definition.product_name,
-					CostText.amount(_sim.get_product_count(definition))])
+			parts.append("%s %s" % [definition.product_name, _describe_stock(definition)])
 	# Names and amounts stay on the same line.
 	return ", ".join(parts).replace(" ", "\u00a0").replace(",\u00a0", ", ")
 
@@ -746,6 +763,8 @@ func _try_place(hex: Vector2i) -> bool:
 			return _sim.buy_lumber_camp_at(hex)
 		Placing.HUT:
 			return _sim.buy_hut_at(hex)
+		Placing.STOREHOUSE:
+			return _sim.buy_storehouse_at(hex)
 		Placing.CRAFT_BUILDING:
 			return _sim.buy_craft_building_at(hex, _placing_definition)
 		Placing.BETTER_BUILDING:

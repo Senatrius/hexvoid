@@ -15,6 +15,7 @@ const SOIL_COLORS: Dictionary[TerrainMap.Soil, Color] = {
 }
 const FOG := Color("35383d")
 const ROAD := Color("d8c29a")
+const STOREHOUSE := Color("8a7f6e")
 const CARRIER := Color("fffbe8")
 const CARRIER_EDGE := Color("3a2f22")
 ## Laid over the land, so the soil colours still show.
@@ -147,6 +148,8 @@ func _draw() -> void:
 	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
 	for hex in _sim.huts:
 		_draw_improvable(hex, HUT, "H", "")
+	for hex in _sim.storehouses:
+		_draw_building(hex, STOREHOUSE, "St")
 	for hex in _sim.craft_buildings:
 		var building := _sim.craft_buildings[hex]
 		_draw_improvable(hex, building.definition.map_color, building.definition.map_letter,
@@ -306,16 +309,10 @@ func _draw_roads() -> void:
 		for neighbor in HexMath.neighbors(hex):
 			if _sim.transport.roads.has(neighbor) or _is_road_end(neighbor):
 				draw_line(center, (center + HexMath.to_pixel(neighbor, hex_size)) * 0.5, ROAD, width)
-	for hex in _sim.get_outposts():
-		var way := _sim.get_workplace(hex).way
-		# A building next to the camp needs no road, but still shows its link.
-		if way.size() == 2:
-			draw_line(HexMath.to_pixel(way[0], hex_size), HexMath.to_pixel(way[1], hex_size),
-					ROAD, width)
 
 
 func _is_road_end(hex: Vector2i) -> bool:
-	return hex == _sim.settlement_hex or _sim.get_workplace(hex) != null or _sim.huts.has(hex)
+	return _sim.is_town(hex) or _sim.get_workplace(hex) != null
 
 
 func _draw_carriers() -> void:

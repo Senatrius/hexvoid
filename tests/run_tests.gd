@@ -1525,6 +1525,120 @@ func test_carriers_while_away_match_playing() -> void:
 	_check_equal(results[1][1], results[0][1], "the same roads")
 
 
+func _new_capped_sim() -> FarmSim:
+	var sim := _new_farm()
+	sim.balance.food_storage = 100
+	sim.balance.wood_storage = 50
+	sim.balance.mineral_storage = 20
+	sim.balance.product_storage = 10
+	sim.balance.storehouse_storage_growth = 2.0
+	return sim
+
+
+func test_each_resource_has_its_own_cap() -> void:
+	var sim := _new_capped_sim()
+	var ore := _new_mineral_named("ore")
+	ore.storage_scale = 3.0
+	var tools := _new_craft()
+	_check_equal([sim.get_storage(&"food"), sim.get_storage(&"wood"), sim.get_storage(ore),
+			sim.get_storage(tools)], [100, 50, 60, 10], "caps")
+	sim.food = 95
+	_check_equal(sim.add_to_stock(&"food", 20), 5, "only what fits")
+	_check_equal(sim.food, 100, "full")
+	sim.wood = 0
+	_check_equal(sim.add_to_stock(&"wood", 20), 20, "wood has its own room")
+	sim.food = 500
+	_check_equal(sim.add_to_stock(&"food", 1), 0, "above the cap, nothing more")
+	_check_equal(sim.food, 500, "but nothing taken away")
+
+
+func test_full_camp_loses_what_arrives() -> void:
+	var sim := _new_capped_sim()
+	_staff(sim, Vector2i.ZERO)
+	sim.food = 99
+	for field in sim.farmland:
+		sim.farmland[field] = 1.0
+	_advance(sim, 10.0)
+	_check_equal(sim.food, 100, "stops at the cap")
+	_check_equal(sim.get_goods_on_the_way().is_empty(), true, "carriers aren't stuck")
+	sim.food = 99
+	sim.farmland[FIELD] = 1.0
+	sim.harvest(FIELD)
+	_check_equal(sim.food, 100, "clicks too")
+
+
+func test_full_product_stops_its_craft_building() -> void:
+	var sim := _new_capped_sim()
+	var craft := _new_craft()
+	var hex := _add_craft_building(sim, craft)
+	sim.food = 100
+	sim.wood = 50
+	sim.set_stock(craft, 10)
+	_check_equal(sim.can_craft(hex), false, "no room for planks")
+	var wood := sim.wood
+	sim.craft_buildings[hex].worker_count = 5
+	_advance(sim, 60.0)
+	_check_equal(sim.wood, wood, "so it uses nothing")
+
+
+func test_storehouses_raise_every_cap() -> void:
+	var sim := _new_capped_sim()
+	var ore := _new_mineral_named("ore")
+	_build_hut(sim)
+	sim.food = sim.get_storehouse_cost()
+	sim.wood = sim.get_storehouse_wood_cost()
+	var hex := sim.get_village_sites()[0]
+	_check_equal(sim.buy_storehouse_at(hex), true, "built in the village")
+	_check_equal([sim.get_storage(&"food"), sim.get_storage(ore)], [200, 40], "twice")
+	var next_to_storehouse_only := func(site: Vector2i) -> bool:
+		return HexMath.distance(site, hex) == 1 and HexMath.distance(site, SETTLEMENT) > 1 \
+				and sim.huts.keys().all(func(hut: Vector2i) -> bool:
+					return HexMath.distance(site, hut) > 1)
+	_check_equal(sim.get_village_sites().any(next_to_storehouse_only), true,
+			"the village grows from it")
+	_check_equal(sim.demolish(hex), true, "can be taken down")
+	_check_equal(sim.get_storage(&"food"), 100, "caps fall back")
+
+
+func test_a_full_camp_can_always_afford_the_next_storehouse() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	_check_equal(balance.storehouse_cost_growth <= balance.storehouse_storage_growth, true,
+			"costs grow no faster than caps")
+	_check_equal(balance.storehouse_base_cost <= balance.food_storage, true, "food")
+	_check_equal(balance.storehouse_base_wood_cost <= balance.wood_storage, true, "wood")
+
+
+func test_the_town_is_paved_and_never_worn() -> void:
+	var sim := _new_carried_farm(1)
+	sim.balance.road_wear = 1.0
+	for hex: Vector2i in [Vector2i(0, -1), Vector2i(0, -2), Vector2i(0, -3), Vector2i(0, -4)]:
+		sim.huts[hex] = 0
+	sim.find_ways()
+	var place := sim.get_workplace(Vector2i.ZERO)
+	_check_equal(snappedf(place.trip_seconds, 0.001), snappedf(
+			5.0 / sim.balance.road_speed / sim.get_carrier_speed(), 0.001),
+			"as fast as road through the town, camp included")
+	for field in sim.farmland:
+		sim.farmland[field] = 1.0
+	_advance(sim, 60.0)
+	_check_equal(sim.transport.roads.is_empty(), true, "no road inside the town")
+
+
+func test_storage_survives_saving_and_old_saves_load() -> void:
+	var sim := _new_capped_sim()
+	_build_hut(sim)
+	sim.storehouses[sim.get_village_sites()[0]] = true
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	var data: Dictionary = JSON.to_native(JSON.from_native(sim.to_save_data()))
+	var loaded := FarmSim.from_save_data(data, sim._terrain, layout, sim.balance)
+	_check_equal(loaded.storehouses, sim.storehouses, "storehouses")
+	data.erase("storehouses")
+	_check_equal(FarmSim.from_save_data(data, sim._terrain, layout, sim.balance).storehouses,
+			{} as Dictionary[Vector2i, bool], "none in older saves")
+
+
 func test_each_better_home_makes_the_next_one_pricier() -> void:
 	var smelter := _new_craft()
 	var house := _new_home(7, {smelter: 10})
@@ -2127,7 +2241,7 @@ func _new_needs(food: float, wood: float) -> HomeNeeds:
 
 
 ## Default numbers, but with the same climate everywhere, no warmth from
-## neighbours and instant carriers, so tests about other rules don't depend on
+## neighbours, instant carriers and no storage caps, so tests about other rules don't depend on
 ## where things stand.
 func _new_mild_balance() -> FarmBalance:
 	var balance := FarmBalance.new()
@@ -2140,6 +2254,9 @@ func _new_mild_balance() -> FarmBalance:
 	# Carriers that deliver at once; their own tests slow them down again.
 	balance.carrier_load = 1_000_000
 	balance.carrier_speed = 1000.0
+	# Room for anything; the tests about storage set their own caps.
+	for storage: String in ["food_storage", "wood_storage", "mineral_storage", "product_storage"]:
+		balance.set(storage, 1_000_000_000)
 	return balance
 
 

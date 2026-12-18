@@ -32,3 +32,6 @@ extends Resource
 @export_range(0, 10000, 1, "or_greater") var base_wood_cost := 30
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 10.0, 0.01) var cost_growth := 4.0
+
+## How much of this product the camp holds, compared with the usual cap.
+@export_range(0.05, 100.0, 0.05, "or_greater") var storage_scale := 1.0

@@ -19,3 +19,6 @@ extends Resource
 @export var is_near_camp := true
 ## Chance of filling any other cave, compared with the other minerals.
 @export_range(0.0, 100.0, 0.1) var weight := 1.0
+
+## How much of this mineral the camp holds, compared with the usual cap.
+@export_range(0.05, 100.0, 0.05, "or_greater") var storage_scale := 1.0

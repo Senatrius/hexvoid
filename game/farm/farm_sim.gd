@@ -56,6 +56,8 @@ var mines: Dictionary[Vector2i, Mine] = {}
 var explored_caves: Dictionary[Vector2i, MineralDefinition] = {}
 ## How good each home is: 0 is a plain hut, 1 the first of balance.homes.
 var huts: Dictionary[Vector2i, int] = {}
+## Set of hexes with a storehouse, which raises every storage cap.
+var storehouses: Dictionary[Vector2i, bool] = {}
 ## In order of turns at scarce ingredients: the one waiting longest comes first.
 var craft_buildings: Dictionary[Vector2i, CraftBuilding] = {}
 var are_lumber_camps_unlocked := false
@@ -153,6 +155,7 @@ func to_save_data() -> Dictionary:
 		"farmsteads": _gathering_places_to_data(farmsteads),
 		"lumber_camps": _gathering_places_to_data(lumber_camps),
 		"huts": Dictionary(huts),
+		"storehouses": storehouses.keys(),
 		"spent": _map_values(_spent, func(price: Dictionary) -> Dictionary:
 			return _map_keys(price, _get_ingredient_id)),
 		"home_supply": home_supply.to_save_data(_get_ingredient_id),
@@ -191,6 +194,9 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	sim.ruins.clear()
 	for hex: Vector2i in data.ruins:
 		sim.ruins[hex] = true
+	# Saves from before storage caps have none.
+	for hex: Vector2i in data.get("storehouses", []):
+		sim.storehouses[hex] = true
 	for hex: Vector2i in data.huts:
 		# Saves from before better homes only list where the huts are.
 		var level: int = data.huts[hex] if data.huts is Dictionary else 0
@@ -267,6 +273,71 @@ func set_stock(ingredient: Variant, amount: int) -> void:
 		food = amount
 	else:
 		wood = amount
+
+
+# --- Storage ---
+
+## The most the camp holds of &"food", &"wood", a [MineralDefinition] or the
+## product of a [CraftBuildingDefinition].
+func get_storage(ingredient: Variant) -> int:
+	var base: float
+	if ingredient is MineralDefinition:
+		base = balance.mineral_storage * ingredient.storage_scale
+	elif ingredient is CraftBuildingDefinition:
+		base = balance.product_storage * ingredient.storage_scale
+	elif ingredient == &"food":
+		base = balance.food_storage
+	else:
+		base = balance.wood_storage
+	return roundi(minf(base * pow(balance.storehouse_storage_growth, storehouses.size()),
+			MAX_COST))
+
+
+func get_room(ingredient: Variant) -> int:
+	return maxi(get_storage(ingredient) - get_stock(ingredient), 0)
+
+
+## Adds what fits and returns how much that was. A stock already above its cap,
+## from before caps or after taking a storehouse down, keeps what it has.
+func add_to_stock(ingredient: Variant, amount: int) -> int:
+	var added := mini(amount, get_room(ingredient))
+	if added > 0:
+		set_stock(ingredient, get_stock(ingredient) + added)
+	return maxi(added, 0)
+
+
+func get_storehouse_cost() -> int:
+	return _scaled_cost(balance.storehouse_base_cost, balance.storehouse_cost_growth,
+			storehouses.size())
+
+
+func get_storehouse_wood_cost() -> int:
+	return _get_wood_price(_scaled_cost(balance.storehouse_base_wood_cost,
+			balance.storehouse_cost_growth, storehouses.size()))
+
+
+## Storehouses come with the first hut, like craft buildings.
+func can_afford_storehouse() -> bool:
+	return not huts.is_empty() and food >= get_storehouse_cost() \
+			and wood >= get_storehouse_wood_cost()
+
+
+func buy_storehouse_at(hex: Vector2i) -> bool:
+	if not can_afford_storehouse() or not can_place_in_village(hex):
+		return false
+	_pay_for(hex, get_storehouse_cost(), get_storehouse_wood_cost(), {})
+	storehouses[hex] = true
+	reveal_around(hex, balance.village_sight)
+	_are_ways_old = true
+	_clear_forest(hex)
+	changed.emit()
+	return true
+
+
+## The camp and the village around it, which carriers cross as if paved.
+func is_town(hex: Vector2i) -> bool:
+	return hex == settlement_hex or huts.has(hex) or craft_buildings.has(hex) \
+			or storehouses.has(hex)
 
 
 func _get_ingredient_id(ingredient: Variant) -> String:
@@ -393,7 +464,7 @@ func _reveal_from_everything() -> void:
 	for outposts: Dictionary in [farmsteads, lumber_camps, mines]:
 		for hex: Vector2i in outposts:
 			reveal_around(hex, balance.outpost_sight)
-	for village: Dictionary in [huts, craft_buildings]:
+	for village: Dictionary in [huts, craft_buildings, storehouses]:
 		for hex: Vector2i in village:
 			reveal_around(hex, balance.village_sight)
 
@@ -417,8 +488,8 @@ func explore_ruins(hex: Vector2i) -> bool:
 	if not ruins.has(hex) or not revealed.has(hex) or not can_explore_ruins():
 		return false
 	ruins.erase(hex)
-	food += get_ruins_food()
-	wood += get_ruins_wood()
+	add_to_stock(&"food", get_ruins_food())
+	add_to_stock(&"wood", get_ruins_wood())
 	ruins_explored_count += 1
 	reveal_around(hex, balance.ruins_sight)
 	are_lumber_camps_unlocked = true
@@ -763,7 +834,7 @@ func can_place_in_village(hex: Vector2i) -> bool:
 	if not _is_free(hex):
 		return false
 	for neighbor in HexMath.neighbors(hex):
-		if neighbor == settlement_hex or huts.has(neighbor) or craft_buildings.has(neighbor):
+		if is_town(neighbor):
 			return true
 	return false
 
@@ -1117,9 +1188,12 @@ func unassign_craft_worker(definition: CraftBuildingDefinition) -> bool:
 
 
 ## Whether a craft building has everything its next product needs, without
-## touching what homes need soon.
+## touching what homes need soon, and room for what it makes.
 func can_craft(hex: Vector2i) -> bool:
-	var ingredients := get_ingredients(craft_buildings[hex].definition)
+	var definition := craft_buildings[hex].definition
+	if get_room(definition) < get_products_per_batch(hex):
+		return false
+	var ingredients := get_ingredients(definition)
 	var reserve := get_home_reserve()
 	return ingredients.keys().all(func(ingredient: Variant) -> bool:
 		return get_stock(ingredient) - reserve.get(ingredient, 0) >= ingredients[ingredient])
@@ -1206,9 +1280,10 @@ func find_ways() -> void:
 func deliver_everything() -> void:
 	for hex in get_outposts():
 		var place := get_workplace(hex)
+		# Like a carrier arriving: what doesn't fit is lost.
 		for goods: Dictionary in [place.store, place.carrier.load]:
 			for ingredient: Variant in goods:
-				set_stock(ingredient, get_stock(ingredient) + goods[ingredient])
+				add_to_stock(ingredient, goods[ingredient])
 			goods.clear()
 		place.carrier.phase = Carrier.Phase.HOME
 		place.carrier.seconds_left = 0.0
@@ -1218,8 +1293,9 @@ func deliver_everything() -> void:
 # Roads are cheap to walk, fields and forests dear, and only the town lets
 # carriers pass through its buildings.
 func _get_step_cost(hex: Vector2i) -> float:
-	if hex == settlement_hex or huts.has(hex) or craft_buildings.has(hex):
-		return 1.0
+	# The town is paved already.
+	if is_town(hex):
+		return 1.0 / balance.road_speed
 	if not _terrain.soil.has(hex) or farmsteads.has(hex) or lumber_camps.has(hex) \
 			or mines.has(hex):
 		return INF
@@ -1256,8 +1332,10 @@ func _tick_carrier(hex: Vector2i, delta: float) -> void:
 			Carrier.Phase.GOING:
 				if carrier.seconds_left > 0.0:
 					return
+				# What doesn't fit is lost. Waiting would also hold up everything
+				# else in the load, such as the second mineral of a deep mine.
 				for ingredient: Variant in carrier.load:
-					set_stock(ingredient, get_stock(ingredient) + carrier.load[ingredient])
+					add_to_stock(ingredient, carrier.load[ingredient])
 				carrier.load = {}
 				_wear_way(place)
 				carrier.phase = Carrier.Phase.RETURNING
@@ -1271,10 +1349,12 @@ func _tick_carrier(hex: Vector2i, delta: float) -> void:
 				carrier.phase = Carrier.Phase.HOME
 
 
-# The buildings at both ends never turn into road.
+# The buildings at both ends and the town never turn into road.
 func _wear_way(place: Workplace) -> void:
-	if place.way.size() > 2:
-		transport.wear(place.way.slice(1, place.way.size() - 1))
+	var outside_town := place.way.slice(1, place.way.size() - 1).filter(
+			func(hex: Vector2i) -> bool: return not is_town(hex))
+	if not outside_town.is_empty():
+		transport.wear(outside_town)
 
 
 func _take_load(place: Workplace) -> Dictionary:
@@ -1416,6 +1496,8 @@ func get_demolish_problem(hex: Vector2i) -> DemolishProblem:
 		var housing_left := get_housing() - get_home_housing(huts[hex])
 		return DemolishProblem.WORKERS_NEED_ROOM if housing_left < worker_count \
 				else DemolishProblem.NONE
+	if storehouses.has(hex):
+		return DemolishProblem.NONE
 	return DemolishProblem.NOTHING_THERE if get_workplace(hex) == null else DemolishProblem.NONE
 
 
@@ -1438,9 +1520,10 @@ func demolish(hex: Vector2i) -> bool:
 		return false
 	var refund := get_refund(hex)
 	for ingredient: Variant in refund:
-		set_stock(ingredient, get_stock(ingredient) + refund[ingredient])
+		add_to_stock(ingredient, refund[ingredient])
 	_are_ways_old = true
-	for things: Dictionary in [farmland, farmsteads, lumber_camps, mines, huts, craft_buildings]:
+	for things: Dictionary in [farmland, farmsteads, lumber_camps, mines, huts, craft_buildings,
+			storehouses]:
 		things.erase(hex)
 	_spent.erase(hex)
 	changed.emit()
@@ -1643,7 +1726,7 @@ func _harvest(hex: Vector2i, by_worker: bool) -> bool:
 	if not is_ripe(hex):
 		return false
 	farmland[hex] = 0.0
-	food += get_food_per_harvest(hex)
+	add_to_stock(&"food", get_food_per_harvest(hex))
 	harvested.emit(hex, by_worker)
 	changed.emit()
 	return true
@@ -1672,7 +1755,7 @@ func _chop(hex: Vector2i) -> bool:
 	if forests[hex] < 1.0:
 		return false
 	forests[hex] = 0.0
-	wood += get_wood_per_chop()
+	add_to_stock(&"wood", get_wood_per_chop())
 	chopped.emit(hex)
 	changed.emit()
 	return true
@@ -1744,7 +1827,7 @@ func _craft(hex: Vector2i, definition: CraftBuildingDefinition) -> void:
 	wood -= definition.wood_per_product
 	for mineral in definition.minerals_per_product:
 		_minerals[mineral] -= definition.minerals_per_product[mineral]
-	_products[definition] = get_product_count(definition) + get_products_per_batch(hex)
+	add_to_stock(definition, get_products_per_batch(hex))
 	# Back to the end of the line.
 	var building := craft_buildings[hex]
 	craft_buildings.erase(hex)
@@ -1771,7 +1854,7 @@ func _get_bonus(effect: ResearchDefinition.Effect) -> float:
 
 func _clear_forest(hex: Vector2i) -> void:
 	if forests.has(hex):
-		wood += floori(balance.wood_from_clearing * forests[hex])
+		add_to_stock(&"wood", floori(balance.wood_from_clearing * forests[hex]))
 		forests.erase(hex)
 
 
@@ -1805,7 +1888,7 @@ func _is_free(hex: Vector2i) -> bool:
 	return revealed.has(hex) and _terrain.soil.has(hex) \
 			and hex != settlement_hex and not farmland.has(hex) \
 			and not farmsteads.has(hex) and not lumber_camps.has(hex) and not huts.has(hex) \
-			and not craft_buildings.has(hex) and not ruins.has(hex)
+			and not craft_buildings.has(hex) and not ruins.has(hex) and not storehouses.has(hex)
 
 
 func _is_in_reach_of(sources: Array[Vector2i], hex: Vector2i, reach: int) -> bool:
