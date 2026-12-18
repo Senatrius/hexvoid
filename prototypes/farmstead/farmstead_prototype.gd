@@ -90,6 +90,7 @@ func _ready() -> void:
 			func() -> void: _sim.unassign_worker(_selected_hex))
 	_building_section.improve_pressed.connect(
 			func() -> void: _sim.improve(_selected_hex))
+	_building_section.route_pressed.connect(_on_route_pressed)
 	_building_section.upgrade_pressed.connect(
 			func() -> void: _sim.buy_upgrades(_selected_hex, _buy_amount_picker.get_amount()))
 	_buy_amount_picker.changed.connect(func() -> void:
@@ -337,7 +338,38 @@ func _refresh_tabs() -> void:
 		_building_section.refresh(_sim, _selected_hex, amount, _describe_building(_selected_hex),
 				_describe_upgrade(_selected_hex),
 				"" if _sim.get_next_tier(_selected_hex) == null
-				else _describe_next_tier(_selected_hex), _describe_demolition(_selected_hex))
+				else _describe_next_tier(_selected_hex), _describe_demolition(_selected_hex),
+				_describe_route(_selected_hex))
+
+
+func _on_route_pressed() -> void:
+	if _sim.craft_buildings.has(_selected_hex):
+		_sim.route_suppliers_to(_selected_hex)
+	else:
+		_sim.set_sends_to_production(_selected_hex,
+				not _sim.sends_to_production(_selected_hex))
+
+
+# Empty where there is no switch; see BuildingSection.refresh.
+func _describe_route(hex: Vector2i) -> String:
+	if not _sim.is_routing_known():
+		return ""
+	if _sim.craft_buildings.has(hex):
+		var count := _sim.get_routable_suppliers(hex).size()
+		var supplied := _sim.get_suppliers(hex).size()
+		var text := "Supplied by %d. " % supplied
+		if count == 0:
+			return "-%sNothing within %d hexes left to route here" % [text, balance.route_reach]
+		return "%sRoute %d within %d hexes here" % [text, count, balance.route_reach]
+	if not _sim.can_set_route(hex):
+		return ""
+	if not _sim.sends_to_production(hex):
+		return "Sends to the camp. Press: to the nearest building that uses it"
+	var target := _sim.get_route_target(hex)
+	if target == FarmSim.NO_TARGET:
+		return "Sends to production, but nothing uses it, so to the camp. Press: to the camp"
+	return "Sends to the %s, the rest to the camp. Press: all to the camp" \
+			% _sim.craft_buildings[target].definition.display_name.to_lower()
 
 
 # Four tabs with counts only fit with less padding than the default theme's.
@@ -403,8 +435,10 @@ func _get_placeable_hexes() -> Array[Vector2i]:
 			return _sim.get_expansion_hexes()
 		Placing.LUMBER_CAMP:
 			return _sim.get_lumber_camp_sites()
-		Placing.HUT, Placing.CRAFT_BUILDING, Placing.STOREHOUSE:
+		Placing.HUT, Placing.STOREHOUSE:
 			return _sim.get_village_sites()
+		Placing.CRAFT_BUILDING:
+			return _sim.get_craft_building_sites()
 		Placing.BETTER_BUILDING:
 			return _sim.get_improvable_hexes()
 		_:
@@ -693,10 +727,17 @@ func _describe_craft_building(hex: Vector2i) -> String:
 	for mineral in definition.minerals_per_product:
 		ingredients.append("%d %s" % [
 				definition.minerals_per_product[mineral], mineral.display_name.to_lower()])
-	return "%s: %s make %d %s\nWorkers: %d, up to %.1f/min" % [
+	var text := "%s: %s make %d %s\nWorkers: %d, up to %.1f/min" % [
 			_get_building_name(hex, definition.display_name), ", ".join(ingredients),
 			_sim.get_products_per_batch(hex), definition.product_name.to_lower(),
 			_sim.craft_buildings[hex].worker_count, _sim.get_output_per_minute(hex)]
+	var store := _sim.craft_buildings[hex].store
+	if _sim.craft_buildings[hex].is_remote:
+		text += "\nOut of town: its carrier takes %s to the camp and brings back what it lacks" \
+				% definition.product_name.to_lower()
+	if not store.is_empty():
+		text += "\nHere: " + _describe_amounts(store)
+	return text
 
 
 func _describe_mine(hex: Vector2i) -> String:

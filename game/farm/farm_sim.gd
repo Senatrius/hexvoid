@@ -15,7 +15,8 @@ signal cave_explored(hex: Vector2i)
 signal produced(hex: Vector2i)
 ## The player clicked land or a craft building and sped it up a little.
 signal worked(hex: Vector2i)
-## A carrier brought goods from the building on [param hex] to the camp.
+## A carrier brought goods from the building on [param hex] to the camp or
+## to the building it supplies.
 signal delivered(hex: Vector2i)
 
 enum DemolishProblem {
@@ -37,6 +38,8 @@ const FADING_SECONDS := 5.0
 ## One press never buys more levels than this, so it always ends quickly.
 const MAX_LEVELS_AT_ONCE := 10000
 const _NOTHING_TO_BUY := {"levels": 0, "cost": {}}
+## Where a gathering building sends to when no building uses its goods.
+const NO_TARGET := Vector2i(-99999, -99999)
 
 var balance: FarmBalance
 
@@ -138,7 +141,7 @@ func tick(delta: float) -> void:
 				get_forests_in_camp_reach.bind(hex), _chop_into.bind(hex))
 	for hex in mines:
 		_advance_mine(hex, work)
-	for hex in get_outposts():
+	for hex in get_carrier_hexes():
 		_tick_carrier(hex, delta)
 	_tick_craft_buildings(work)
 
@@ -180,7 +183,8 @@ func to_save_data() -> Dictionary:
 			func(building: CraftBuilding) -> Dictionary:
 				return {"id": String(building.definition.id), "workers": building.worker_count,
 						"progress": building.progress, "level": building.level,
-						"upgrade_level": building.upgrade_level}),
+						"upgrade_level": building.upgrade_level,
+						"is_remote": building.is_remote}),
 		"minerals": _counts_to_data(_minerals),
 		"products": _counts_to_data(_products),
 		"research": _counts_to_data(_research_levels),
@@ -247,6 +251,7 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 			building.worker_count = saved.workers
 			building.progress = saved.progress
 			building.upgrade_level = saved.get("upgrade_level", 0)
+			building.is_remote = saved.get("is_remote", false)
 			building.level = mini(saved.get("level", 0),
 					farm_balance.get_craft_building_tiers(definition).size())
 			sim.craft_buildings[hex] = building
@@ -428,8 +433,8 @@ func buy_storehouse_at(hex: Vector2i) -> bool:
 
 ## The camp and the village around it, which carriers cross as if paved.
 func is_town(hex: Vector2i) -> bool:
-	return hex == settlement_hex or huts.has(hex) or craft_buildings.has(hex) \
-			or storehouses.has(hex)
+	return hex == settlement_hex or huts.has(hex) or storehouses.has(hex) \
+			or (craft_buildings.has(hex) and not craft_buildings[hex].is_remote)
 
 
 func _get_ingredient_id(ingredient: Variant) -> String:
@@ -1248,12 +1253,26 @@ func can_afford_craft_building(definition: CraftBuildingDefinition) -> bool:
 					get_materials(ResearchDefinition.Place.CRAFT_BUILDINGS, definition))
 
 
+## In the village, or once supply routes are known also on open ground
+## anywhere. Out there it has a carrier of its own, which takes its products to
+## the camp and brings back what it lacks.
+func can_place_craft_building(hex: Vector2i) -> bool:
+	return can_place_in_village(hex) \
+			or (is_routing_known() and _is_free(hex) and not forests.has(hex))
+
+
+func get_craft_building_sites() -> Array[Vector2i]:
+	return _terrain.soil.keys().filter(can_place_craft_building)
+
+
 func buy_craft_building_at(hex: Vector2i, definition: CraftBuildingDefinition) -> bool:
-	if not can_afford_craft_building(definition) or not can_place_in_village(hex):
+	if not can_afford_craft_building(definition) or not can_place_craft_building(hex):
 		return false
+	var is_remote := not can_place_in_village(hex)
 	_pay_for(hex, get_craft_building_cost(definition), get_craft_building_wood_cost(definition),
 			get_materials(ResearchDefinition.Place.CRAFT_BUILDINGS, definition))
 	craft_buildings[hex] = CraftBuilding.new(definition)
+	craft_buildings[hex].is_remote = is_remote
 	reveal_around(hex, balance.village_sight)
 	_are_ways_old = true
 	_clear_forest(hex)
@@ -1288,23 +1307,134 @@ func unassign_craft_worker(definition: CraftBuildingDefinition) -> bool:
 ## Whether a craft building has everything its next product needs, without
 ## touching what homes need soon, and room for what it makes.
 func can_craft(hex: Vector2i) -> bool:
-	var definition := craft_buildings[hex].definition
-	if get_room(definition) < get_products_per_batch(hex):
+	var building := craft_buildings[hex]
+	var definition := building.definition
+	var room: int = get_store_capacity() - building.store.get(definition, 0) if building.is_remote \
+			else get_room(definition)
+	if room < get_products_per_batch(hex):
 		return false
 	var ingredients := get_ingredients(definition)
 	var reserve := get_home_reserve()
 	return ingredients.keys().all(func(ingredient: Variant) -> bool:
-		return get_stock(ingredient) - reserve.get(ingredient, 0) >= ingredients[ingredient])
+		return _get_available(hex, ingredient, reserve) >= ingredients[ingredient])
+
+
+## What a craft building can use of an ingredient: what was brought to it, and
+## in the village also the camp's stock beyond what is kept for others.
+func _get_available(hex: Vector2i, ingredient: Variant, reserved: Dictionary) -> int:
+	var building := craft_buildings[hex]
+	var here: int = building.store.get(ingredient, 0)
+	if building.is_remote:
+		return here
+	return here + maxi(get_stock(ingredient) - reserved.get(ingredient, 0), 0)
 
 
 # --- Carriers and roads ---
 
-## Buildings whose goods are carried to the camp.
+## Buildings whose goods are carried to the camp or to a craft building.
 func get_outposts() -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for places: Dictionary in [farmsteads, lumber_camps, mines]:
 		result.append_array(places.keys())
 	return result
+
+
+## Everything with a carrier: outposts and craft buildings out of town.
+func get_carrier_hexes() -> Array[Vector2i]:
+	var result := get_outposts()
+	for hex in craft_buildings:
+		if craft_buildings[hex].is_remote:
+			result.append(hex)
+	return result
+
+
+func is_routing_known() -> bool:
+	return balance.routing != null and is_discovered(balance.routing)
+
+
+## What a gathering building makes: food, wood or its minerals.
+func get_made_ingredients(hex: Vector2i) -> Array:
+	if farmsteads.has(hex):
+		return [&"food"]
+	if lumber_camps.has(hex):
+		return [&"wood"]
+	if mines.has(hex):
+		var result: Array = [mines[hex].mineral]
+		if get_second_mineral_share(hex) > 0.0:
+			result.append(mines[hex].second_mineral)
+		return result
+	return []
+
+
+func can_set_route(hex: Vector2i) -> bool:
+	return is_routing_known() and get_outposts().has(hex)
+
+
+## Whether a gathering building sends to the nearest building that uses its
+## goods instead of to the camp.
+func sends_to_production(hex: Vector2i) -> bool:
+	return get_outposts().has(hex) and get_workplace(hex).to_production
+
+
+func set_sends_to_production(hex: Vector2i, to_production: bool) -> bool:
+	if not can_set_route(hex):
+		return false
+	get_workplace(hex).to_production = to_production
+	_are_ways_old = true
+	changed.emit()
+	return true
+
+
+## The craft building a gathering building supplies, or NO_TARGET if it sends
+## everything to the camp.
+func get_route_target(hex: Vector2i) -> Vector2i:
+	if _are_ways_old:
+		find_ways()
+	var place := get_workplace(hex)
+	return NO_TARGET if place == null else place.target
+
+
+## Gathering buildings within reach of a craft building that make something it
+## uses and don't send to it yet.
+func get_routable_suppliers(craft_hex: Vector2i) -> Array[Vector2i]:
+	if not is_routing_known() or not craft_buildings.has(craft_hex):
+		return []
+	var ingredients := get_ingredients(craft_buildings[craft_hex].definition)
+	return get_outposts().filter(func(hex: Vector2i) -> bool:
+		return HexMath.distance(hex, craft_hex) <= balance.route_reach \
+				and not get_workplace(hex).to_production \
+				and get_made_ingredients(hex).any(
+					func(ingredient: Variant) -> bool: return ingredients.has(ingredient)))
+
+
+## Switches every building from get_routable_suppliers to production at once.
+func route_suppliers_to(craft_hex: Vector2i) -> int:
+	var suppliers := get_routable_suppliers(craft_hex)
+	for hex in suppliers:
+		get_workplace(hex).to_production = true
+	if not suppliers.is_empty():
+		_are_ways_old = true
+		changed.emit()
+	return suppliers.size()
+
+
+## Gathering buildings that send to a craft building.
+func get_suppliers(craft_hex: Vector2i) -> Array[Vector2i]:
+	if _are_ways_old:
+		find_ways()
+	return get_outposts().filter(func(hex: Vector2i) -> bool:
+		return get_workplace(hex).target == craft_hex)
+
+
+## How much more of an ingredient a craft building takes in, counting what
+## carriers are already bringing.
+func get_input_room(craft_hex: Vector2i, ingredient: Variant) -> int:
+	var room: int = get_store_capacity() - craft_buildings[craft_hex].store.get(ingredient, 0)
+	for hex in get_outposts():
+		var place := get_workplace(hex)
+		if place.target == craft_hex and place.carrier.to_target:
+			room -= place.carrier.load.get(ingredient, 0)
+	return maxi(room, 0)
 
 
 func get_carrier_load() -> int:
@@ -1320,7 +1450,10 @@ func get_store_capacity() -> int:
 	return get_carrier_load() * balance.store_loads
 
 
+## Goods waiting at an outpost, or products waiting at a craft building.
 func get_stored(hex: Vector2i) -> int:
+	if craft_buildings.has(hex):
+		return craft_buildings[hex].store.get(craft_buildings[hex].definition, 0)
 	var total := 0
 	for amount: int in get_workplace(hex).store.values():
 		total += amount
@@ -1337,46 +1470,98 @@ func get_carried_per_minute(hex: Vector2i) -> float:
 	return get_carrier_load() * 60.0 / maxf(2.0 * place.trip_seconds, 0.001)
 
 
-## Everything waiting at outposts or carried to the camp, by ingredient.
+## Everything waiting at outposts or carried, by ingredient: to the camp, to
+## craft buildings, and products of craft buildings out of town.
 func get_goods_on_the_way() -> Dictionary:
 	var result := {}
-	for hex in get_outposts():
+	for hex in get_carrier_hexes():
 		var place := get_workplace(hex)
-		for goods: Dictionary in [place.store, place.carrier.load]:
+		var goods_lists: Array[Dictionary] = [place.store, place.carrier.load]
+		if craft_buildings.has(hex):
+			var product := craft_buildings[hex].definition
+			goods_lists = [{product: place.store.get(product, 0)}]
+			if place.carrier.phase == Carrier.Phase.GOING:
+				goods_lists.append(place.carrier.load)
+		for goods in goods_lists:
 			for ingredient: Variant in goods:
-				result[ingredient] = result.get(ingredient, 0) + goods[ingredient]
+				if goods[ingredient] > 0:
+					result[ingredient] = result.get(ingredient, 0) + goods[ingredient]
 	return result
 
 
-## Where a carrier is: its way from the building to the camp and how far along
-## it is, from 0.0 to 1.0. An empty way when it is at home.
+## Where a carrier is: the way of its current trip and how far along it is,
+## from 0.0 to 1.0. An empty way when it is at home.
 func get_carrier_spot(hex: Vector2i) -> Dictionary:
 	var place := get_workplace(hex)
 	var carrier := place.carrier
-	if carrier.phase == Carrier.Phase.HOME or place.way.is_empty():
+	var way := _get_trip_way(place)
+	if carrier.phase == Carrier.Phase.HOME or way.is_empty():
 		return {"way": [] as Array[Vector2i], "along": 0.0}
-	var left := clampf(carrier.seconds_left / place.trip_seconds, 0.0, 1.0)
-	return {"way": place.way, "along": 1.0 - left if carrier.phase == Carrier.Phase.GOING else left}
+	var left := clampf(carrier.seconds_left / _get_trip_seconds(place), 0.0, 1.0)
+	return {"way": way, "along": 1.0 - left if carrier.phase == Carrier.Phase.GOING else left}
 
 
-## Finds every outpost's way to the camp again. Happens on its own when needed.
+## Finds every carrier's way to the camp, and to the craft building it
+## supplies, again. Happens on its own when needed.
 func find_ways() -> void:
 	_are_ways_old = false
-	for hex in get_outposts():
+	for hex in get_carrier_hexes():
 		var place := get_workplace(hex)
 		place.way = transport.find_way(hex, settlement_hex, _get_step_cost)
-		place.trip_seconds = INF
-		if not place.way.is_empty():
-			var cost := 0.0
-			for step in place.way.slice(1):
-				cost += _get_step_cost(step)
-			place.trip_seconds = cost / get_carrier_speed()
+		place.trip_seconds = _get_way_seconds(place.way)
+		place.target = NO_TARGET
+		place.target_way = []
+		place.target_trip_seconds = INF
+		if not place.to_production or not get_outposts().has(hex):
+			continue
+		var made := get_made_ingredients(hex)
+		for craft_hex in craft_buildings:
+			var ingredients := get_ingredients(craft_buildings[craft_hex].definition)
+			if not made.any(func(ingredient: Variant) -> bool: return ingredients.has(ingredient)):
+				continue
+			var step_cost := _get_step_cost_to.bind(craft_hex)
+			var way := transport.find_way(hex, craft_hex, step_cost)
+			var seconds := _get_way_seconds(way, step_cost)
+			if seconds < place.target_trip_seconds:
+				place.target = craft_hex
+				place.target_way = way
+				place.target_trip_seconds = seconds
+		# A carrier on its way to a building that is gone takes its load to the camp.
+	for hex in get_outposts():
+		var place := get_workplace(hex)
+		if place.carrier.to_target and place.target == NO_TARGET:
+			place.carrier.to_target = false
+
+
+func _get_way_seconds(way: Array[Vector2i], step_cost := _get_step_cost) -> float:
+	if way.is_empty():
+		return INF
+	var cost := 0.0
+	for step in way.slice(1):
+		cost += step_cost.call(step)
+	return cost / get_carrier_speed()
+
+
+# A craft building out of town can't be walked through, but it can be walked to.
+func _get_step_cost_to(hex: Vector2i, goal: Vector2i) -> float:
+	return 1.0 if hex == goal else _get_step_cost(hex)
+
+
+func _get_trip_way(place: Workplace) -> Array[Vector2i]:
+	return place.target_way if place.carrier.to_target else place.way
+
+
+func _get_trip_seconds(place: Workplace) -> float:
+	return place.target_trip_seconds if place.carrier.to_target else place.trip_seconds
 
 
 ## Hands everything waiting or on the way to the camp at once. Used for time
 ## away, which works with averages.
+##
+## Time away also treats craft buildings out of town and supply routes as if
+## everything went through the camp, so what lies in their stores goes there.
 func deliver_everything() -> void:
-	for hex in get_outposts():
+	for hex in get_carrier_hexes():
 		var place := get_workplace(hex)
 		# Like a carrier arriving: what doesn't fit is lost.
 		for goods: Dictionary in [place.store, place.carrier.load]:
@@ -1385,6 +1570,11 @@ func deliver_everything() -> void:
 			goods.clear()
 		place.carrier.phase = Carrier.Phase.HOME
 		place.carrier.seconds_left = 0.0
+		place.carrier.to_target = false
+	for building in craft_buildings.values():
+		for ingredient: Variant in building.store:
+			add_to_stock(ingredient, building.store[ingredient])
+		building.store.clear()
 	changed.emit()
 
 
@@ -1395,7 +1585,7 @@ func _get_step_cost(hex: Vector2i) -> float:
 	if is_town(hex):
 		return 1.0 / balance.road_speed
 	if not _terrain.soil.has(hex) or farmsteads.has(hex) or lumber_camps.has(hex) \
-			or mines.has(hex):
+			or mines.has(hex) or craft_buildings.has(hex):
 		return INF
 	if transport.roads.has(hex):
 		return 1.0 / balance.road_speed
@@ -1421,44 +1611,150 @@ func _tick_carrier(hex: Vector2i, delta: float) -> void:
 	while true:
 		match carrier.phase:
 			Carrier.Phase.HOME:
-				if place.way.is_empty() or place.store.is_empty():
+				if not _start_trip(hex, place):
 					carrier.seconds_left = 0.0
 					return
-				carrier.load = _take_load(place)
 				carrier.phase = Carrier.Phase.GOING
-				carrier.seconds_left = minf(carrier.seconds_left, 0.0) + place.trip_seconds
+				carrier.seconds_left = minf(carrier.seconds_left, 0.0) + _get_trip_seconds(place)
 			Carrier.Phase.GOING:
 				if carrier.seconds_left > 0.0:
 					return
-				# What doesn't fit is lost. Waiting would also hold up everything
-				# else in the load, such as the second mineral of a deep mine.
-				for ingredient: Variant in carrier.load:
-					add_to_stock(ingredient, carrier.load[ingredient])
-				carrier.load = {}
+				_arrive(hex, place)
 				_wear_way(place)
 				carrier.phase = Carrier.Phase.RETURNING
-				carrier.seconds_left += place.trip_seconds
+				carrier.seconds_left += _get_trip_seconds(place)
 				delivered.emit(hex)
 				changed.emit()
 			Carrier.Phase.RETURNING:
 				if carrier.seconds_left > 0.0:
 					return
 				_wear_way(place)
+				# A craft building's carrier brings back what it lacks.
+				for ingredient: Variant in carrier.load:
+					place.store[ingredient] = place.store.get(ingredient, 0) \
+							+ carrier.load[ingredient]
+				carrier.load = {}
 				carrier.phase = Carrier.Phase.HOME
+
+
+# Loads the carrier and picks where it goes. False if there is nothing to do.
+func _start_trip(hex: Vector2i, place: Workplace) -> bool:
+	var carrier := place.carrier
+	carrier.to_target = false
+	if craft_buildings.has(hex):
+		var product := craft_buildings[hex].definition
+		if place.way.is_empty() or (place.store.get(product, 0) == 0 and not _lacks_supplies(hex)):
+			return false
+		carrier.load = {}
+		if place.store.get(product, 0) > 0:
+			carrier.load[product] = mini(place.store[product], get_carrier_load())
+			place.store[product] -= carrier.load[product]
+		return true
+	if place.store.is_empty():
+		return false
+	# Goods the craft building never takes, such as a deep mine's second mineral,
+	# go to the camp once there is a full load of them, so they don't fill up the
+	# store. They go first.
+	var unused: Array = []
+	if place.target != NO_TARGET:
+		var ingredients := get_ingredients(craft_buildings[place.target].definition)
+		unused = place.store.keys().filter(func(ingredient: Variant) -> bool:
+			return not ingredients.has(ingredient))
+	var unused_amount := 0
+	for ingredient: Variant in unused:
+		unused_amount += place.store[ingredient]
+	if place.target != NO_TARGET and not place.target_way.is_empty() \
+			and unused_amount < get_carrier_load():
+		var load := _take_load_for(place, place.target)
+		if not load.is_empty():
+			carrier.load = load
+			carrier.to_target = true
+			return true
+	# What the craft building can't take now goes to the camp.
+	if place.way.is_empty():
+		return false
+	carrier.load = _take_load(place, unused)
+	return true
+
+
+func _arrive(hex: Vector2i, place: Workplace) -> void:
+	var carrier := place.carrier
+	if carrier.to_target and craft_buildings.has(place.target):
+		var store := craft_buildings[place.target].store
+		for ingredient: Variant in carrier.load:
+			store[ingredient] = store.get(ingredient, 0) + carrier.load[ingredient]
+	else:
+		# What doesn't fit is lost. Waiting would also hold up everything else in
+		# the load, such as the second mineral of a deep mine.
+		for ingredient: Variant in carrier.load:
+			add_to_stock(ingredient, carrier.load[ingredient])
+	carrier.load = {}
+	if craft_buildings.has(hex):
+		carrier.load = _take_supplies(hex)
+
+
+# What a craft building out of town is short of, as a full store would hold.
+func _get_supplies_wanted(hex: Vector2i) -> Dictionary:
+	var building := craft_buildings[hex]
+	var result := {}
+	for ingredient: Variant in get_ingredients(building.definition):
+		var wanted: int = get_store_capacity() - building.store.get(ingredient, 0)
+		if wanted > 0:
+			result[ingredient] = wanted
+	return result
+
+
+# Whether a trip to the camp would bring anything back.
+func _lacks_supplies(hex: Vector2i) -> bool:
+	var reserve := get_home_reserve()
+	var wanted := _get_supplies_wanted(hex)
+	var ingredients := get_ingredients(craft_buildings[hex].definition)
+	for ingredient: Variant in wanted:
+		# Only worth a trip when the building can't make one more product anyway.
+		if craft_buildings[hex].store.get(ingredient, 0) < ingredients[ingredient] \
+				and get_stock(ingredient) - reserve.get(ingredient, 0) > 0:
+			return true
+	return false
+
+
+# Takes from the camp what a craft building lacks, each ingredient getting the
+# part of the load that fits how much of it a product uses.
+func _take_supplies(hex: Vector2i) -> Dictionary:
+	var ingredients := get_ingredients(craft_buildings[hex].definition)
+	var total := 0
+	for amount: int in ingredients.values():
+		total += amount
+	var reserve := get_home_reserve()
+	var wanted := _get_supplies_wanted(hex)
+	var load := {}
+	for ingredient: Variant in wanted:
+		var share := floori(get_carrier_load() * float(ingredients[ingredient]) / total)
+		var amount := mini(mini(wanted[ingredient], maxi(share, 1)),
+				get_stock(ingredient) - reserve.get(ingredient, 0))
+		if amount > 0:
+			set_stock(ingredient, get_stock(ingredient) - amount)
+			load[ingredient] = amount
+	return load
 
 
 # The buildings at both ends and the town never turn into road.
 func _wear_way(place: Workplace) -> void:
-	var outside_town := place.way.slice(1, place.way.size() - 1).filter(
+	var way := _get_trip_way(place)
+	var outside_town := way.slice(1, way.size() - 1).filter(
 			func(hex: Vector2i) -> bool: return not is_town(hex))
 	if not outside_town.is_empty():
 		transport.wear(outside_town)
 
 
-func _take_load(place: Workplace) -> Dictionary:
+# Takes a load from the store, the ingredients in [param first] before the rest.
+func _take_load(place: Workplace, first: Array = []) -> Dictionary:
 	var load := {}
 	var room := get_carrier_load()
+	var order := first.duplicate()
 	for ingredient: Variant in place.store.keys():
+		if not order.has(ingredient):
+			order.append(ingredient)
+	for ingredient: Variant in order:
 		var amount: int = mini(place.store[ingredient], room)
 		load[ingredient] = amount
 		room -= amount
@@ -1470,15 +1766,45 @@ func _take_load(place: Workplace) -> Dictionary:
 	return load
 
 
+# Takes what the craft building on [param craft_hex] uses and has room for.
+func _take_load_for(place: Workplace, craft_hex: Vector2i) -> Dictionary:
+	var ingredients := get_ingredients(craft_buildings[craft_hex].definition)
+	var load := {}
+	var room := get_carrier_load()
+	for ingredient: Variant in place.store.keys():
+		if not ingredients.has(ingredient):
+			continue
+		var amount: int = mini(mini(place.store[ingredient], room),
+				get_input_room(craft_hex, ingredient))
+		if amount <= 0:
+			continue
+		load[ingredient] = amount
+		room -= amount
+		place.store[ingredient] -= amount
+		if place.store[ingredient] == 0:
+			place.store.erase(ingredient)
+		if room == 0:
+			break
+	return load
+
+
+# Village craft buildings that hold goods brought by supply routes.
+func _get_supplied_craft_hexes() -> Array[Vector2i]:
+	return craft_buildings.keys().filter(func(hex: Vector2i) -> bool:
+		return not craft_buildings[hex].is_remote and not craft_buildings[hex].store.is_empty())
+
+
 func _deliveries_to_data() -> Dictionary:
 	var result := {}
-	for hex in get_outposts():
+	for hex in get_carrier_hexes() + _get_supplied_craft_hexes():
 		var place := get_workplace(hex)
 		result[hex] = {
 			"store": _map_keys(place.store, _get_ingredient_id),
 			"load": _map_keys(place.carrier.load, _get_ingredient_id),
 			"phase": place.carrier.phase,
 			"seconds_left": place.carrier.seconds_left,
+			"to_production": place.to_production,
+			"to_target": place.carrier.to_target,
 		}
 	return result
 
@@ -1486,13 +1812,19 @@ func _deliveries_to_data() -> Dictionary:
 func _load_deliveries(data: Dictionary) -> void:
 	for hex: Vector2i in data:
 		var place := get_workplace(hex)
-		if place == null or not get_outposts().has(hex):
+		if place == null:
 			continue
 		for goods: Array in [[place.store, data[hex].store], [place.carrier.load, data[hex].load]]:
 			goods[0].merge(_map_keys(goods[1], _find_ingredient))
 			goods[0].erase(null)
 		place.carrier.phase = data[hex].phase
 		place.carrier.seconds_left = data[hex].seconds_left
+		place.to_production = data[hex].get("to_production", false)
+		place.carrier.to_target = data[hex].get("to_target", false)
+	# A carrier on its way to a craft building needs to know which one.
+	if get_carrier_hexes().any(func(hex: Vector2i) -> bool:
+			return get_workplace(hex).to_production):
+		find_ways()
 
 
 # --- Building upgrades ---
@@ -1890,10 +2222,13 @@ func _tick_craft_buildings(delta: float) -> void:
 			continue
 		var ingredients := get_ingredients(building.definition)
 		var missing := ingredients.keys().filter(func(ingredient: Variant) -> bool:
-			return get_stock(ingredient) - reserved.get(ingredient, 0) < ingredients[ingredient])
+			return _get_available(hex, ingredient, reserved) < ingredients[ingredient])
 		if missing.is_empty():
 			_advance_craft(hex, building.worker_count * delta * get_upgrade_factor(hex)
 					/ get_craft_seconds(building.definition))
+		# Out of town a building only uses its own store, so it keeps nothing back.
+		if building.is_remote:
+			continue
 		for ingredient: Variant in missing:
 			reserved[ingredient] = reserved.get(ingredient, 0) + ingredients[ingredient]
 
@@ -1920,14 +2255,23 @@ func _advance_craft(hex: Vector2i, amount: float) -> void:
 		_craft(hex, building.definition)
 
 
+# Uses what was brought to the building first, then the camp's stock.
 func _craft(hex: Vector2i, definition: CraftBuildingDefinition) -> void:
-	food -= definition.food_per_product
-	wood -= definition.wood_per_product
-	for mineral in definition.minerals_per_product:
-		_minerals[mineral] -= definition.minerals_per_product[mineral]
-	add_to_stock(definition, get_products_per_batch(hex))
-	# Back to the end of the line.
 	var building := craft_buildings[hex]
+	var ingredients := get_ingredients(definition)
+	for ingredient: Variant in ingredients:
+		var from_store := mini(building.store.get(ingredient, 0), ingredients[ingredient])
+		if from_store > 0:
+			building.store[ingredient] -= from_store
+			if building.store[ingredient] == 0:
+				building.store.erase(ingredient)
+		set_stock(ingredient, get_stock(ingredient) - (ingredients[ingredient] - from_store))
+	if building.is_remote:
+		building.store[definition] = building.store.get(definition, 0) \
+				+ get_products_per_batch(hex)
+	else:
+		add_to_stock(definition, get_products_per_batch(hex))
+	# Back to the end of the line.
 	craft_buildings.erase(hex)
 	craft_buildings[hex] = building
 	produced.emit(hex)
@@ -2074,15 +2418,24 @@ class Carrier:
 	## Until the end of the current leg.
 	var seconds_left := 0.0
 	var load := {}
+	## This trip goes to the craft building the outpost supplies, not the camp.
+	var to_target := false
 
 
 class Workplace:
-	## Goods waiting for the carrier, by ingredient. Only outposts use it.
+	## By ingredient. At outposts goods waiting for the carrier; at craft buildings
+	## goods brought to them and, out of town, products waiting for the carrier.
 	var store := {}
 	var carrier := Carrier.new()
 	## The way to the camp, empty if there is none.
 	var way: Array[Vector2i] = []
 	var trip_seconds := INF
+	## Outposts only: send to the nearest craft building that uses the goods.
+	var to_production := false
+	## The craft building it sends to and the way there, found by find_ways.
+	var target := NO_TARGET
+	var target_way: Array[Vector2i] = []
+	var target_trip_seconds := INF
 
 	var worker_count := 0
 	## The tier: 0 is the plain building, 1 the first better version of its kind.
@@ -2113,6 +2466,8 @@ class Mine extends Workplace:
 
 class CraftBuilding extends Workplace:
 	var definition: CraftBuildingDefinition
+	## Built out of town, so it has a carrier and only uses what it holds.
+	var is_remote := false
 	## How much of the next product is done, from 0.0 to 1.0.
 	var progress := 0.0
 

@@ -28,6 +28,7 @@
 [ext_resource type="Resource" uid="uid://b48i64olhcqwu" path="res://game/farm/discoveries/deep_mining.tres" id="16_oc0sp"]
 [ext_resource type="Resource" uid="uid://dem3amqkdqd3x" path="res://game/farm/discoveries/goldsmithing.tres" id="17_4vlap"]
 [ext_resource type="Resource" uid="uid://cj42wvcijj63b" path="res://game/farm/discoveries/architecture.tres" id="18_4lkxm"]
+[ext_resource type="Resource" uid="uid://fx8keiwv3ytm" path="res://game/farm/discoveries/routing.tres" id="19_route"]
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/research_definition.gd" id="20_upgrade"]
 [ext_resource type="Resource" uid="uid://c5lqp2plededg" path="res://game/farm/research/faster_growth.tres" id="21_faster_growth"]
 [ext_resource type="Resource" uid="uid://cwkkdwx4rbu2" path="res://game/farm/research/better_seed.tres" id="22_better_seed"]
@@ -137,7 +138,8 @@ lumber_camp_tiers = Array[ExtResource("1_ladcr")]([ExtResource("13_1sd1d")])
 hut_needs = SubResource("hut_needs")
 homes = Array[ExtResource("6_qctgt")]([ExtResource("7_1yj2x"), ExtResource("8_xb7cs")])
 knowledge_source = ExtResource("10_qs33e")
-discoveries = Array[ExtResource("11_1lqn5")]([ExtResource("12_ldcrk"), ExtResource("13_yb3sc"), ExtResource("14_sdw0n"), ExtResource("15_4j4fy"), ExtResource("16_oc0sp"), ExtResource("17_4vlap"), ExtResource("18_4lkxm")])
+discoveries = Array[ExtResource("11_1lqn5")]([ExtResource("12_ldcrk"), ExtResource("13_yb3sc"), ExtResource("14_sdw0n"), ExtResource("15_4j4fy"), ExtResource("16_oc0sp"), ExtResource("17_4vlap"), ExtResource("18_4lkxm"), ExtResource("19_route")])
+routing = ExtResource("19_route")
 minerals = Array[ExtResource("6_0cjfd")]([ExtResource("7_qctgt"), ExtResource("8_1yj2x"), ExtResource("9_xb7cs")])
 mining_equipment = ExtResource("3_7n7h2")
 mine_tiers = Array[ExtResource("1_ladcr")]([ExtResource("14_pcy2u")])

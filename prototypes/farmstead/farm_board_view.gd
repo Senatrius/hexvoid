@@ -18,6 +18,7 @@ const ROAD := Color("d8c29a")
 const STOREHOUSE := Color("8a7f6e")
 const CARRIER := Color("fffbe8")
 const CARRIER_EDGE := Color("3a2f22")
+const ROUTE := Color(1.0, 1.0, 1.0, 0.45)
 ## Laid over the land, so the soil colours still show.
 const CLIMATE_TINTS: Dictionary[TerrainMap.Climate, Color] = {
 	TerrainMap.Climate.COLD: Color(0.75, 0.88, 1.0, 0.22),
@@ -174,6 +175,7 @@ func _draw() -> void:
 	for hex in _sim.ruins:
 		if _sim.revealed.has(hex):
 			_draw_building(hex, RUINS, "?")
+	_draw_routes()
 	_draw_carriers()
 	for hex in placeable_hexes:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
@@ -315,8 +317,19 @@ func _is_road_end(hex: Vector2i) -> bool:
 	return _sim.is_town(hex) or _sim.get_workplace(hex) != null
 
 
-func _draw_carriers() -> void:
+# A thin line from each gathering building to the craft building it supplies.
+func _draw_routes() -> void:
 	for hex in _sim.get_outposts():
+		var target := _sim.get_route_target(hex)
+		if target == FarmSim.NO_TARGET or not _sim.revealed.has(hex):
+			continue
+		var from := HexMath.to_pixel(hex, hex_size)
+		var to := HexMath.to_pixel(target, hex_size)
+		draw_dashed_line(from, to, ROUTE, hex_size * 0.07, hex_size * 0.25)
+
+
+func _draw_carriers() -> void:
+	for hex in _sim.get_carrier_hexes():
 		var spot := _sim.get_carrier_spot(hex)
 		var way: Array[Vector2i] = spot.way
 		if way.size() < 2 or not _sim.revealed.has(hex):

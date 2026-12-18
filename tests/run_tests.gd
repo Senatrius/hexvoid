@@ -1777,6 +1777,219 @@ func test_every_discovery_can_be_reached() -> void:
 				"texts")
 
 
+## A farm with slow carriers that knows supply routes.
+func _new_routing_farm() -> FarmSim:
+	var sim := _new_carried_farm(10)
+	sim.balance.routing = _new_discovery(0)
+	sim._discoveries[sim.balance.routing] = true
+	return sim
+
+
+## Builds a craft building out of town, on the free site nearest the farmstead.
+func _add_remote_craft_building(sim: FarmSim, craft: CraftBuildingDefinition) -> Vector2i:
+	if sim.huts.is_empty():
+		_build_hut(sim)
+	var sites := sim.get_craft_building_sites().filter(
+			func(hex: Vector2i) -> bool: return not sim.can_place_in_village(hex))
+	sites.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return HexMath.distance(a, Vector2i.ZERO) < HexMath.distance(b, Vector2i.ZERO))
+	sim.food += sim.get_craft_building_cost(craft)
+	sim.wood += sim.get_craft_building_wood_cost(craft)
+	_check_equal(sim.buy_craft_building_at(sites[0], craft), true, "built out of town")
+	return sites[0]
+
+
+func _ripen(sim: FarmSim) -> void:
+	for field in sim.farmland:
+		sim.farmland[field] = 1.0
+
+
+func test_supply_routes_are_off_until_discovered_and_chosen() -> void:
+	var sim := _new_carried_farm(10)
+	var craft := _new_craft()
+	var craft_hex := _add_craft_building(sim, craft)
+	_check_equal(sim.set_sends_to_production(Vector2i.ZERO, true), false, "not discovered")
+	var far := Vector2i(3, -1)
+	_check_equal(sim.can_place_craft_building(far), false, "only in the village yet")
+	sim.balance.routing = _new_discovery(0)
+	sim._discoveries[sim.balance.routing] = true
+	_check_equal(sim.can_place_craft_building(far), true, "anywhere once discovered")
+	_check_equal(sim.get_route_target(Vector2i.ZERO), FarmSim.NO_TARGET, "to the camp at first")
+	_check_equal(sim.set_sends_to_production(Vector2i.ZERO, true), true, "switched")
+	_check_equal(sim.get_route_target(Vector2i.ZERO), craft_hex, "to the user of food")
+	_check_equal(sim.get_suppliers(craft_hex), [Vector2i.ZERO], "listed at the craft building")
+
+
+func test_routed_goods_fill_the_craft_building_and_the_rest_goes_to_the_camp() -> void:
+	var sim := _new_routing_farm()
+	var craft_hex := _add_craft_building(sim, _new_craft())
+	sim.set_sends_to_production(Vector2i.ZERO, true)
+	_ripen(sim)
+	sim.food = 0
+	_advance(sim, 30.0)
+	var store: Dictionary = sim.craft_buildings[craft_hex].store
+	_check_equal(store.get(&"food", 0) > 0, true, "the craft building got food")
+	_check_equal(sim.food, 0, "and the camp none yet")
+	_advance(sim, 400.0)
+	_check_equal(store.get(&"food", 0), sim.get_store_capacity(), "until it was full")
+	_check_equal(sim.food > 0, true, "then the camp got the rest")
+	_check_equal(sim.get_output_per_minute(Vector2i.ZERO) > 0.0, true, "the farmstead kept on")
+
+
+func test_village_craft_buildings_use_what_was_routed_to_them() -> void:
+	var sim := _new_routing_farm()
+	var craft := _new_craft()
+	var hex := _add_craft_building(sim, craft)
+	sim.unassign_worker(Vector2i.ZERO)
+	_staff(sim, hex)
+	sim.craft_buildings[hex].store[&"food"] = 10
+	sim.food = 0
+	_advance(sim, craft.seconds_per_product * 3.0)
+	_check_equal(sim.get_product_count(craft), 2, "made from its own store")
+	_check_equal(sim.craft_buildings[hex].store.is_empty(), true, "used up")
+
+
+func test_routes_go_to_the_nearest_building_that_uses_the_goods() -> void:
+	var sim := _new_routing_farm()
+	var iron := _new_mineral_named("iron")
+	var smelter := _new_craft()
+	smelter.food_per_product = 0
+	smelter.minerals_per_product = {iron: 1}
+	sim.explored_caves[CAVE] = iron
+	_add_remote_craft_building(sim, smelter)
+	sim.set_sends_to_production(Vector2i.ZERO, true)
+	_check_equal(sim.get_route_target(Vector2i.ZERO), FarmSim.NO_TARGET, "smelters take no food")
+	var village := _add_craft_building(sim, _new_craft())
+	_check_equal(sim.get_route_target(Vector2i.ZERO), village, "the village one is the only user")
+	var close := _add_remote_craft_building(sim, _new_craft())
+	_check_equal(sim.get_route_target(Vector2i.ZERO), close, "now the nearer one")
+	_check_equal(sim.is_town(close), false, "out of town")
+
+
+func test_craft_buildings_out_of_town_fetch_and_deliver_by_carrier() -> void:
+	var sim := _new_routing_farm()
+	var craft := _new_craft()
+	var hex := _add_remote_craft_building(sim, craft)
+	_staff(sim, hex)
+	sim.food = 1000
+	sim.find_ways()
+	_advance(sim, 5.0)
+	_check_equal(sim.get_product_count(craft), 0, "nothing at the camp before the carrier")
+	_advance(sim, 600.0)
+	var building := sim.craft_buildings[hex]
+	_check_equal(sim.get_product_count(craft) > 10, true,
+			"products reached the camp: %d" % sim.get_product_count(craft))
+	_check_equal(building.store.get(&"food", 0) <= sim.get_store_capacity(), true, "store kept")
+	# Workers only use what was brought.
+	building.store.clear()
+	sim.get_workplace(hex).carrier.load.erase(&"food")
+	# And no food reaches the camp for the carrier to fetch.
+	sim.unassign_worker(Vector2i.ZERO)
+	sim.get_workplace(Vector2i.ZERO).store.clear()
+	sim.get_workplace(Vector2i.ZERO).carrier.load.clear()
+	sim.food = 0
+	var before := sim.get_product_count(craft) + sim.get_stored(hex) + _carried(sim, hex, craft)
+	building.progress = 0.0
+	_advance(sim, 30.0)
+	_check_equal(sim.get_product_count(craft) + sim.get_stored(hex) + _carried(sim, hex, craft),
+			before, "nothing made without supplies")
+
+
+func _carried(sim: FarmSim, hex: Vector2i, craft: CraftBuildingDefinition) -> int:
+	return sim.get_workplace(hex).carrier.load.get(craft, 0)
+
+
+func test_goods_the_craft_building_never_uses_still_reach_the_camp() -> void:
+	var sim := _new_routing_farm()
+	_add_craft_building(sim, _new_craft())
+	sim.set_sends_to_production(Vector2i.ZERO, true)
+	sim.unassign_worker(Vector2i.ZERO)
+	var place := sim.get_workplace(Vector2i.ZERO)
+	place.store = {&"food": 5, &"wood": 4}
+	sim.tick(TICK)
+	_check_equal([place.carrier.to_target, place.carrier.load], [true, {&"food": 5}],
+			"food to the craft building, the wood waits")
+	_advance(sim, 60.0)
+	place.store = {&"food": 5, &"wood": 10}
+	sim.tick(TICK)
+	_check_equal([place.carrier.to_target, place.carrier.load], [false, {&"wood": 10}],
+			"a full load of wood goes to the camp")
+
+
+func test_time_away_treats_supply_routes_as_going_through_the_camp() -> void:
+	var sim := _new_routing_farm()
+	var craft := _new_craft()
+	var hex := _add_remote_craft_building(sim, craft)
+	_staff(sim, hex)
+	sim.set_sends_to_production(Vector2i.ZERO, true)
+	_ripen(sim)
+	sim.food = 500
+	_advance(sim, 60.0)
+	var products := sim.get_product_count(craft) + sim.get_stored(hex)
+	OfflineProgress.apply(sim, 3600.0)
+	_check_equal(sim.craft_buildings[hex].store.is_empty(), true, "stores emptied into the camp")
+	_check_equal(sim.get_product_count(craft) > products + 100, true,
+			"kept crafting: %d" % sim.get_product_count(craft))
+	_advance(sim, 120.0)
+	_check_equal(sim.get_route_target(Vector2i.ZERO), hex, "and routes go on afterwards")
+	_check_equal(sim.craft_buildings[hex].store.get(&"food", 0) > 0, true, "supplied again")
+
+
+func test_one_press_routes_every_supplier_in_reach() -> void:
+	var sim := _new_routing_farm()
+	var craft_hex := _add_remote_craft_building(sim, _new_craft())
+	_check_equal(sim.get_routable_suppliers(craft_hex), [Vector2i.ZERO], "the farmstead in reach")
+	_check_equal(sim.route_suppliers_to(craft_hex), 1, "switched")
+	_check_equal(sim.sends_to_production(Vector2i.ZERO), true, "sends now")
+	_check_equal(sim.sends_to_production(Vector2i(-5, 5)), false, "far lumber camp left alone")
+	_check_equal(sim.get_routable_suppliers(craft_hex), [], "nothing left to switch")
+
+
+func test_goods_on_their_way_to_a_demolished_building_go_to_the_camp() -> void:
+	var sim := _new_routing_farm()
+	var craft_hex := _add_remote_craft_building(sim, _new_craft())
+	sim.set_sends_to_production(Vector2i.ZERO, true)
+	_ripen(sim)
+	sim.food = 0
+	var carrier := sim.get_workplace(Vector2i.ZERO).carrier
+	for i in 6000:
+		sim.tick(TICK)
+		if carrier.to_target and carrier.phase == FarmSim.Carrier.Phase.GOING:
+			break
+	_check_equal(carrier.to_target, true, "on its way")
+	_check_equal(sim.demolish(craft_hex), true, "taken down")
+	_advance(sim, 60.0)
+	_check_equal(sim.food > 0, true, "the camp got it")
+	_check_equal(carrier.seconds_left < 1000.0, true, "the carrier isn't stuck")
+
+
+func test_supply_routes_survive_saving() -> void:
+	var sim := _new_routing_farm()
+	var craft := _new_craft()
+	var craft_hex := _add_remote_craft_building(sim, craft)
+	var village := _add_craft_building(sim, craft)
+	sim.set_sends_to_production(Vector2i.ZERO, true)
+	_ripen(sim)
+	_advance(sim, 45.0)
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	sim.balance.craft_buildings = [craft]
+	craft.id = &"test_craft"
+	sim.balance.discoveries = [sim.balance.routing]
+	var loaded := FarmSim.from_save_data(JSON.to_native(JSON.from_native(sim.to_save_data())),
+			sim._terrain, layout, sim.balance)
+	_check_equal(loaded.craft_buildings[craft_hex].is_remote, true, "still out of town")
+	_check_equal(loaded.craft_buildings[village].is_remote, false, "still in the village")
+	_check_equal(loaded.sends_to_production(Vector2i.ZERO), true, "still routed")
+	_check_equal(loaded.get_route_target(Vector2i.ZERO), sim.get_route_target(Vector2i.ZERO),
+			"same target")
+	_check_equal(loaded.get_goods_on_the_way(), sim.get_goods_on_the_way(), "goods on the way")
+	for hex: Vector2i in [craft_hex, village]:
+		_check_equal(loaded.craft_buildings[hex].store, sim.craft_buildings[hex].store,
+				"store at %s" % hex)
+
+
 func test_each_better_home_makes_the_next_one_pricier() -> void:
 	var smelter := _new_craft()
 	var house := _new_home(7, {smelter: 10})

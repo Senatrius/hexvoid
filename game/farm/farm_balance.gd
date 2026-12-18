@@ -114,6 +114,11 @@ extends Resource
 @export_range(0, 10000, 1, "or_greater") var new_climate_knowledge := 60
 ## In the order the panel shows them.
 @export var discoveries: Array[DiscoveryDefinition] = []
+## Lets gathering buildings send to craft buildings, and craft buildings stand
+## out of town.
+@export var routing: DiscoveryDefinition
+## How far from a craft building its button switches gathering buildings to it.
+@export_range(1, 10, 1, "or_greater") var route_reach := 3
 
 @export_group("Storage")
 ## What the camp holds of each resource before any storehouse. What arrives

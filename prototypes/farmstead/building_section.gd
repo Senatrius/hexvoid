@@ -7,6 +7,9 @@ extends VBoxContainer
 signal worker_added
 signal worker_removed
 signal improve_pressed
+## The supply route switch of a gathering building, or a craft building's
+## button that routes everything in reach to it.
+signal route_pressed
 signal upgrade_pressed
 signal demolish_confirmed
 
@@ -16,6 +19,7 @@ var _worker_label := Label.new()
 var _remove_button := Button.new()
 var _add_button := Button.new()
 var _improve_button := Button.new()
+var _route_button := Button.new()
 var _upgrade_button := Button.new()
 var _demolish_button := Button.new()
 # The first press only asks, because there is no way back.
@@ -39,6 +43,12 @@ func setup(all_research: Array[ResearchDefinition], on_bought: Callable) -> void
 		button.custom_minimum_size.x = 40.0
 		_staff_row.add_child(button)
 	add_child(_staff_row)
+
+	_route_button.focus_mode = Control.FOCUS_NONE
+	_route_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_route_button.add_theme_font_size_override("font_size", 13)
+	_route_button.pressed.connect(route_pressed.emit)
+	add_child(_route_button)
 
 	_upgrade_button.focus_mode = Control.FOCUS_NONE
 	_upgrade_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -67,9 +77,15 @@ func setup(all_research: Array[ResearchDefinition], on_bought: Callable) -> void
 
 
 ## [param next_tier_text] is empty if there is nothing better to rebuild into,
-## [param upgrade_text] if the building can't be upgraded.
+## [param upgrade_text] if the building can't be upgraded, [param route_text] if
+## it has no supply route button. A route text starting with "-" is shown
+## without the dash and can't be pressed.
 func refresh(sim: FarmSim, hex: Vector2i, amount: BuyAmount, description: String,
-		upgrade_text: String, next_tier_text: String, demolish_text: String) -> void:
+		upgrade_text: String, next_tier_text: String, demolish_text: String,
+		route_text := "") -> void:
+	_route_button.visible = not route_text.is_empty()
+	_route_button.disabled = route_text.begins_with("-")
+	_route_button.text = route_text.trim_prefix("-")
 	_upgrade_button.visible = not upgrade_text.is_empty()
 	_upgrade_button.text = upgrade_text
 	_upgrade_button.disabled = sim.plan_upgrades(hex, amount).levels == 0
