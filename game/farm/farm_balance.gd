@@ -102,6 +102,19 @@ extends Resource
 ## Neighbours can never bring the fuel below this share.
 @export_range(0.0, 1.0, 0.05) var least_heating_share := 0.3
 
+@export_group("Knowledge")
+## The craft building whose product is knowledge. Ruins, caves and new climates
+## give some too.
+@export var knowledge_source: CraftBuildingDefinition
+## Knowledge from the first ruins; each further one gives ruins_reward_growth
+## times more, like food and wood.
+@export_range(0, 1000, 1, "or_greater") var ruins_knowledge := 10
+@export_range(0, 1000, 1, "or_greater") var cave_knowledge := 15
+## For the first building in a climate band the camp isn't in.
+@export_range(0, 10000, 1, "or_greater") var new_climate_knowledge := 60
+## In the order the panel shows them.
+@export var discoveries: Array[DiscoveryDefinition] = []
+
 @export_group("Storage")
 ## What the camp holds of each resource before any storehouse. What arrives
 ## at a full camp is lost.
@@ -245,6 +258,13 @@ func find_craft_building(id: StringName) -> CraftBuildingDefinition:
 func get_craft_building_tiers(definition: CraftBuildingDefinition) -> Array[WorkplaceTier]:
 	return craft_building_tiers.filter(func(tier: WorkplaceTier) -> bool:
 		return tier.craft_building == definition)
+
+
+func find_discovery(id: StringName) -> DiscoveryDefinition:
+	for discovery in discoveries:
+		if discovery.id == id:
+			return discovery
+	return null
 
 
 func find_research(id: StringName) -> ResearchDefinition:

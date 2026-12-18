@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="WorkplaceTier" format=3 uid="uid://4u74631knlat"]
 
+[ext_resource type="Resource" uid="uid://bh7wgnb8xpj6d" path="res://game/farm/discoveries/land_management.tres" id="1_buktc"]
 [ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="1_fnwm1"]
 [ext_resource type="Resource" uid="uid://dax7hrubmqrmu" path="res://game/farm/craft/sawmill.tres" id="2_buktc"]
 [ext_resource type="Resource" uid="uid://drsgm1mjvef3e" path="res://game/farm/craft/smelter.tres" id="3_6yq0p"]
@@ -12,6 +13,7 @@ description = "Workers harvest 3 fields per trip"
 display_name = "Estate"
 map_letter = "E"
 map_color = Color(0.8156863, 0.45490196, 0.23529412, 1)
+discovery = ExtResource("1_buktc")
 food_cost = 1500
 product_costs = Dictionary[ExtResource("1_fnwm1"), int]({
 ExtResource("2_buktc"): 30,

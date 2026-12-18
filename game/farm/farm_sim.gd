@@ -56,6 +56,8 @@ var mines: Dictionary[Vector2i, Mine] = {}
 var explored_caves: Dictionary[Vector2i, MineralDefinition] = {}
 ## How good each home is: 0 is a plain hut, 1 the first of balance.homes.
 var huts: Dictionary[Vector2i, int] = {}
+## Climate bands with something built in them, the camp's included.
+var settled_climates: Dictionary[TerrainMap.Climate, bool] = {}
 ## Set of hexes with a storehouse, which raises every storage cap.
 var storehouses: Dictionary[Vector2i, bool] = {}
 ## In order of turns at scarce ingredients: the one waiting longest comes first.
@@ -82,6 +84,7 @@ var _caves: Dictionary[Vector2i, MineralDefinition] = {}
 var _minerals: Dictionary[MineralDefinition, int] = {}
 var _products: Dictionary[CraftBuildingDefinition, int] = {}
 var _research_levels: Dictionary[ResearchDefinition, int] = {}
+var _discoveries: Dictionary[DiscoveryDefinition, bool] = {}
 var _seconds_since_home_beat := 0.0
 # Ways to the camp have to be found again: something was built, taken down, or
 # roads changed.
@@ -98,6 +101,7 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 	farmland[layout.field_hex] = 0.0
 	ruins = layout.ruins.duplicate()
 	_caves = layout.caves
+	settled_climates[terrain.get_climate(settlement_hex)] = true
 	transport = Transport.new(farm_balance)
 	transport.roads_changed.connect(func() -> void: _are_ways_old = true)
 	for hex in terrain.forests:
@@ -156,6 +160,9 @@ func to_save_data() -> Dictionary:
 		"lumber_camps": _gathering_places_to_data(lumber_camps),
 		"huts": Dictionary(huts),
 		"storehouses": storehouses.keys(),
+		"discoveries": _discoveries.keys().map(func(discovery: DiscoveryDefinition) -> String:
+			return String(discovery.id)),
+		"settled_climates": settled_climates.keys(),
 		"spent": _map_values(_spent, func(price: Dictionary) -> Dictionary:
 			return _map_keys(price, _get_ingredient_id)),
 		"home_supply": home_supply.to_save_data(_get_ingredient_id),
@@ -194,6 +201,13 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	sim.ruins.clear()
 	for hex: Vector2i in data.ruins:
 		sim.ruins[hex] = true
+	if data.has("discoveries"):
+		for id: String in data.discoveries:
+			var discovery := farm_balance.find_discovery(StringName(id))
+			if discovery != null:
+				sim._discoveries[discovery] = true
+	for climate: int in data.get("settled_climates", []):
+		sim.settled_climates[climate as TerrainMap.Climate] = true
 	# Saves from before storage caps have none.
 	for hex: Vector2i in data.get("storehouses", []):
 		sim.storehouses[hex] = true
@@ -251,6 +265,8 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	# Needs the buildings, so it comes last.
 	sim.transport.load_save_data(data.get("transport", {}))
 	sim._load_deliveries(data.get("deliveries", {}))
+	if not data.has("discoveries"):
+		sim._grant_discoveries_in_use()
 	return sim
 
 
@@ -273,6 +289,82 @@ func set_stock(ingredient: Variant, amount: int) -> void:
 		food = amount
 	else:
 		wood = amount
+
+
+# --- Discoveries ---
+
+## Whether a discovery has been made. Null, for things that need none, counts
+## as made.
+func is_discovered(discovery: DiscoveryDefinition) -> bool:
+	return discovery == null or _discoveries.has(discovery)
+
+
+## Not made yet, but everything it needs first is.
+func is_discovery_available(discovery: DiscoveryDefinition) -> bool:
+	return not is_discovered(discovery) and discovery.prerequisites.all(is_discovered)
+
+
+func get_knowledge() -> int:
+	return 0 if balance.knowledge_source == null else get_product_count(balance.knowledge_source)
+
+
+## Knowledge and materials, by ingredient.
+func get_discovery_cost(discovery: DiscoveryDefinition) -> Dictionary:
+	var cost := {}
+	if balance.knowledge_source != null and discovery.knowledge_cost > 0:
+		cost[balance.knowledge_source] = discovery.knowledge_cost
+	for product in discovery.product_costs:
+		cost[product] = cost.get(product, 0) + discovery.product_costs[product]
+	return cost
+
+
+func can_discover(discovery: DiscoveryDefinition) -> bool:
+	if not balance.discoveries.has(discovery) or not is_discovery_available(discovery):
+		return false
+	var cost := get_discovery_cost(discovery)
+	return cost.keys().all(func(ingredient: Variant) -> bool:
+		return get_stock(ingredient) >= cost[ingredient])
+
+
+func discover(discovery: DiscoveryDefinition) -> bool:
+	if not can_discover(discovery):
+		return false
+	var cost := get_discovery_cost(discovery)
+	for ingredient: Variant in cost:
+		set_stock(ingredient, get_stock(ingredient) - cost[ingredient])
+	_discoveries[discovery] = true
+	changed.emit()
+	return true
+
+
+func _add_knowledge(amount: int) -> void:
+	if balance.knowledge_source != null:
+		add_to_stock(balance.knowledge_source, amount)
+
+
+# The first building in a new climate band teaches something.
+func _settle_climate(hex: Vector2i) -> void:
+	var climate := get_climate(hex)
+	if not settled_climates.has(climate):
+		settled_climates[climate] = true
+		_add_knowledge(balance.new_climate_knowledge)
+
+
+# Saves from before discoveries have buildings that would need some. Granting
+# those, with what they need first, keeps the player from losing anything.
+func _grant_discoveries_in_use() -> void:
+	var needed: Array[DiscoveryDefinition] = []
+	for hex in huts.keys() + get_outposts() + craft_buildings.keys():
+		var tiers := _get_tiers(hex)
+		for level in get_building_level(hex):
+			needed.append(tiers[level].discovery)
+	for building: CraftBuilding in craft_buildings.values():
+		needed.append(building.definition.discovery)
+	while not needed.is_empty():
+		var discovery: DiscoveryDefinition = needed.pop_back()
+		if discovery != null and not _discoveries.has(discovery):
+			_discoveries[discovery] = true
+			needed.append_array(discovery.prerequisites)
 
 
 # --- Storage ---
@@ -484,12 +576,17 @@ func get_ruins_wood() -> int:
 	return _scaled_cost(balance.ruins_wood, balance.ruins_reward_growth, ruins_explored_count)
 
 
+func get_ruins_knowledge() -> int:
+	return _scaled_cost(balance.ruins_knowledge, balance.ruins_reward_growth, ruins_explored_count)
+
+
 func explore_ruins(hex: Vector2i) -> bool:
 	if not ruins.has(hex) or not revealed.has(hex) or not can_explore_ruins():
 		return false
 	ruins.erase(hex)
 	add_to_stock(&"food", get_ruins_food())
 	add_to_stock(&"wood", get_ruins_wood())
+	_add_knowledge(get_ruins_knowledge())
 	ruins_explored_count += 1
 	reveal_around(hex, balance.ruins_sight)
 	are_lumber_camps_unlocked = true
@@ -529,6 +626,7 @@ func explore_cave(hex: Vector2i) -> bool:
 	food -= get_cave_cost()
 	_spend_products(materials)
 	explored_caves[hex] = _caves[hex]
+	_add_knowledge(balance.cave_knowledge)
 	cave_explored.emit(hex)
 	changed.emit()
 	return true
@@ -1084,7 +1182,7 @@ func _get_tiers(hex: Vector2i) -> Array:
 
 
 func _is_tier_known(tier: BuildingTier) -> bool:
-	return tier.product_costs.keys().all(func(product: CraftBuildingDefinition) -> bool:
+	return is_discovered(tier.discovery) and tier.product_costs.keys().all(func(product: CraftBuildingDefinition) -> bool:
 		return count_craft_buildings(product) > 0)
 
 
@@ -1124,7 +1222,7 @@ func are_craft_buildings_unlocked() -> bool:
 
 ## Nobody builds a smelter before finding ore.
 func is_craft_known(definition: CraftBuildingDefinition) -> bool:
-	return are_craft_buildings_unlocked() \
+	return are_craft_buildings_unlocked() and is_discovered(definition.discovery) \
 			and definition.minerals_per_product.keys().all(is_mineral_discovered)
 
 
@@ -1947,6 +2045,7 @@ func _pay_for(hex: Vector2i, food_cost: int, wood_cost: int,
 
 ## Takes a price by ingredient and remembers it on [param hex].
 func _pay(hex: Vector2i, price: Dictionary) -> void:
+	_settle_climate(hex)
 	var spent: Dictionary = _spent.get_or_add(hex, {})
 	for ingredient: Variant in price:
 		set_stock(ingredient, get_stock(ingredient) - price[ingredient])

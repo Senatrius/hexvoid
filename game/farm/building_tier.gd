@@ -7,6 +7,8 @@ extends Resource
 ## One or two letters shown on the map. Mines keep those of their mineral.
 @export var map_letter := ""
 @export var map_color := Color.WHITE
+## Has to be made before this version can be built. Empty means none.
+@export var discovery: DiscoveryDefinition
 
 @export_group("Cost")
 @export_range(0, 1000000, 1, "or_greater") var food_cost := 800

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DiscoveryDefinition" format=3 uid="uid://cvv8ik33cqp72"]
+
+[ext_resource type="Script" uid="uid://c5sqxdn6wbx3g" path="res://game/farm/discovery_definition.gd" id="1_svjfw"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="2_8p6lo"]
+[ext_resource type="Resource" uid="uid://c0m141abcbfkd" path="res://game/farm/craft/workshop.tres" id="3_1qn78"]
+
+[resource]
+script = ExtResource("1_svjfw")
+id = &"smelting"
+display_name = "Smelting"
+description = "Allows the smelter"
+product_costs = Dictionary[ExtResource("2_8p6lo"), int]({
+ExtResource("3_1qn78"): 30
+})

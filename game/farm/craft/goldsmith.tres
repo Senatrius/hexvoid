@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CraftBuildingDefinition" format=3 uid="uid://c0yoryabkuw5e"]
 
 [ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="1_mco3e"]
+[ext_resource type="Resource" uid="uid://dem3amqkdqd3x" path="res://game/farm/discoveries/goldsmithing.tres" id="1_ymir2"]
 [ext_resource type="Resource" uid="uid://c0pbywimq0ssl" path="res://game/farm/minerals/gold_ore.tres" id="2_131hw"]
 [ext_resource type="Resource" uid="uid://b8o3qitysbpyu" path="res://game/farm/minerals/coal.tres" id="3_wg0lr"]
 [ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="4_245av"]
@@ -11,6 +12,7 @@ id = &"goldsmith"
 display_name = "Goldsmith"
 map_letter = "Gs"
 map_color = Color(0.72156864, 0.5411765, 0.101960786, 1)
+discovery = ExtResource("1_ymir2")
 warmth = 0.15
 product_name = "Jewelry"
 minerals_per_product = Dictionary[ExtResource("1_mco3e"), int]({

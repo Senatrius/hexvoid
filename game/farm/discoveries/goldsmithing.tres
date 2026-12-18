@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DiscoveryDefinition" format=3 uid="uid://dem3amqkdqd3x"]
+
+[ext_resource type="Script" uid="uid://c5sqxdn6wbx3g" path="res://game/farm/discovery_definition.gd" id="1_e0y4v"]
+[ext_resource type="Resource" uid="uid://cvv8ik33cqp72" path="res://game/farm/discoveries/smelting.tres" id="2_lec2a"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="3_w85s7"]
+[ext_resource type="Resource" uid="uid://drsgm1mjvef3e" path="res://game/farm/craft/smelter.tres" id="4_80t5o"]
+
+[resource]
+script = ExtResource("1_e0y4v")
+id = &"goldsmithing"
+display_name = "Goldsmithing"
+description = "Allows the goldsmith"
+prerequisites = Array[ExtResource("1_e0y4v")]([ExtResource("2_lec2a")])
+knowledge_cost = 120
+product_costs = Dictionary[ExtResource("3_w85s7"), int]({
+ExtResource("4_80t5o"): 20
+})

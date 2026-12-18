@@ -46,6 +46,8 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _side_tabs: TabContainer = %SideTabs
 @onready var _craft_tab: Control = %Crafts
 @onready var _research_tab: Control = %Research
+@onready var _discovery_tab: Control = %Discoveries
+@onready var _discovery_overview: DiscoveryOverview = %DiscoveryOverview
 @onready var _building_tab: Control = %Building
 @onready var _research_overview: ResearchOverview = %ResearchOverview
 @onready var _buy_amount_picker: BuyAmountPicker = %BuyAmountPicker
@@ -77,6 +79,10 @@ func _ready() -> void:
 	_craft_panel.mouse_entered.connect(_board.clear_hover)
 	_create_craft_sections()
 	_research_overview.setup(balance.research, _on_research_bought)
+	_discovery_overview.setup(balance.discoveries)
+	_narrow_tabs()
+	_discovery_overview.chosen.connect(func(discovery: DiscoveryDefinition) -> void:
+		_sim.discover(discovery))
 	_building_section.setup(balance.research, _on_research_bought)
 	_building_section.worker_added.connect(
 			func() -> void: _sim.assign_worker(_selected_hex))
@@ -314,7 +320,12 @@ func _refresh() -> void:
 func _refresh_tabs() -> void:
 	var affordable := balance.research.filter(_sim.can_buy_research).size()
 	_set_tab(_craft_tab, "Crafts", _sim.are_craft_buildings_unlocked())
-	_set_tab(_research_tab, "Research" if affordable == 0 else "Research (%d)" % affordable,
+	var discoverable := balance.discoveries.filter(_sim.can_discover).size()
+	_set_tab(_discovery_tab,
+			"Discover" if discoverable == 0 else "Discover %d" % discoverable,
+			_sim.get_knowledge() > 0 or balance.discoveries.any(_sim.is_discovered))
+	_discovery_overview.refresh(_sim, _describe_amounts)
+	_set_tab(_research_tab, "Research" if affordable == 0 else "Research %d" % affordable,
 			balance.research.any(_sim.is_research_known))
 	_set_tab(_building_tab, "Building", _selected_hex != null)
 	var amount := _buy_amount_picker.get_amount()
@@ -327,6 +338,16 @@ func _refresh_tabs() -> void:
 				_describe_upgrade(_selected_hex),
 				"" if _sim.get_next_tier(_selected_hex) == null
 				else _describe_next_tier(_selected_hex), _describe_demolition(_selected_hex))
+
+
+# Four tabs with counts only fit with less padding than the default theme's.
+func _narrow_tabs() -> void:
+	for style_name: StringName in [&"tab_selected", &"tab_unselected", &"tab_hovered",
+			&"tab_disabled"]:
+		var style := _side_tabs.get_theme_stylebox(style_name).duplicate()
+		style.content_margin_left = 6.0
+		style.content_margin_right = 6.0
+		_side_tabs.add_theme_stylebox_override(style_name, style)
 
 
 func _set_tab(tab: Control, title: String, is_available: bool) -> void:
@@ -454,6 +475,8 @@ func _get_hint() -> String:
 		if _sim.get_unexplored_caves().is_empty():
 			return "Mountains can hide caves. Build outward to reveal more of the land."
 		return "With tools, someone could explore the caves in the mountains."
+	if balance.discoveries.any(_sim.can_discover):
+		return "You know enough to make a discovery. Open Discoveries on the right."
 	if not _sim.get_improvable_hexes().is_empty():
 		return "You can rebuild one of your buildings into something better."
 	return "The land is yours. Click fields and bright trees to speed them up."
@@ -705,7 +728,8 @@ func _describe_stocks() -> String:
 		if _sim.is_mineral_discovered(mineral):
 			parts.append("%s %s" % [mineral.display_name, _describe_stock(mineral)])
 	for definition in balance.craft_buildings:
-		if _sim.count_craft_buildings(definition) > 0:
+		# Knowledge comes from ruins too, before any library stands.
+		if _sim.count_craft_buildings(definition) > 0 or _sim.get_product_count(definition) > 0:
 			parts.append("%s %s" % [definition.product_name, _describe_stock(definition)])
 	# Names and amounts stay on the same line.
 	return ", ".join(parts).replace(" ", "\u00a0").replace(",\u00a0", ", ")

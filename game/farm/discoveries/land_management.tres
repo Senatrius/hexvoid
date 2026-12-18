@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DiscoveryDefinition" format=3 uid="uid://bh7wgnb8xpj6d"]
+
+[ext_resource type="Script" uid="uid://c5sqxdn6wbx3g" path="res://game/farm/discovery_definition.gd" id="1_f241a"]
+[ext_resource type="Resource" uid="uid://chdg6rvvq8r05" path="res://game/farm/discoveries/carpentry.tres" id="2_6wmcn"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="3_fab6q"]
+[ext_resource type="Resource" uid="uid://dax7hrubmqrmu" path="res://game/farm/craft/sawmill.tres" id="4_6tgkk"]
+
+[resource]
+script = ExtResource("1_f241a")
+id = &"land_management"
+display_name = "Land management"
+description = "Farmsteads can become estates"
+prerequisites = Array[ExtResource("1_f241a")]([ExtResource("2_6wmcn")])
+knowledge_cost = 80
+product_costs = Dictionary[ExtResource("3_fab6q"), int]({
+ExtResource("4_6tgkk"): 30
+})

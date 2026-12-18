@@ -1639,6 +1639,144 @@ func test_storage_survives_saving_and_old_saves_load() -> void:
 			{} as Dictionary[Vector2i, bool], "none in older saves")
 
 
+func _new_discovery(knowledge: int, prerequisites: Array[DiscoveryDefinition] = []
+		) -> DiscoveryDefinition:
+	var discovery := DiscoveryDefinition.new()
+	discovery.id = StringName("discovery_%d" % randi())
+	discovery.knowledge_cost = knowledge
+	discovery.prerequisites = prerequisites
+	return discovery
+
+
+func _new_knowing_sim() -> FarmSim:
+	var sim := _new_farm()
+	sim.balance.knowledge_source = _new_craft()
+	return sim
+
+
+func test_discoveries_cost_knowledge_and_need_what_comes_first() -> void:
+	var sim := _new_knowing_sim()
+	var planks := _new_craft()
+	var first := _new_discovery(30)
+	first.product_costs = {planks: 5}
+	var second := _new_discovery(50, [first])
+	sim.balance.discoveries = [first, second]
+	sim.set_stock(sim.balance.knowledge_source, 1000)
+	_check_equal(sim.is_discovery_available(second), false, "needs the first")
+	_check_equal(sim.can_discover(first), false, "no planks")
+	sim.set_stock(planks, 5)
+	_check_equal(sim.discover(first), true, "made")
+	_check_equal([sim.get_knowledge(), sim.get_stock(planks)], [970, 0], "paid")
+	_check_equal(sim.discover(first), false, "only once")
+	_check_equal(sim.is_discovery_available(second), true, "opens the next")
+	_check_equal(sim.discover(_new_discovery(1)), false, "only listed ones")
+
+
+func test_discoveries_gate_tiers_and_craft_buildings() -> void:
+	var sim := _new_knowing_sim()
+	_build_hut(sim)
+	var carpentry := _new_discovery(10)
+	var smelting := _new_discovery(10)
+	sim.balance.discoveries = [carpentry, smelting]
+	var house := _new_home(7, {})
+	house.discovery = carpentry
+	sim.balance.homes = [house]
+	var smelter := _new_craft()
+	smelter.discovery = smelting
+	var hut: Vector2i = sim.huts.keys()[0]
+	_check_equal(sim.get_next_tier(hut), null, "no houses yet")
+	_check_equal(sim.is_craft_known(smelter), false, "no smelter yet")
+	sim.set_stock(sim.balance.knowledge_source, 100)
+	sim.discover(carpentry)
+	_check_equal(sim.get_next_tier(hut), house, "houses now")
+	_check_equal(sim.is_craft_known(smelter), false, "still no smelter")
+	sim.discover(smelting)
+	_check_equal(sim.is_craft_known(smelter), true, "smelter now")
+
+
+func test_exploring_teaches() -> void:
+	var sim := _new_knowing_sim()
+	sim.balance.ruins_knowledge = 10
+	sim.balance.ruins_reward_growth = 3.0
+	sim.balance.cave_knowledge = 15
+	sim.balance.new_climate_knowledge = 60
+	for i in 2:
+		var ruin := Vector2i(-3 + i, 3)
+		sim.ruins[ruin] = true
+		sim.revealed[ruin] = true
+		_hire(sim)
+		sim.explore_ruins(ruin)
+	_check_equal(sim.get_knowledge(), 40, "10, then 30")
+	var cave := Vector2i(4, 1)
+	sim._caves[cave] = _new_mineral_named("ore")
+	sim.revealed[cave] = true
+	sim.food = 100_000
+	sim.balance.mining_equipment = null
+	sim.explore_cave(cave)
+	_check_equal(sim.get_knowledge(), 55, "a cave")
+	# The test land is cold at the top, temperate in the middle, hot below.
+	var hot := Vector2i(-1, 5)
+	sim.farmsteads[hot + Vector2i(1, -1)] = FarmSim.GatheringPlace.new()
+	sim.food = 100_000
+	_check_equal(sim.buy_farmland_at(hot) or sim.buy_farmland_at(hot + Vector2i(0, -1)), true, "field")
+	_check_equal(sim.get_knowledge(), 115, "first building in the hot band")
+	sim.buy_farmland_at(hot + Vector2i(1, -1) + Vector2i(1, 0))
+	_check_equal(sim.get_knowledge(), 115, "only the first")
+
+
+func test_old_saves_keep_what_they_built() -> void:
+	var sim := _new_knowing_sim()
+	_build_hut(sim)
+	var carpentry := _new_discovery(10)
+	var architecture := _new_discovery(10, [carpentry])
+	sim.balance.discoveries = [carpentry, architecture]
+	var house := _new_home(7, {})
+	house.discovery = carpentry
+	var manor := _new_home(15, {})
+	manor.discovery = architecture
+	sim.balance.homes = [house, manor]
+	sim.huts[sim.huts.keys()[0]] = 2
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	var data: Dictionary = JSON.to_native(JSON.from_native(sim.to_save_data()))
+	data.erase("discoveries")
+	var loaded := FarmSim.from_save_data(data, sim._terrain, layout, sim.balance)
+	_check_equal([loaded.is_discovered(carpentry), loaded.is_discovered(architecture)],
+			[true, true], "a manor means both")
+	sim._discoveries[carpentry] = true
+	data = JSON.to_native(JSON.from_native(sim.to_save_data()))
+	loaded = FarmSim.from_save_data(data, sim._terrain, layout, sim.balance)
+	_check_equal([loaded.is_discovered(carpentry), loaded.is_discovered(architecture)],
+			[true, false], "newer saves keep exactly what was made")
+	_check_equal(loaded.settled_climates, sim.settled_climates, "settled climates")
+
+
+func test_every_discovery_can_be_reached() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	_check_equal(balance.knowledge_source != null and balance.knowledge_source.discovery == null,
+			true, "knowledge needs no discovery")
+	var made: Array[DiscoveryDefinition] = []
+	var buildable := func(product: CraftBuildingDefinition) -> bool:
+		return product.discovery == null or made.has(product.discovery)
+	var has_changed := true
+	while has_changed:
+		has_changed = false
+		for discovery in balance.discoveries:
+			if made.has(discovery) or not discovery.prerequisites.all(made.has):
+				continue
+			if discovery.product_costs.keys().all(buildable):
+				made.append(discovery)
+				has_changed = true
+	_check_equal(made.size(), balance.discoveries.size(), "all of them, in some order")
+	var ids := balance.discoveries.map(func(discovery: DiscoveryDefinition) -> StringName:
+		return discovery.id)
+	for discovery in balance.discoveries:
+		_check_equal(ids.count(discovery.id), 1, "unique id %s" % discovery.id)
+		_check_equal(discovery.display_name.is_empty() or discovery.description.is_empty(), false,
+				"texts")
+
+
 func test_each_better_home_makes_the_next_one_pricier() -> void:
 	var smelter := _new_craft()
 	var house := _new_home(7, {smelter: 10})
@@ -1887,7 +2025,8 @@ func test_settlement_survives_saving_and_loading() -> void:
 	var loaded := FarmSim.from_save_data(data.sim, loaded_terrain, loaded_layout, balance)
 	_check_equal(loaded_terrain.to_save_data(), terrain.to_save_data(), "same land")
 	_check_equal(loaded_layout.to_save_data(), layout.to_save_data(), "same layout")
-	_check_equal(_rounded(loaded.to_save_data()), _rounded(sim.to_save_data()), "same settlement")
+	var difference := _find_difference(loaded.to_save_data(), sim.to_save_data())
+	_check_equal(difference, "", "same settlement")
 	# Both have to play on alike, which catches state nobody saved. Saved floats
 	# lose their last digit, so a field or tree that ripens exactly on a tick can
 	# do so one tick later: stocks may differ by a single harvest.
@@ -2258,6 +2397,33 @@ func _new_mild_balance() -> FarmBalance:
 	for storage: String in ["food_storage", "wood_storage", "mineral_storage", "product_storage"]:
 		balance.set(storage, 1_000_000_000)
 	return balance
+
+
+## Where two saves differ, or "". Numbers count as equal when they differ only
+## in the last digits, which saving can change.
+func _find_difference(a: Variant, b: Variant, where := "") -> String:
+	if (a is float or a is int) and (b is float or b is int):
+		return "" if absf(float(a) - float(b)) <= 0.00001 * maxf(1.0, absf(float(a))) \
+				else "%s: %s vs %s" % [where, a, b]
+	if a is Dictionary and b is Dictionary:
+		if a.size() != b.size():
+			return "%s: %d keys vs %d" % [where, a.size(), b.size()]
+		for key: Variant in a:
+			if not b.has(key):
+				return "%s: %s missing" % [where, key]
+			var inner := _find_difference(a[key], b[key], "%s/%s" % [where, key])
+			if not inner.is_empty():
+				return inner
+		return ""
+	if a is Array and b is Array:
+		if a.size() != b.size():
+			return "%s: %d items vs %d" % [where, a.size(), b.size()]
+		for i in a.size():
+			var inner := _find_difference(a[i], b[i], "%s/%d" % [where, i])
+			if not inner.is_empty():
+				return inner
+		return ""
+	return "" if a == b else "%s: %s vs %s" % [where, a, b]
 
 
 func _new_mineral_named(id: String) -> MineralDefinition:

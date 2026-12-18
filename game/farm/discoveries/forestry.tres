@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DiscoveryDefinition" format=3 uid="uid://tei4r1fv6bwn"]
+
+[ext_resource type="Script" uid="uid://c5sqxdn6wbx3g" path="res://game/farm/discovery_definition.gd" id="1_l53e8"]
+[ext_resource type="Resource" uid="uid://chdg6rvvq8r05" path="res://game/farm/discoveries/carpentry.tres" id="2_iabxf"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="3_52qos"]
+[ext_resource type="Resource" uid="uid://dax7hrubmqrmu" path="res://game/farm/craft/sawmill.tres" id="4_aqve6"]
+
+[resource]
+script = ExtResource("1_l53e8")
+id = &"forestry"
+display_name = "Forestry"
+description = "Lumber camps can become forester's lodges"
+prerequisites = Array[ExtResource("1_l53e8")]([ExtResource("2_iabxf")])
+knowledge_cost = 60
+product_costs = Dictionary[ExtResource("3_52qos"), int]({
+ExtResource("4_aqve6"): 20
+})
