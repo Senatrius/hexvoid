@@ -7,12 +7,19 @@ enum Soil { POOR, NORMAL, RICH }
 enum Climate { COLD, TEMPERATE, HOT }
 
 const NOISE_FREQUENCY := 0.1
-const POOR_SHARE := 0.3
-const RICH_SHARE := 0.2
-const FOREST_SHARE := 0.3
-const MOUNTAIN_SHARE := 0.12
+## Cold mountains use finer noise, so they break the land into small pieces
+## instead of a few large ranges.
+const COLD_MOUNTAIN_FREQUENCY := 0.35
 ## How strongly forests prefer good soil. 0.0 ignores soil completely.
 const FOREST_SOIL_PULL := 0.6
+## Shares of each band's hexes, so every map has the same amount of each. For
+## gameplay, not realism: temperate land is a mix, hot land has few trees and
+## little fertile soil, cold land is full of mountains.
+const BAND_SHARES: Dictionary[Climate, Dictionary] = {
+	Climate.COLD: {"mountain": 0.22, "forest": 0.35, "poor": 0.3, "rich": 0.15},
+	Climate.TEMPERATE: {"mountain": 0.08, "forest": 0.35, "poor": 0.25, "rich": 0.25},
+	Climate.HOT: {"mountain": 0.05, "forest": 0.1, "poor": 0.6, "rich": 0.05},
+}
 
 ## Set of hexes nothing can be built or grown on.
 var mountains: Dictionary[Vector2i, bool] = {}
@@ -28,34 +35,17 @@ var _bottom_row := -(1 << 30)
 
 static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
 	var map := TerrainMap.new()
-	var by_height := _sorted_by_value(all_hexes, _sample_noise(all_hexes, map_seed + 2))
-	var land_count := all_hexes.size() - roundi(all_hexes.size() * MOUNTAIN_SHARE)
-	for hex in by_height.slice(land_count):
-		map.mountains[hex] = true
-	var hexes := by_height.slice(0, land_count)
-
-	var fertility := _sample_noise(hexes, map_seed)
-	var tree_cover := _sample_noise(hexes, map_seed + 1)
-	for hex in hexes:
+	var height := _sample_noise(all_hexes, map_seed + 2)
+	var fine_height := _sample_noise(all_hexes, map_seed + 3, COLD_MOUNTAIN_FREQUENCY)
+	var fertility := _sample_noise(all_hexes, map_seed)
+	var tree_cover := _sample_noise(all_hexes, map_seed + 1)
+	for hex in all_hexes:
 		tree_cover[hex] += fertility[hex] * FOREST_SOIL_PULL
-
-	# Ranking hexes instead of using fixed noise thresholds guarantees every
-	# map the same amount of rich soil and forest, whatever the seed.
-	var by_fertility := _sorted_by_value(hexes, fertility)
-	var poor_count := roundi(hexes.size() * POOR_SHARE)
-	var rich_start := hexes.size() - roundi(hexes.size() * RICH_SHARE)
-	for i in by_fertility.size():
-		if i < poor_count:
-			map.soil[by_fertility[i]] = Soil.POOR
-		elif i >= rich_start:
-			map.soil[by_fertility[i]] = Soil.RICH
-		else:
-			map.soil[by_fertility[i]] = Soil.NORMAL
-
-	var by_tree_cover := _sorted_by_value(hexes, tree_cover)
-	var forest_start := hexes.size() - roundi(hexes.size() * FOREST_SHARE)
-	for hex in by_tree_cover.slice(forest_start):
-		map.forests[hex] = true
+	var bands := _split_into_bands(all_hexes)
+	for climate in bands:
+		var mountain_noise := fine_height if climate == Climate.COLD else height
+		map._fill_band(bands[climate], BAND_SHARES[climate],
+				mountain_noise, fertility, tree_cover)
 	return map
 
 
@@ -80,7 +70,7 @@ func has_hex(hex: Vector2i) -> bool:
 	return soil.has(hex) or mountains.has(hex)
 
 
-## For testing only: three bands from the top of the map down. Taken from the
+## For testing only: three equal bands from the top of the map down. Taken from the
 ## land itself, so saves need nothing new. Needs a real climate model later.
 func get_climate(hex: Vector2i) -> Climate:
 	if _top_row > _bottom_row:
@@ -92,10 +82,51 @@ func get_climate(hex: Vector2i) -> Climate:
 	return clampi(band, 0, 2) as Climate
 
 
-static func _sample_noise(hexes: Array[Vector2i], noise_seed: int) -> Dictionary[Vector2i, float]:
+# Ranking hexes instead of using fixed noise thresholds guarantees every map the
+# same amount of rich soil, forest and mountain in each band, whatever the seed.
+func _fill_band(hexes: Array[Vector2i], shares: Dictionary,
+		mountain_noise: Dictionary[Vector2i, float], fertility: Dictionary[Vector2i, float],
+		tree_cover: Dictionary[Vector2i, float]) -> void:
+	var by_height := _sorted_by_value(hexes, mountain_noise)
+	var land_count := hexes.size() - roundi(hexes.size() * shares.mountain)
+	for hex in by_height.slice(land_count):
+		mountains[hex] = true
+	var land := by_height.slice(0, land_count)
+
+	var by_fertility := _sorted_by_value(land, fertility)
+	var poor_count := roundi(land.size() * shares.poor)
+	var rich_start := land.size() - roundi(land.size() * shares.rich)
+	for i in by_fertility.size():
+		if i < poor_count:
+			soil[by_fertility[i]] = Soil.POOR
+		elif i >= rich_start:
+			soil[by_fertility[i]] = Soil.RICH
+		else:
+			soil[by_fertility[i]] = Soil.NORMAL
+
+	var by_tree_cover := _sorted_by_value(land, tree_cover)
+	for hex in by_tree_cover.slice(land.size() - roundi(land.size() * shares.forest)):
+		forests[hex] = true
+
+
+# The same bands get_climate finds later from the finished land.
+static func _split_into_bands(hexes: Array[Vector2i]) -> Dictionary[Climate, Array]:
+	var finder := TerrainMap.new()
+	for hex in hexes:
+		finder.soil[hex] = Soil.NORMAL
+	var bands: Dictionary[Climate, Array] = {}
+	for climate: Climate in Climate.values():
+		bands[climate] = [] as Array[Vector2i]
+	for hex in hexes:
+		bands[finder.get_climate(hex)].append(hex)
+	return bands
+
+
+static func _sample_noise(hexes: Array[Vector2i], noise_seed: int,
+		frequency := NOISE_FREQUENCY) -> Dictionary[Vector2i, float]:
 	var noise := FastNoiseLite.new()
 	noise.seed = noise_seed
-	noise.frequency = NOISE_FREQUENCY
+	noise.frequency = frequency
 	var values: Dictionary[Vector2i, float] = {}
 	for hex in hexes:
 		values[hex] = noise.get_noise_2dv(HexMath.to_pixel(hex, 1.0))

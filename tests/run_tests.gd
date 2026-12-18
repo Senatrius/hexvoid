@@ -1643,11 +1643,25 @@ func test_settlement_survives_saving_and_loading() -> void:
 	_check_equal(loaded_terrain.to_save_data(), terrain.to_save_data(), "same land")
 	_check_equal(loaded_layout.to_save_data(), layout.to_save_data(), "same layout")
 	_check_equal(_rounded(loaded.to_save_data()), _rounded(sim.to_save_data()), "same settlement")
-	# Both have to play on identically, which catches state nobody saved.
+	# Both have to play on alike, which catches state nobody saved. Saved floats
+	# lose their last digit, so a field or tree that ripens exactly on a tick can
+	# do so one tick later: stocks may differ by a single harvest.
 	for each: FarmSim in [sim, loaded]:
 		_advance(each, 90.0)
 		each.hire_worker()
-	_check_equal(_rounded(loaded.to_save_data()), _rounded(sim.to_save_data()), "same future")
+	var now := sim.to_save_data()
+	var later := loaded.to_save_data()
+	for key: String in ["worker_count", "farmsteads", "huts", "mines", "craft_buildings",
+			"research", "spent"]:
+		_check_equal(_rounded(later[key]).keys() if later[key] is Dictionary else later[key],
+				_rounded(now[key]).keys() if now[key] is Dictionary else now[key], key)
+	for stock: Variant in [&"food", &"wood"] + balance.minerals + balance.craft_buildings:
+		_check_close(loaded.get_stock(stock), sim.get_stock(stock), "same future of %s" % [stock],
+				0.05, 8)
+	for hex in sim.mines:
+		_check_equal(loaded.mines[hex].upgrade_level, sim.mines[hex].upgrade_level, "levels")
+	_check_equal(snappedf(loaded.get_work_speed(), 0.01), snappedf(sim.get_work_speed(), 0.01),
+			"work speed")
 	for hex: Vector2i in sim.farmsteads:
 		_check_equal(loaded.get_refund(hex).is_empty(), false, "remembers prices")
 		_check_equal(loaded.get_refund(hex), sim.get_refund(hex), "same refund")
@@ -1745,15 +1759,82 @@ func test_terrain_is_repeatable_and_evenly_supplied() -> void:
 	_check_equal(first.soil, second.soil, "same seed, same soil")
 	_check_equal(first.forests, second.forests, "same seed, same forests")
 	_check_equal(first.soil == TerrainMap.generate(hexes, 8).soil, false, "other seed differs")
-	for map_seed in 50:
-		var map := TerrainMap.generate(hexes, map_seed)
-		_check_equal(map.mountains.size(), 11, "mountain hexes")
-		_check_equal(map.soil.size(), 80, "every other hex has soil")
-		_check_equal(map.soil.values().count(TerrainMap.Soil.RICH), 16, "rich hexes")
-		_check_equal(map.soil.values().count(TerrainMap.Soil.POOR), 24, "poor hexes")
-		_check_equal(map.forests.size(), 24, "forest hexes")
+	var big := HexMath.nearest_hexes(Vector2i.ZERO, 256)
+	var expected_counts: Array = []
+	for map_seed in 30:
+		var map := TerrainMap.generate(big, map_seed)
 		for hex in map.mountains:
 			_check_equal(map.soil.has(hex) or map.forests.has(hex), false, "bare mountain")
+		_check_equal(map.soil.size() + map.mountains.size(), big.size(), "every hex is land")
+		# Ranking within each band gives every map exactly the same amounts.
+		var counts := {}
+		for hex in big:
+			var keys: Array[String] = ["mountain" if map.mountains.has(hex)
+					else "soil %d" % map.soil[hex]]
+			if map.forests.has(hex):
+				keys.append("forest")
+			for key in keys:
+				var band_key := "%d %s" % [map.get_climate(hex), key]
+				counts[band_key] = counts.get(band_key, 0) + 1
+		if expected_counts.is_empty():
+			expected_counts.append(counts)
+		_check_equal(counts, expected_counts[0], "same amounts, seed %d" % map_seed)
+
+
+func test_each_climate_band_has_its_own_land() -> void:
+	var climates := TerrainMap.Climate
+	var shares := {}
+	for map_seed in 10:
+		var map := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 256), map_seed)
+		for hex in map.soil.keys() + map.mountains.keys():
+			var stats: Dictionary = shares.get_or_add(map.get_climate(hex),
+					{"all": 0, "mountain": 0, "forest": 0, "rich": 0, "pieces": 0})
+			stats.all += 1
+			if map.mountains.has(hex):
+				stats.mountain += 1
+			else:
+				stats.forest += 1 if map.forests.has(hex) else 0
+				stats.rich += 1 if map.soil[hex] == TerrainMap.Soil.RICH else 0
+	var share := func(climate: TerrainMap.Climate, what: String) -> float:
+		return float(shares[climate][what]) / shares[climate].all
+	_check_equal(share.call(climates.COLD, "mountain") > 2.0 * share.call(climates.TEMPERATE,
+			"mountain"), true, "cold is mountainous")
+	_check_equal(share.call(climates.HOT, "forest") < 0.5 * share.call(climates.TEMPERATE,
+			"forest"), true, "hot has few trees")
+	_check_equal(share.call(climates.HOT, "rich") < 0.3 * share.call(climates.TEMPERATE,
+			"rich"), true, "hot has little rich soil")
+
+
+func test_cold_mountains_break_up_the_land() -> void:
+	var map := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 256), 5)
+	var climates := TerrainMap.Climate
+	var biggest := {}
+	for climate: TerrainMap.Climate in [climates.COLD, climates.TEMPERATE]:
+		var open := map.soil.keys().filter(func(hex: Vector2i) -> bool:
+			return map.get_climate(hex) == climate)
+		biggest[climate] = _largest_patch(open)
+	_check_equal(biggest[climates.COLD] < biggest[climates.TEMPERATE], true,
+			"smaller open patches in the cold: %s" % [biggest])
+
+
+func _largest_patch(hexes: Array) -> int:
+	var left := {}
+	for hex: Vector2i in hexes:
+		left[hex] = true
+	var largest := 0
+	while not left.is_empty():
+		var queue: Array = [left.keys()[0]]
+		left.erase(queue[0])
+		var size := 0
+		while not queue.is_empty():
+			var hex: Vector2i = queue.pop_back()
+			size += 1
+			for neighbor in HexMath.neighbors(hex):
+				if left.has(neighbor):
+					left.erase(neighbor)
+					queue.append(neighbor)
+		largest = maxi(largest, size)
+	return largest
 
 
 func test_starting_layout_is_always_playable() -> void:

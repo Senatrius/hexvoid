@@ -17,7 +17,8 @@ static func write(path: String, data: Dictionary) -> bool:
 		push_warning("Can't write save: %s" % error_string(FileAccess.get_open_error()))
 		return false
 	var content := {"version": VERSION, "data": JSON.from_native(data)}
-	var was_stored := file.store_string(JSON.stringify(content, "\t"))
+	# Full precision, so a loaded game goes on exactly as the saved one would have.
+	var was_stored := file.store_string(JSON.stringify(content, "\t", true, true))
 	file.close()
 	if not was_stored:
 		push_warning("Can't write save: the disk may be full")

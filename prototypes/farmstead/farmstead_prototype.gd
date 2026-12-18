@@ -19,7 +19,7 @@ const MIN_AWAY_MESSAGE_SECONDS := 60.0
 
 @export var balance: FarmBalance
 ## Number of hexes on a new map.
-@export_range(61, 2000) var map_size := 256
+@export_range(61, 2000) var map_size := 1024
 
 var _sim: FarmSim
 var _terrain: TerrainMap
