@@ -175,6 +175,11 @@ func _draw() -> void:
 	for hex in _sim.ruins:
 		if _sim.revealed.has(hex):
 			_draw_building(hex, RUINS, "?")
+	for hex in _sim.landmarks:
+		if _sim.revealed.has(hex):
+			_draw_landmark(hex, _sim.landmarks[hex])
+		if _sim.landmarks[hex].effect == LandmarkDefinition.Effect.FROZEN_LAKE:
+			_draw_ice(hex, _sim.landmarks[hex])
 	_draw_routes()
 	_draw_carriers()
 	for hex in placeable_hexes:
@@ -220,6 +225,23 @@ func _draw_mountain(hex: Vector2i) -> void:
 		center + Vector2(0.6, 0.45) * hex_size,
 		center + Vector2(-0.6, 0.45) * hex_size,
 	]), PEAK)
+
+
+# A bright double ring, so a landmark stands out from everything else. A crater
+# also shows as a cave inside it.
+func _draw_landmark(hex: Vector2i, landmark: LandmarkDefinition) -> void:
+	_draw_hex(hex, 0.96, landmark.map_color, false)
+	_draw_hex(hex, 0.84, landmark.map_color, false)
+	if landmark.effect != LandmarkDefinition.Effect.DEPOSIT:
+		draw_circle(HexMath.to_pixel(hex, hex_size), hex_size * 0.42, Color(Color.BLACK, 0.45))
+		_draw_label(hex, landmark.map_letter, landmark.map_color.lightened(0.4))
+
+
+# The ice around a frozen lake, so it is clear why nothing can be built there.
+func _draw_ice(center: Vector2i, landmark: LandmarkDefinition) -> void:
+	for hex in HexMath.hexes_in_range(center, landmark.reach):
+		if hex != center and _sim.revealed.has(hex) and _sim.transport.lasting_roads.has(hex):
+			_draw_hex(hex, 0.9, Color(landmark.map_color, 0.55), true)
 
 
 func _draw_cave(hex: Vector2i, label: String, label_color: Color) -> void:

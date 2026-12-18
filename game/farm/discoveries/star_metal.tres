@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="DiscoveryDefinition" format=3 uid="uid://bx1spg5uq54t"]
+
+[ext_resource type="Script" uid="uid://c5sqxdn6wbx3g" path="res://game/farm/discovery_definition.gd" id="1_e0y4v"]
+[ext_resource type="Resource" uid="uid://b48i64olhcqwu" path="res://game/farm/discoveries/deep_mining.tres" id="2_prereq"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="3_w85s7"]
+[ext_resource type="Resource" uid="uid://drsgm1mjvef3e" path="res://game/farm/craft/smelter.tres" id="4_product"]
+[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="5_mineral"]
+[ext_resource type="Resource" uid="uid://bwaaam6l2dddv" path="res://game/farm/minerals/star_iron.tres" id="6_star"]
+[ext_resource type="Resource" uid="uid://c33lbvtm5ciiy" path="res://game/farm/landmarks/meteor_crater.tres" id="7_crater"]
+
+[resource]
+script = ExtResource("1_e0y4v")
+id = &"star_metal"
+grid_hex = Vector2i(3, -1)
+needs_place = 4
+landmark = ExtResource("7_crater")
+effect = 4
+effect_amount = 0.25
+display_name = "Star metal"
+description = "Tools of star iron: every worker works 25% faster"
+prerequisites = Array[ExtResource("1_e0y4v")]([ExtResource("2_prereq")])
+knowledge_cost = 300
+product_costs = Dictionary[ExtResource("3_w85s7"), int]({
+ExtResource("4_product"): 50
+})
+mineral_costs = Dictionary[ExtResource("5_mineral"), int]({
+ExtResource("6_star"): 40
+})

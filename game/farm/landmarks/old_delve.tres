@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://dwura7vcwncr6"]
+
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://game/world/landmark_definition.gd" id="1_land"]
+[ext_resource type="Resource" uid="uid://cbxwwjmcj3ri1" path="res://game/farm/minerals/iron_ore.tres" id="2_mineral"]
+
+[resource]
+script = ExtResource("1_land")
+id = &"old_delve"
+display_name = "Old delve"
+description = "A mine dug deep long ago: explore it like a cave, and a mine built here starts as a deep mine"
+map_letter = "Od"
+map_color = Color(0.8, 0.55, 0.35, 1)
+any_climate = false
+climate = 0
+spot = 1
+weight = 1.0
+effect = 9
+reach = 0
+amount = 1.0
+mineral = ExtResource("2_mineral")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://b8rpphifoc80b"]
+
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://game/world/landmark_definition.gd" id="1_land"]
+
+[resource]
+script = ExtResource("1_land")
+id = &"old_road"
+display_name = "Old road"
+description = "A road from a forgotten time: up to 8 hexes of road that never fade"
+map_letter = "Or"
+map_color = Color(0.85, 0.75, 0.5, 1)
+any_climate = true
+climate = 1
+spot = 0
+weight = 1.0
+effect = 6
+reach = 0
+amount = 8.0

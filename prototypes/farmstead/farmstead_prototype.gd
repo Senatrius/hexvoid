@@ -23,6 +23,8 @@ const MIN_AWAY_MESSAGE_SECONDS := 60.0
 ## Number of hexes on a new map.
 @export_range(61, 2000) var map_size := 1024
 
+## How long the news of a found landmark stays in the hint.
+const NOTICE_SECONDS := 20.0
 var _sim: FarmSim
 var _terrain: TerrainMap
 var _layout: StartingLayout
@@ -35,6 +37,11 @@ var _known_hex_count := 0
 # Which kind is being placed while _placing is CRAFT_BUILDING.
 var _placing_definition: CraftBuildingDefinition
 var _discovery_screen := DiscoveryScreen.new()
+# News of a found landmark, in a box at the top of the map that hides itself.
+var _notice_box := PanelContainer.new()
+var _notice_label := Label.new()
+var _notice_timer := Timer.new()
+var _found_names: PackedStringArray = []
 var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 
 @onready var _board: FarmBoardView = %Board
@@ -79,6 +86,7 @@ func _ready() -> void:
 	_craft_panel.mouse_entered.connect(_board.clear_hover)
 	_create_craft_sections()
 	_research_overview.setup(balance.research, _on_research_bought)
+	_make_notice_box()
 	# Last in the HUD, so it covers the map and both panels.
 	_discovery_screen.setup(balance.discoveries, _describe_amounts)
 	$Hud.add_child(_discovery_screen)
@@ -148,7 +156,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _start_new_map() -> void:
 	var map_seed := randi()
 	_terrain = TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, map_size), map_seed)
-	_layout = StartingLayout.generate(_terrain, map_seed, balance.minerals)
+	_layout = StartingLayout.generate(_terrain, map_seed, balance.minerals, balance.landmarks,
+			balance.landmarks_per_map)
 	_start_settlement()
 
 
@@ -161,6 +170,7 @@ func _start_settlement() -> void:
 func _show_settlement(sim: FarmSim) -> void:
 	_sim = sim
 	_sim.changed.connect(_refresh)
+	_sim.landmark_found.connect(_on_landmark_found)
 	_last_tick_at = Time.get_unix_time_from_system()
 	_board.show_farm(_sim, _terrain)
 	_known_hex_count = 0
@@ -485,6 +495,46 @@ func _is_camp_or_site(hex: Vector2i) -> bool:
 			or (_placing == Placing.LUMBER_CAMP and _sim.can_place_lumber_camp(hex))
 
 
+func _make_notice_box() -> void:
+	_notice_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_notice_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_notice_box.custom_minimum_size.x = 420.0
+	_notice_box.offset_left = -210.0
+	_notice_box.offset_right = 210.0
+	_notice_box.offset_top = 50.0
+	_notice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notice_box.visible = false
+	_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_notice_label.add_theme_font_size_override("font_size", 17)
+	_notice_box.add_child(_notice_label)
+	_notice_timer.one_shot = true
+	_notice_timer.timeout.connect(func() -> void: _notice_box.visible = false)
+	add_child(_notice_timer)
+	$Hud.add_child(_notice_box)
+
+
+# A found landmark is news, shown at the top of the map for a while.
+func _on_landmark_found(hex: Vector2i) -> void:
+	var landmark := _sim.landmarks[hex]
+	var named := _with_article(landmark.display_name.to_lower())
+	if _notice_box.visible and not _found_names.is_empty():
+		# A watchtower can show more landmarks at once; name them all, briefly.
+		_found_names.append(named)
+		var all_but_last := ", ".join(_found_names.slice(0, _found_names.size() - 1))
+		_notice_label.text = "You found %s and %s! Point at them to see what they do." \
+				% [all_but_last, _found_names[_found_names.size() - 1]]
+	else:
+		_found_names = [named]
+		_notice_label.text = "You found %s! %s." % [named, landmark.description]
+	_notice_box.visible = true
+	_notice_timer.start(NOTICE_SECONDS)
+
+
+static func _with_article(name: String) -> String:
+	return ("an " if name.left(1) in ["a", "e", "i", "o", "u"] else "a ") + name
+
+
 func _get_hint() -> String:
 	match _placing:
 		Placing.FARMSTEAD:
@@ -546,6 +596,15 @@ func _describe_hex(hex: Variant) -> String:
 	if _sim.ruins.has(hex):
 		return "Ancient ruins\n%s" % ("Click to explore" if _sim.can_explore_ruins()
 				else "You need a worker to explore them")
+	if _sim.is_ice(hex) and not _sim.landmarks.has(hex):
+		return "Ice of the frozen lake: nothing can be built here, but carriers cross it " \
+				+ "as fast as on road"
+	if _sim.landmarks.has(hex):
+		var landmark := _sim.landmarks[hex]
+		var text := "%s\n%s" % [landmark.display_name, landmark.description]
+		if _terrain.mountains.has(hex):
+			text += "\n" + _describe_mountain(hex)
+		return text
 	if _terrain.mountains.has(hex):
 		return _describe_mountain(hex)
 
@@ -559,7 +618,12 @@ func _describe_hex(hex: Variant) -> String:
 	if _sim.forests.has(hex):
 		lines.append("Forest: %d wood per chop" % _sim.get_wood_per_chop() if _sim.can_reach_forest(hex)
 				else "Forest: needs a lumber camp nearby")
-		lines.append("Clearing it gives up to %d wood once" % balance.wood_from_clearing)
+		lines.append("Kept by the ancient grove: regrows fast, can't be cleared"
+				if _sim.is_protected_forest(hex)
+				else "Clearing it gives up to %d wood once" % balance.wood_from_clearing)
+	if _sim.get_build_discount(hex) > 0.0 and _sim._is_free(hex):
+		lines.append("Clay banks nearby: building here costs %d%% less"
+				% roundi(_sim.get_build_discount(hex) * 100.0))
 	if _sim.farmland.has(hex):
 		lines.append("Right-click for details")
 	if not _sim.has_farmstead_in_reach(hex) \

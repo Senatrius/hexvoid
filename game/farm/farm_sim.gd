@@ -11,6 +11,8 @@ signal harvested(hex: Vector2i, by_worker: bool)
 signal chopped(hex: Vector2i)
 signal ruins_explored(hex: Vector2i)
 signal cave_explored(hex: Vector2i)
+## A landmark came into sight for the first time.
+signal landmark_found(hex: Vector2i)
 ## A craft building or mine made one of its product.
 signal produced(hex: Vector2i)
 ## The player clicked land or a craft building and sped it up a little.
@@ -86,6 +88,10 @@ var idle_worker_count: int:
 
 var _terrain: TerrainMap
 var _caves: Dictionary[Vector2i, MineralDefinition] = {}
+## Rare natural features. Their hexes can't be built on.
+var landmarks: Dictionary[Vector2i, LandmarkDefinition] = {}
+# How many steps each soil-improving landmark has made the land better.
+var _soil_steps: Dictionary[Vector2i, int] = {}
 var _minerals: Dictionary[MineralDefinition, int] = {}
 var _products: Dictionary[CraftBuildingDefinition, int] = {}
 var _research_levels: Dictionary[ResearchDefinition, int] = {}
@@ -106,8 +112,11 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 	farmland[layout.field_hex] = 0.0
 	ruins = layout.ruins.duplicate()
 	_caves = layout.caves
+	landmarks = layout.landmarks
 	settled_climates[terrain.get_climate(settlement_hex)] = true
 	transport = Transport.new(farm_balance)
+	transport.add_lasting_roads(layout.old_roads)
+	transport.add_lasting_roads(layout.ice)
 	transport.roads_changed.connect(func() -> void: _are_ways_old = true)
 	for hex in terrain.forests:
 		forests[hex] = 1.0
@@ -117,6 +126,7 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 ## Advances growth and workers. Call with a fixed timestep.
 func tick(delta: float) -> void:
 	transport.clock += delta
+	_improve_soil()
 	_seconds_since_fading += delta
 	if _seconds_since_fading >= FADING_SECONDS:
 		_seconds_since_fading = 0.0
@@ -172,6 +182,7 @@ func to_save_data() -> Dictionary:
 			return _map_keys(price, _get_ingredient_id)),
 		"home_supply": home_supply.to_save_data(_get_ingredient_id),
 		"transport": transport.to_save_data(),
+		"soil_steps": _soil_steps,
 		"deliveries": _deliveries_to_data(),
 		"seconds_since_home_beat": _seconds_since_home_beat,
 		"explored_caves": explored_caves.keys(),
@@ -271,6 +282,9 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	# Saves from before carriers have neither: everything was in stock then.
 	# Needs the buildings, so it comes last.
 	sim.transport.load_save_data(data.get("transport", {}))
+	var soil_steps: Dictionary = data.get("soil_steps", {})
+	for hex: Vector2i in soil_steps:
+		sim._soil_steps[hex] = soil_steps[hex]
 	sim._load_deliveries(data.get("deliveries", {}))
 	if not data.has("discoveries"):
 		sim._grant_discoveries_in_use()
@@ -320,11 +334,12 @@ func is_discovery_revealed(discovery: DiscoveryDefinition) -> bool:
 
 func is_discovery_available(discovery: DiscoveryDefinition) -> bool:
 	return not is_discovered(discovery) and discovery.prerequisites.all(is_discovered) \
-			and has_place(discovery.needs_place)
+			and has_place(discovery.needs_place, discovery.landmark)
 
 
-## Whether what a discovery needs on the map stands somewhere.
-func has_place(place: DiscoveryDefinition.Place) -> bool:
+## Whether what a discovery needs on the map stands somewhere. [param landmark]
+## is the one a mine has to stand on, for MINE_ON_LANDMARK.
+func has_place(place: DiscoveryDefinition.Place, landmark: LandmarkDefinition = null) -> bool:
 	match place:
 		DiscoveryDefinition.Place.HOME_IN_COLD:
 			return huts.keys().any(func(hex: Vector2i) -> bool:
@@ -334,7 +349,62 @@ func has_place(place: DiscoveryDefinition.Place) -> bool:
 				return get_climate(hex) == TerrainMap.Climate.HOT)
 		DiscoveryDefinition.Place.FIELD_BY_MOUNTAIN:
 			return farmland.keys().any(is_by_mountain)
+		DiscoveryDefinition.Place.MINE_ON_LANDMARK:
+			return mines.keys().any(func(hex: Vector2i) -> bool:
+				return landmarks.get(hex) == landmark)
 	return true
+
+
+# Clover meadows make the land around them better over time. Driven by the
+# transport clock, which time away moves on too, so it catches up afterwards.
+func _improve_soil() -> void:
+	for hex in landmarks:
+		var landmark := landmarks[hex]
+		if landmark.effect != LandmarkDefinition.Effect.IMPROVE_SOIL or landmark.amount <= 0.0:
+			continue
+		var due := floori(transport.clock / (landmark.amount * 60.0))
+		while _soil_steps.get(hex, 0) < due:
+			var poorest := _get_next_soil_to_improve(hex, landmark.reach)
+			if poorest == NO_TARGET:
+				break
+			_terrain.soil[poorest] += 1
+			_soil_steps[hex] = _soil_steps.get(hex, 0) + 1
+			changed.emit()
+
+
+func _get_next_soil_to_improve(center: Vector2i, reach: int) -> Vector2i:
+	var best := NO_TARGET
+	for hex in HexMath.hexes_in_range(center, reach):
+		if hex == center or not _terrain.soil.has(hex) \
+				or _terrain.soil[hex] == TerrainMap.Soil.RICH:
+			continue
+		if best == NO_TARGET or HexMath.distance(hex, center) < HexMath.distance(best, center):
+			best = hex
+	return best
+
+
+func _on_landmark_found(hex: Vector2i) -> void:
+	var landmark := landmarks[hex]
+	landmark_found.emit(hex)
+	if landmark.effect == LandmarkDefinition.Effect.LOOKOUT:
+		_add_knowledge(roundi(landmark.amount))
+		reveal_around(hex, landmark.reach)
+
+
+## Whether a landmark with this effect reaches [param hex].
+func is_near_landmark(hex: Vector2i, effect: LandmarkDefinition.Effect) -> bool:
+	return get_landmark_strength(hex, effect) > 0.0
+
+
+## The strongest amount of the landmarks with this effect that reach
+## [param hex], or 0.0 if none does.
+func get_landmark_strength(hex: Vector2i, effect: LandmarkDefinition.Effect) -> float:
+	var strength := 0.0
+	for landmark_hex in landmarks:
+		var landmark := landmarks[landmark_hex]
+		if landmark.effect == effect and HexMath.distance(landmark_hex, hex) <= landmark.reach:
+			strength = maxf(strength, landmark.amount)
+	return strength
 
 
 func is_by_mountain(hex: Vector2i) -> bool:
@@ -362,6 +432,8 @@ func get_discovery_cost(discovery: DiscoveryDefinition) -> Dictionary:
 		cost[balance.knowledge_source] = discovery.knowledge_cost
 	for product in discovery.product_costs:
 		cost[product] = cost.get(product, 0) + discovery.product_costs[product]
+	for mineral in discovery.mineral_costs:
+		cost[mineral] = cost.get(mineral, 0) + discovery.mineral_costs[mineral]
 	return cost
 
 
@@ -428,7 +500,12 @@ func get_storage(ingredient: Variant) -> int:
 		base = balance.food_storage
 	else:
 		base = balance.wood_storage
-	return roundi(minf(base * pow(balance.storehouse_storage_growth, storehouses.size()),
+	var storehouse_count := float(storehouses.size())
+	if ingredient is StringName and ingredient == &"food":
+		# Natural cold storage makes nearby storehouses count for more.
+		for hex in storehouses:
+			storehouse_count += get_landmark_strength(hex, LandmarkDefinition.Effect.FOOD_STORE)
+	return roundi(minf(base * pow(balance.storehouse_storage_growth, storehouse_count),
 			MAX_COST))
 
 
@@ -582,6 +659,7 @@ func get_food_per_harvest(hex: Vector2i) -> int:
 	var basic_food: float = balance.get_soil_food(_terrain.soil[hex])
 	if is_by_mountain(hex):
 		basic_food += get_discovery_effect(DiscoveryDefinition.Effect.MOUNTAIN_FIELD_FOOD)
+	basic_food += get_landmark_strength(hex, LandmarkDefinition.Effect.FIELD_FOOD)
 	return roundi(basic_food * (1.0 + _get_bonus(ResearchDefinition.Effect.SOIL_YIELD)))
 
 
@@ -594,8 +672,10 @@ func can_reach_forest(hex: Vector2i) -> bool:
 
 func reveal_around(center: Vector2i, radius: int) -> void:
 	for hex in HexMath.hexes_in_range(center, radius):
-		if _terrain.has_hex(hex):
+		if _terrain.has_hex(hex) and not revealed.has(hex):
 			revealed[hex] = true
+			if landmarks.has(hex):
+				_on_landmark_found(hex)
 
 
 func _reveal_from_everything() -> void:
@@ -721,6 +801,11 @@ func build_mine(hex: Vector2i) -> bool:
 	var materials := get_mine_materials()
 	_pay_for(hex, get_mine_cost(), get_mine_wood_cost(), materials)
 	mines[hex] = Mine.new(explored_caves[hex])
+	# An old delve was dug deep long ago.
+	if landmarks.has(hex) and landmarks[hex].effect == LandmarkDefinition.Effect.OLD_DELVE \
+			and not balance.mine_tiers.is_empty():
+		mines[hex].level = 1
+		mines[hex].second_mineral = _find_second_mineral(hex)
 	reveal_around(hex, balance.outpost_sight)
 	_are_ways_old = true
 	changed.emit()
@@ -1016,8 +1101,11 @@ func get_home_needs(level: int) -> Dictionary:
 	var basic_room := balance.hut_housing if level == 0 else balance.homes[level - 1].housing
 	var room_factor := float(get_home_housing(level)) / basic_room
 	var result := needs.get_per_minute()
+	var food_factor := maxf(1.0 - get_discovery_effect(DiscoveryDefinition.Effect.FOOD_NEEDS), 0.0)
 	for ingredient: Variant in result:
 		result[ingredient] *= room_factor
+		if ingredient is StringName and ingredient == &"food":
+			result[ingredient] *= food_factor
 	return result
 
 
@@ -1213,7 +1301,8 @@ func get_forest_regrow_seconds(forest_hex: Vector2i) -> float:
 				and HexMath.distance(camp_hex, forest_hex) <= balance.camp_reach:
 			speed = maxf(speed,
 					get_ability(camp_hex, WorkplaceTier.Ability.FOREST_REGROWTH, 1.0))
-	return balance.forest_regrow_seconds / speed
+	return balance.forest_regrow_seconds / speed \
+			/ maxf(get_landmark_strength(forest_hex, LandmarkDefinition.Effect.FAST_FORESTS), 1.0)
 
 
 func _get_tiers(hex: Vector2i) -> Array:
@@ -1880,8 +1969,19 @@ func get_upgrade_level(hex: Vector2i) -> int:
 
 
 ## How much faster the workers of a building are because of its upgrades.
+## How much faster the workers of one building work than at the start: its
+## upgrades, discoveries that speed up all work, and a great oak nearby.
 func get_upgrade_factor(hex: Vector2i) -> float:
-	return 1.0 + get_upgrade_level(hex) * balance.upgrade_bonus_per_level
+	return (1.0 + get_upgrade_level(hex) * balance.upgrade_bonus_per_level) \
+			* (1.0 + get_discovery_effect(DiscoveryDefinition.Effect.WORK_SPEED)) \
+			* (1.0 + get_landmark_strength(hex, LandmarkDefinition.Effect.LOCAL_WORK_SPEED)) \
+			* (1.0 + _get_knowledge_site_bonus(hex))
+
+
+func _get_knowledge_site_bonus(hex: Vector2i) -> float:
+	if not craft_buildings.has(hex) or craft_buildings[hex].definition != balance.knowledge_source:
+		return 0.0
+	return get_landmark_strength(hex, LandmarkDefinition.Effect.KNOWLEDGE_SPEED)
 
 
 ## What the next level costs, by ingredient: what the building makes itself.
@@ -2089,8 +2189,13 @@ func get_field_grow_seconds(hex: Vector2i) -> float:
 	return get_grow_seconds() / growth
 
 
+## The band's climate, except that a hot spring makes cold land around it mild.
 func get_climate(hex: Vector2i) -> TerrainMap.Climate:
-	return _terrain.get_climate(hex)
+	var climate := _terrain.get_climate(hex)
+	if climate == TerrainMap.Climate.COLD \
+			and is_near_landmark(hex, LandmarkDefinition.Effect.WARM_LAND):
+		return TerrainMap.Climate.TEMPERATE
+	return climate
 
 
 ## How much fuel a home on [param hex] burns compared with a lone home on
@@ -2376,11 +2481,25 @@ func _gather_next(workplace: GatheringPlace, hexes: Array[Vector2i], gather: Cal
 	return false
 
 
+## Also false for landmarks, and for forests a grove keeps from being cleared.
 func _is_free(hex: Vector2i) -> bool:
 	return revealed.has(hex) and _terrain.soil.has(hex) \
 			and hex != settlement_hex and not farmland.has(hex) \
 			and not farmsteads.has(hex) and not lumber_camps.has(hex) and not huts.has(hex) \
-			and not craft_buildings.has(hex) and not ruins.has(hex) and not storehouses.has(hex)
+			and not craft_buildings.has(hex) and not ruins.has(hex) and not storehouses.has(hex) \
+			and not landmarks.has(hex) and not is_protected_forest(hex) \
+			and not is_ice(hex)
+
+
+## Part of a frozen lake's ice.
+func is_ice(hex: Vector2i) -> bool:
+	return transport.lasting_roads.has(hex) \
+			and is_near_landmark(hex, LandmarkDefinition.Effect.FROZEN_LAKE)
+
+
+## A forest in reach of an ancient grove, which can be chopped but not cleared.
+func is_protected_forest(hex: Vector2i) -> bool:
+	return forests.has(hex) and is_near_landmark(hex, LandmarkDefinition.Effect.FAST_FORESTS)
 
 
 func _is_in_reach_of(sources: Array[Vector2i], hex: Vector2i, reach: int) -> bool:
@@ -2438,12 +2557,20 @@ func _pay_for(hex: Vector2i, food_cost: int, wood_cost: int,
 
 
 ## Takes a price by ingredient and remembers it on [param hex].
+## Clay banks nearby make it cheaper.
 func _pay(hex: Vector2i, price: Dictionary) -> void:
 	_settle_climate(hex)
 	var spent: Dictionary = _spent.get_or_add(hex, {})
+	var share := 1.0 - get_build_discount(hex)
 	for ingredient: Variant in price:
-		set_stock(ingredient, get_stock(ingredient) - price[ingredient])
-		spent[ingredient] = spent.get(ingredient, 0) + price[ingredient]
+		var amount := roundi(price[ingredient] * share)
+		set_stock(ingredient, get_stock(ingredient) - amount)
+		spent[ingredient] = spent.get(ingredient, 0) + amount
+
+
+## The share less that building on [param hex] costs.
+func get_build_discount(hex: Vector2i) -> float:
+	return clampf(get_landmark_strength(hex, LandmarkDefinition.Effect.BUILD_DISCOUNT), 0.0, 1.0)
 
 
 func _scaled_cost(base: int, growth: float, owned: float) -> int:

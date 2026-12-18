@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MineralDefinition" format=3 uid="uid://illw87sgonr4"]
+
+[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="1_lntb4"]
+
+[resource]
+script = ExtResource("1_lntb4")
+id = &"salt"
+display_name = "Salt"
+map_letter = "Sa"
+map_color = Color(0.95, 0.95, 0.9, 1)
+seconds_per_piece = 15.0
+is_near_camp = false
+weight = 0.0

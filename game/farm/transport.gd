@@ -12,6 +12,8 @@ var balance: FarmBalance
 var clock := 0.0
 ## Set of hexes worn enough to count as road.
 var roads: Dictionary[Vector2i, bool] = {}
+## Roads that are there whatever the traffic, such as an old road.
+var lasting_roads: Dictionary[Vector2i, bool] = {}
 
 # Wear when it was last added to, and when that was. Faded when read.
 var _wear: Dictionary[Vector2i, float] = {}
@@ -40,10 +42,18 @@ func wear(hexes: Array[Vector2i]) -> void:
 		roads_changed.emit()
 
 
+func add_lasting_roads(hexes: Array[Vector2i]) -> void:
+	for hex in hexes:
+		lasting_roads[hex] = true
+		roads[hex] = true
+	if not hexes.is_empty():
+		roads_changed.emit()
+
+
 ## Turns roads nobody walks any more back into land. Cheap enough to call often.
 func fade_unused_roads() -> void:
 	var faded := roads.keys().filter(func(hex: Vector2i) -> bool:
-		return get_wear(hex) < balance.road_wear)
+		return get_wear(hex) < balance.road_wear and not lasting_roads.has(hex))
 	for hex: Vector2i in faded:
 		roads.erase(hex)
 	if not faded.is_empty():
@@ -56,6 +66,7 @@ func settle(passes_per_second: Dictionary[Vector2i, float], seconds: float) -> v
 	var settled := get_settled_wear(passes_per_second, seconds)
 	clock += seconds
 	roads.clear()
+	roads.merge(lasting_roads)
 	for hex in settled:
 		_set_wear(hex, settled[hex])
 		if settled[hex] >= balance.road_wear:

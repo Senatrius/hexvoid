@@ -1838,6 +1838,270 @@ func test_place_discoveries_change_their_land() -> void:
 	_check_equal(sim.get_food_per_harvest(plain), before[5], "others don't")
 
 
+func _new_landmark_map(map_seed := 11) -> Array:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 1024), map_seed)
+	var layout := StartingLayout.generate(terrain, map_seed, balance.minerals,
+			balance.landmarks, balance.landmarks.size())
+	return [terrain, layout, balance]
+
+
+func _find_landmark(layout: StartingLayout, effect: LandmarkDefinition.Effect) -> Vector2i:
+	for hex in layout.landmarks:
+		if layout.landmarks[hex].effect == effect:
+			return hex
+	return Vector2i(-999, -999)
+
+
+func _find_landmark_named(layout: StartingLayout, id: StringName) -> Vector2i:
+	for hex in layout.landmarks:
+		if layout.landmarks[hex].id == id:
+			return hex
+	return Vector2i(-999, -999)
+
+
+func test_landmarks_find_fitting_spots_away_from_the_camp() -> void:
+	for map_seed in [11, 12, 13]:
+		var parts := _new_landmark_map(map_seed)
+		var terrain: TerrainMap = parts[0]
+		var layout: StartingLayout = parts[1]
+		var balance: FarmBalance = parts[2]
+		_check_equal(layout.landmarks.size(), balance.landmarks.size(), "one of each")
+		for hex in layout.landmarks:
+			var landmark := layout.landmarks[hex]
+			_check_equal(HexMath.distance(hex, layout.settlement_hex)
+					>= StartingLayout.LANDMARK_MIN_DISTANCE, true, "%s far from camp" % landmark.id)
+			if landmark.effect in [LandmarkDefinition.Effect.DEPOSIT,
+					LandmarkDefinition.Effect.OLD_DELVE]:
+				_check_equal([terrain.mountains.has(hex), layout.caves.get(hex)],
+						[true, landmark.mineral], "%s is a cave of its mineral" % landmark.id)
+				continue
+			_check_equal(landmark.fits(terrain, hex), true, "%s fits its spot" % landmark.id)
+			if not landmark.any_climate:
+				_check_equal(terrain.get_climate(hex), landmark.climate, "%s climate" % landmark.id)
+		var oasis := _find_landmark(layout, LandmarkDefinition.Effect.RICH_SOIL)
+		for hex in HexMath.hexes_in_range(oasis, 2):
+			if terrain.soil.has(hex):
+				_check_equal(terrain.soil[hex], TerrainMap.Soil.RICH, "rich soil by the oasis")
+		var saved := StartingLayout.from_save_data(
+				JSON.to_native(JSON.from_native(layout.to_save_data())), balance)
+		_check_equal(saved.landmarks, layout.landmarks, "saved with the map")
+
+
+func test_landmarks_change_the_land_around_them() -> void:
+	var parts := _new_landmark_map()
+	var sim := FarmSim.new(parts[0], parts[1], parts[2])
+	var found: Array[Vector2i] = []
+	sim.landmark_found.connect(func(hex: Vector2i) -> void: found.append(hex))
+	var spring := _find_landmark(parts[1], LandmarkDefinition.Effect.WARM_LAND)
+	var grove := _find_landmark(parts[1], LandmarkDefinition.Effect.FAST_FORESTS)
+	sim.reveal_around(spring, 3)
+	sim.reveal_around(grove, 3)
+	_check_equal(found.has(spring) and found.has(grove), true, "found when seen")
+	var count := found.size()
+	sim.reveal_around(spring, 3)
+	_check_equal(found.size(), count, "only found once")
+	var near := spring + Vector2i(2, 0)
+	var far := spring + Vector2i(3, 0)
+	_check_equal(parts[0].get_climate(near), TerrainMap.Climate.COLD, "cold land")
+	_check_equal(sim.get_climate(near), TerrainMap.Climate.TEMPERATE, "mild within 2")
+	_check_near(sim.get_field_grow_seconds(near), sim.get_grow_seconds(), "fields grow at full speed")
+	_check_equal(sim.get_climate(far), parts[0].get_climate(far), "unchanged further out")
+	_check_equal(sim._is_free(spring), false, "nothing built on a landmark")
+	var near_forests := HexMath.hexes_in_range(grove, 2).filter(
+			func(hex: Vector2i) -> bool: return hex != grove and sim.forests.has(hex))
+	var forest: Vector2i = near_forests[0]
+	_check_near(sim.get_forest_regrow_seconds(forest),
+			sim.balance.forest_regrow_seconds / 4.0, "trees by the grove regrow 4 times faster")
+	_check_equal(sim.is_protected_forest(forest), true, "and can't be cleared")
+	_check_equal(sim._is_free(forest), false, "so nothing is placed there")
+
+
+func test_old_roads_never_fade() -> void:
+	var parts := _new_landmark_map()
+	var layout: StartingLayout = parts[1]
+	var sim := FarmSim.new(parts[0], layout, parts[2])
+	var start := _find_landmark(layout, LandmarkDefinition.Effect.OLD_ROAD)
+	_check_equal(layout.old_roads.size() >= 3, true, "a road of %d hexes" % layout.old_roads.size())
+	var direction := layout.old_roads[0] - start
+	for i in layout.old_roads.size():
+		_check_equal(layout.old_roads[i], start + direction * (i + 1), "a straight line")
+		_check_equal(parts[0].soil.has(layout.old_roads[i]), true, "on open land")
+	for hex in layout.old_roads:
+		_check_equal(sim.transport.roads.has(hex), true, "road from the start")
+	sim.transport.clock += 1_000_000.0
+	sim.transport.fade_unused_roads()
+	for hex in layout.old_roads:
+		_check_equal(sim.transport.roads.has(hex), true, "unused, still road")
+	sim.transport.settle({}, 3600.0)
+	for hex in layout.old_roads:
+		_check_equal(sim.transport.roads.has(hex), true, "still road much later")
+
+
+func test_ice_caves_and_orchards_help_what_stands_near() -> void:
+	var parts := _new_landmark_map()
+	var sim := FarmSim.new(parts[0], parts[1], parts[2])
+	var ice := _find_landmark_named(parts[1], &"ice_cave")
+	var food_cap := sim.get_storage(&"food")
+	var wood_cap := sim.get_storage(&"wood")
+	sim.storehouses[ice + Vector2i(5, 0)] = true
+	var far_cap := sim.get_storage(&"food")
+	sim.storehouses.clear()
+	sim.storehouses[ice + Vector2i(1, 0)] = true
+	var growth := sim.balance.storehouse_storage_growth
+	_check_equal(far_cap, roundi(food_cap * growth), "a storehouse far away as usual")
+	_check_equal(sim.get_storage(&"food"), roundi(food_cap * growth * growth), "twice as much")
+	_check_equal(sim.get_storage(&"wood"), roundi(wood_cap * growth), "only for food")
+	var orchard := _find_landmark_named(parts[1], &"wild_orchard")
+	for hex in [orchard + Vector2i(1, 0), orchard + Vector2i(2, 0)]:
+		if not parts[0].soil.has(hex):
+			continue
+		var plain: int = sim.balance.get_soil_food(parts[0].soil[hex])
+		var bonus := 2 if HexMath.distance(hex, orchard) <= 1 else 0
+		if sim.is_by_mountain(hex):
+			continue
+		_check_equal(sim.get_food_per_harvest(hex), plain + bonus, "orchard food at %s" % hex)
+
+
+func test_frozen_lakes_and_great_oaks() -> void:
+	var parts := _new_landmark_map()
+	var layout: StartingLayout = parts[1]
+	var sim := FarmSim.new(parts[0], layout, parts[2])
+	var lake := _find_landmark_named(layout, &"frozen_lake")
+	_check_equal(layout.ice.size() >= 3, true, "ice around the lake: %d" % layout.ice.size())
+	for hex in layout.ice:
+		sim.revealed[hex] = true
+		_check_equal(HexMath.distance(hex, lake) <= 1, true, "ice next to the lake")
+		_check_equal([sim.forests.has(hex), sim._is_free(hex), sim.transport.roads.has(hex)],
+				[false, false, true], "no trees, nothing built, road for carriers at %s" % hex)
+	var saved := StartingLayout.from_save_data(
+			JSON.to_native(JSON.from_native(layout.to_save_data())), parts[2])
+	_check_equal(saved.ice, layout.ice, "ice saved with the map")
+	var oak := _find_landmark_named(layout, &"great_oak")
+	var near := oak + Vector2i(2, 0)
+	var far := oak + Vector2i(3, 0)
+	_check_near(sim.get_upgrade_factor(near), 1.2, "workers near the oak 20% faster")
+	_check_near(sim.get_upgrade_factor(far), 1.0, "not further out")
+
+
+func test_old_delves_standing_stones_clay_banks_and_watchtowers() -> void:
+	var parts := _new_landmark_map()
+	var layout: StartingLayout = parts[1]
+	var sim := FarmSim.new(parts[0], layout, parts[2])
+	sim.food = 1_000_000
+	sim.wood = 1_000_000
+	var delve := _find_landmark_named(layout, &"old_delve")
+	sim.reveal_around(delve, 1)
+	sim.explored_caves[delve] = layout.caves[delve]
+	for product: CraftBuildingDefinition in sim.get_mine_materials():
+		sim.set_stock(product, 100)
+	_check_equal(sim.build_mine(delve), true, "a mine on the delve")
+	_check_equal(sim.mines[delve].level, 1, "starts as a deep mine")
+	_check_equal(sim.mines[delve].second_mineral != null, true, "with a second mineral")
+
+	var stones := _find_landmark_named(layout, &"standing_stones")
+	var library := sim.balance.knowledge_source
+	sim.craft_buildings[stones + Vector2i(1, 0)] = FarmSim.CraftBuilding.new(library)
+	sim.craft_buildings[stones + Vector2i(0, 1)] = FarmSim.CraftBuilding.new(
+			sim.balance.craft_buildings[0])
+	sim.craft_buildings[stones + Vector2i(3, 0)] = FarmSim.CraftBuilding.new(library)
+	_check_near(sim.get_upgrade_factor(stones + Vector2i(1, 0)), 1.5, "a library by the stones")
+	_check_near(sim.get_upgrade_factor(stones + Vector2i(0, 1)), 1.0, "other crafts aren't")
+	_check_near(sim.get_upgrade_factor(stones + Vector2i(3, 0)), 1.0, "nor libraries further out")
+
+	var clay := _find_landmark_named(layout, &"clay_banks")
+	var food := sim.food
+	sim._pay(clay + Vector2i(1, 0), {&"food": 1000})
+	_check_equal(food - sim.food, 700, "30% off next to the clay")
+	food = sim.food
+	sim._pay(clay + Vector2i(3, 0), {&"food": 1000})
+	_check_equal(food - sim.food, 1000, "full price further out")
+
+	var tower := _find_landmark_named(layout, &"watchtower_ruin")
+	var knowledge := sim.get_knowledge()
+	sim.reveal_around(tower, 1)
+	_check_equal(sim.get_knowledge(), knowledge + 50, "finding it teaches")
+	_check_equal(HexMath.hexes_in_range(tower, 6).all(func(hex: Vector2i) -> bool:
+		return not parts[0].has_hex(hex) or sim.revealed.has(hex)), true, "shows 6 hexes around")
+	sim.reveal_around(tower, 1)
+	_check_equal(sim.get_knowledge(), knowledge + 50, "only once")
+
+
+func test_clover_meadows_make_the_soil_better_over_time() -> void:
+	var parts := _new_landmark_map()
+	var terrain: TerrainMap = parts[0]
+	var sim := FarmSim.new(terrain, parts[1], parts[2])
+	var meadow := _find_landmark_named(parts[1], &"clover_meadow")
+	var minutes: float = sim.landmarks[meadow].amount
+	var before := {}
+	for hex in HexMath.hexes_in_range(meadow, 2):
+		if terrain.soil.has(hex):
+			before[hex] = terrain.soil[hex]
+	var poor_count := 0
+	for hex: Vector2i in before:
+		if hex != meadow:
+			poor_count += TerrainMap.Soil.RICH - before[hex]
+	sim.tick(minutes * 60.0 * 2.5)
+	var steps := 0
+	for hex: Vector2i in before:
+		steps += terrain.soil[hex] - before[hex]
+	_check_equal(steps, mini(2, poor_count), "two steps in two and a half rounds")
+	_check_equal(terrain.soil[meadow], before[meadow], "the meadow itself stays")
+	var saved := FarmSim.from_save_data(JSON.to_native(JSON.from_native(sim.to_save_data())),
+			terrain, parts[1], parts[2])
+	_check_equal(saved._soil_steps, sim._soil_steps, "saved")
+	saved.transport.settle({}, minutes * 60.0 * 100.0)
+	saved.tick(0.1)
+	for hex: Vector2i in before:
+		if hex != meadow:
+			_check_equal(terrain.soil[hex], TerrainMap.Soil.RICH, "all rich in the end: %s" % hex)
+
+
+func test_salting_needs_a_mine_on_the_salt_flats() -> void:
+	var parts := _new_landmark_map()
+	var sim := FarmSim.new(parts[0], parts[1], parts[2])
+	var flats := _find_landmark_named(parts[1], &"salt_flats")
+	var crater := _find_landmark_named(parts[1], &"meteor_crater")
+	var salting := sim.balance.find_discovery(&"salting")
+	sim._discoveries[sim.balance.find_discovery(&"carpentry")] = true
+	sim._discoveries[sim.balance.find_discovery(&"land_management")] = true
+	for ingredient: Variant in sim.get_discovery_cost(salting):
+		sim.set_stock(ingredient, 1000)
+	sim.mines[crater] = FarmSim.Mine.new(parts[1].caves[crater])
+	_check_equal(sim.can_discover(salting), false, "a mine on another landmark doesn't count")
+	sim.mines[flats] = FarmSim.Mine.new(parts[1].caves[flats])
+	var food_need: float = sim.get_home_needs(0)[&"food"]
+	_check_equal(sim.discover(salting), true, "made")
+	_check_near(sim.get_home_needs(0)[&"food"], food_need * 0.75, "homes need a quarter less food")
+
+
+func test_star_metal_needs_a_mine_on_the_crater() -> void:
+	var parts := _new_landmark_map()
+	var sim := FarmSim.new(parts[0], parts[1], parts[2])
+	var crater := _find_landmark_named(parts[1], &"meteor_crater")
+	var star_metal := sim.balance.find_discovery(&"star_metal")
+	var star_iron: MineralDefinition = sim.balance.find_mineral(&"star_iron")
+	sim._discoveries[sim.balance.find_discovery(&"smelting")] = true
+	sim._discoveries[sim.balance.find_discovery(&"deep_mining")] = true
+	for ingredient: Variant in sim.get_discovery_cost(star_metal):
+		sim.set_stock(ingredient, 1000)
+	_check_equal(sim.can_discover(star_metal), false, "no mine on the crater yet")
+	var other := Vector2i(-999, -999)
+	for cave in parts[1].caves:
+		if cave != crater:
+			other = cave
+	sim.explored_caves[other] = parts[1].caves[other]
+	sim.mines[other] = FarmSim.Mine.new(parts[1].caves[other])
+	_check_equal(sim.can_discover(star_metal), false, "an ordinary mine doesn't count")
+	sim.explored_caves[crater] = star_iron
+	sim.mines[crater] = FarmSim.Mine.new(star_iron)
+	var speed := sim.get_upgrade_factor(crater)
+	_check_equal(sim.discover(star_metal), true, "made")
+	_check_equal(sim.get_stock(star_iron), 1000 - star_metal.mineral_costs[star_iron],
+			"paid with star iron")
+	_check_near(sim.get_upgrade_factor(crater), speed * 1.25, "every worker 25% faster")
+
+
 func test_the_discovery_grid_fits_together() -> void:
 	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
 	var spots := {}
@@ -2698,6 +2962,7 @@ func _new_needs(food: float, wood: float) -> HomeNeeds:
 ## where things stand.
 func _new_mild_balance() -> FarmBalance:
 	var balance := FarmBalance.new()
+	_pin_test_numbers(balance)
 	balance.cold_heating = 1.0
 	balance.hot_heating = 1.0
 	balance.cold_growth = 1.0
@@ -2919,3 +3184,19 @@ class ErrorCounter extends Logger:
 			_backtraces: Array[ScriptBacktrace]) -> void:
 		if error_type != Logger.ERROR_TYPE_WARNING:
 			count += 1
+
+
+# The tests were written for these numbers. Pinning them here keeps tuning the
+# game's defaults from breaking tests that are about rules, not balance.
+func _pin_test_numbers(balance: FarmBalance) -> void:
+	balance.farmland_base_cost = 12
+	balance.farmland_cost_growth = 1.2
+	balance.farmland_cost_per_farmstead = 3.0
+	balance.first_farmstead_cost = 24
+	balance.farmstead_base_cost = 150
+	balance.farmstead_base_wood_cost = 15
+	balance.ruins_sight = 4
+	balance.camp_reach = 2
+	balance.camp_base_cost = 120
+	balance.camp_base_wood_cost = 10
+	balance.hut_housing = 3

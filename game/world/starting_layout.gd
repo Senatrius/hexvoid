@@ -17,6 +17,9 @@ const FIRST_RUIN_DISTANCE := 4
 const RUIN_COUNT := 5
 const RUIN_SPACING := 7
 const CAVE_COUNT := 6
+## Landmarks are found by exploring, never in the first view of the camp.
+const LANDMARK_MIN_DISTANCE := 6
+const LANDMARK_SPACING := 5
 
 var settlement_hex: Vector2i
 var field_hex: Vector2i
@@ -24,10 +27,19 @@ var field_hex: Vector2i
 var ruins: Dictionary[Vector2i, bool] = {}
 ## What each cave holds. The player only learns this by exploring.
 var caves: Dictionary[Vector2i, MineralDefinition] = {}
+var landmarks: Dictionary[Vector2i, LandmarkDefinition] = {}
+## Road from an old road landmark, which never fades.
+var old_roads: Array[Vector2i] = []
+## The ice of a frozen lake: unbuildable, but crossed like road.
+var ice: Array[Vector2i] = []
 
 
+## Places up to [param landmark_count] different landmarks, picked by weight
+## from [param landmark_kinds]. A crater changes its hex into a cave, and an oasis
+## makes the soil around it rich, so this changes [param terrain].
 static func generate(terrain: TerrainMap, layout_seed: int,
-		minerals: Array[MineralDefinition] = []) -> StartingLayout:
+		minerals: Array[MineralDefinition] = [],
+		landmark_kinds: Array[LandmarkDefinition] = [], landmark_count := 0) -> StartingLayout:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout_seed
 	var open_hexes: Array[Vector2i] = terrain.soil.keys().filter(
@@ -65,7 +77,69 @@ static func generate(terrain: TerrainMap, layout_seed: int,
 			layout.ruins[hex] = true
 
 	_fill_caves(layout, terrain, minerals, rng)
+	_place_landmarks(layout, terrain, landmark_kinds, landmark_count, rng)
 	return layout
+
+
+static func _place_landmarks(layout: StartingLayout, terrain: TerrainMap,
+		kinds: Array[LandmarkDefinition], count: int, rng: RandomNumberGenerator) -> void:
+	var left := kinds.filter(func(kind: LandmarkDefinition) -> bool: return kind.weight > 0.0)
+	var hexes := _shuffled(terrain.soil.keys(), rng)
+	while layout.landmarks.size() < count and not left.is_empty():
+		var weights := PackedFloat32Array(left.map(
+				func(kind: LandmarkDefinition) -> float: return kind.weight))
+		var kind: LandmarkDefinition = left.pop_at(rng.rand_weighted(weights))
+		for hex in hexes:
+			if kind.fits(terrain, hex) and _is_landmark_spot(layout, hex):
+				layout.landmarks[hex] = kind
+				_shape_land(layout, terrain, hex, kind)
+				break
+
+
+static func _is_landmark_spot(layout: StartingLayout, hex: Vector2i) -> bool:
+	return HexMath.distance(hex, layout.settlement_hex) >= LANDMARK_MIN_DISTANCE \
+			and HexMath.distance(hex, layout.field_hex) >= LANDMARK_MIN_DISTANCE \
+			and not layout.ruins.has(hex) \
+			and layout.landmarks.keys().all(func(other: Vector2i) -> bool:
+				return HexMath.distance(hex, other) >= LANDMARK_SPACING)
+
+
+static func _shape_land(layout: StartingLayout, terrain: TerrainMap, hex: Vector2i,
+		kind: LandmarkDefinition) -> void:
+	match kind.effect:
+		LandmarkDefinition.Effect.DEPOSIT, LandmarkDefinition.Effect.OLD_DELVE:
+			terrain.soil.erase(hex)
+			terrain.forests.erase(hex)
+			terrain.mountains[hex] = true
+			layout.caves[hex] = kind.mineral
+		LandmarkDefinition.Effect.RICH_SOIL:
+			for near in HexMath.hexes_in_range(hex, kind.reach):
+				if terrain.soil.has(near):
+					terrain.soil[near] = TerrainMap.Soil.RICH
+		LandmarkDefinition.Effect.OLD_ROAD:
+			layout.old_roads = _find_old_road(layout, terrain, hex, roundi(kind.amount))
+		LandmarkDefinition.Effect.FROZEN_LAKE:
+			for near in HexMath.hexes_in_range(hex, kind.reach):
+				if terrain.soil.has(near) and near != layout.settlement_hex \
+						and near != layout.field_hex and not layout.ruins.has(near):
+					terrain.forests.erase(near)
+					layout.ice.append(near)
+
+
+# The longest straight run of open land from [param start], up to [param length].
+static func _find_old_road(layout: StartingLayout, terrain: TerrainMap, start: Vector2i,
+		length: int) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	for direction in HexMath.neighbors(Vector2i.ZERO):
+		var road: Array[Vector2i] = []
+		var hex := start + direction
+		while road.size() < length and terrain.soil.has(hex) and not layout.ruins.has(hex) \
+				and hex != layout.settlement_hex and hex != layout.field_hex:
+			road.append(hex)
+			hex += direction
+		if road.size() > best.size():
+			best = road
+	return best
 
 
 # The minerals every map is sure to have go into the caves nearest to the camp,
@@ -97,8 +171,11 @@ func to_save_data() -> Dictionary:
 	var cave_ids := {}
 	for hex in caves:
 		cave_ids[hex] = String(caves[hex].id)
+	var landmark_ids := {}
+	for hex in landmarks:
+		landmark_ids[hex] = String(landmarks[hex].id)
 	return {"settlement": settlement_hex, "field": field_hex, "ruins": ruins.keys(),
-			"caves": cave_ids}
+			"caves": cave_ids, "landmarks": landmark_ids, "old_roads": old_roads, "ice": ice}
 
 
 static func from_save_data(data: Dictionary, balance: FarmBalance) -> StartingLayout:
@@ -111,6 +188,15 @@ static func from_save_data(data: Dictionary, balance: FarmBalance) -> StartingLa
 		var mineral := balance.find_mineral(data.caves[hex])
 		if mineral != null:
 			layout.caves[hex] = mineral
+	var landmark_ids: Dictionary = data.get("landmarks", {})
+	for hex: Vector2i in landmark_ids:
+		var kind := balance.find_landmark(landmark_ids[hex])
+		if kind != null:
+			layout.landmarks[hex] = kind
+	for hex: Vector2i in data.get("old_roads", []):
+		layout.old_roads.append(hex)
+	for hex: Vector2i in data.get("ice", []):
+		layout.ice.append(hex)
 	return layout
 
 

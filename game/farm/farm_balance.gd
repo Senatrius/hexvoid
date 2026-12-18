@@ -120,6 +120,13 @@ extends Resource
 ## How far from a craft building its button switches gathering buildings to it.
 @export_range(1, 10, 1, "or_greater") var route_reach := 3
 
+@export_group("Landmarks")
+## Every kind there can be. Only add at the end: saves store the ids.
+@export var landmarks: Array[LandmarkDefinition] = []
+## How many different landmarks a new map gets. Meant to be 1, rarely 2; for
+## now as many as there are kinds, so each can be tested on every map.
+@export_range(0, 20, 1, "or_greater") var landmarks_per_map := 20
+
 @export_group("Storage")
 ## What the camp holds of each resource before any storehouse. What arrives
 ## at a full camp is lost.
@@ -245,6 +252,13 @@ func get_soil_food(soil: TerrainMap.Soil) -> int:
 
 
 ## Returns null if there is no such mineral (any more).
+func find_landmark(id: StringName) -> LandmarkDefinition:
+	for landmark in landmarks:
+		if landmark.id == id:
+			return landmark
+	return null
+
+
 func find_mineral(id: StringName) -> MineralDefinition:
 	for mineral in minerals:
 		if mineral.id == id:

@@ -5,7 +5,7 @@ extends Resource
 ## farm_balance.tres.
 
 ## Something that has to stand on the map before the discovery can be made.
-enum Place { ANYWHERE, HOME_IN_COLD, FIELD_IN_HOT, FIELD_BY_MOUNTAIN }
+enum Place { ANYWHERE, HOME_IN_COLD, FIELD_IN_HOT, FIELD_BY_MOUNTAIN, MINE_ON_LANDMARK }
 ## What a discovery changes besides unlocking what names it.
 enum Effect {
 	NONE,
@@ -15,6 +15,10 @@ enum Effect {
 	HOT_GROWTH,
 	## Fields next to a mountain give this much more food per harvest.
 	MOUNTAIN_FIELD_FOOD,
+	## Every worker works this share faster.
+	WORK_SPEED,
+	## Homes need this share less food.
+	FOOD_NEEDS,
 }
 
 ## Saves refer to this. Never change it once players have saves.
@@ -28,6 +32,8 @@ enum Effect {
 ## something next to it is made, so nearby discoveries give a preview.
 @export var grid_hex := Vector2i(1, 0)
 @export var needs_place := Place.ANYWHERE
+## For MINE_ON_LANDMARK: the landmark the mine has to stand on.
+@export var landmark: LandmarkDefinition
 @export var effect := Effect.NONE
 @export var effect_amount := 0.0
 
@@ -36,3 +42,4 @@ enum Effect {
 @export_range(0, 1000000, 1, "or_greater") var knowledge_cost := 50
 ## Products of craft buildings, besides knowledge.
 @export var product_costs: Dictionary[CraftBuildingDefinition, int] = {}
+@export var mineral_costs: Dictionary[MineralDefinition, int] = {}
