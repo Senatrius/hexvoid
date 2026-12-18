@@ -13,20 +13,20 @@ extends Resource
 @export_range(1, 100, 1, "or_greater") var normal_soil_food := 2
 @export_range(1, 100, 1, "or_greater") var rich_soil_food := 3
 ## Cost of the first farmland the player adds to the starting field.
-@export_range(1, 1000, 1, "or_greater") var farmland_base_cost := 12
+@export_range(1, 1000, 1, "or_greater") var farmland_base_cost := 64
 ## Price increase for each extra field per farmstead.
-@export_range(1.0, 3.0, 0.01) var farmland_cost_growth := 1.2
+@export_range(1.0, 3.0, 0.01) var farmland_cost_growth := 1.6
 ## Price increase of all further farmland for each extra farmstead. Without it,
 ## every new farmstead would make fields cheap again.
-@export_range(1.0, 10.0, 0.01) var farmland_cost_per_farmstead := 3.0
+@export_range(1.0, 10.0, 0.01) var farmland_cost_per_farmstead := 10.0
 
 @export_group("Farmsteads")
 ## How many hexes away a farmstead makes farmland grow on its own.
 @export_range(1, 5) var farmstead_reach := 2
-@export_range(0, 1000, 1, "or_greater") var first_farmstead_cost := 24
+@export_range(0, 1000, 1, "or_greater") var first_farmstead_cost := 120
 ## Cost of the second farmstead.
-@export_range(0, 1000, 1, "or_greater") var farmstead_base_cost := 150
-@export_range(0, 1000, 1, "or_greater") var farmstead_base_wood_cost := 15
+@export_range(0, 1000, 1, "or_greater") var farmstead_base_cost := 240
+@export_range(0, 1000, 1, "or_greater") var farmstead_base_wood_cost := 40
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 10.0, 0.01) var farmstead_cost_growth := 4.0
 
@@ -48,7 +48,7 @@ extends Resource
 @export_range(0, 20) var village_sight := 2
 @export_range(0, 20) var farmland_sight := 1
 ## Exploring ruins turns up old maps of the land around them.
-@export_range(0, 20) var ruins_sight := 4
+@export_range(0, 20) var ruins_sight := 2
 
 @export_group("Forest")
 ## Seconds for a chopped forest to grow back.
@@ -61,12 +61,12 @@ extends Resource
 
 @export_group("Lumber camps")
 ## How many hexes away a camp can chop.
-@export_range(1, 5) var camp_reach := 2
+@export_range(1, 5) var camp_reach := 1
 ## Seconds a worker needs between two chops.
 @export_range(0.1, 60.0, 0.1, "or_greater") var worker_chop_seconds := 6.0
-@export_range(0, 1000, 1, "or_greater") var camp_base_cost := 120
+@export_range(0, 1000, 1, "or_greater") var camp_base_cost := 360
 ## Wood cost of the second camp. The first one needs none.
-@export_range(0, 1000, 1, "or_greater") var camp_base_wood_cost := 10
+@export_range(0, 1000, 1, "or_greater") var camp_base_wood_cost := 40
 ## Applies to both the food and the wood cost.
 @export_range(1.0, 10.0, 0.01) var camp_cost_growth := 3.0
 ## What lumber camps can be rebuilt into, one after the other.
@@ -75,7 +75,7 @@ extends Resource
 @export_group("Housing")
 ## Workers the settlers' camp houses without any huts.
 @export_range(1, 100, 1, "or_greater") var settlement_housing := 2
-@export_range(1, 100, 1, "or_greater") var hut_housing := 3
+@export_range(1, 100, 1, "or_greater") var hut_housing := 2
 @export_range(0, 10000, 1, "or_greater") var hut_base_cost := 150
 @export_range(0, 10000, 1, "or_greater") var hut_base_wood_cost := 25
 ## Applies to both the food and the wood cost.
@@ -123,8 +123,8 @@ extends Resource
 @export_group("Storage")
 ## What the camp holds of each resource before any storehouse. What arrives
 ## at a full camp is lost.
-@export_range(1, 10000000, 1, "or_greater") var food_storage := 10000
-@export_range(1, 10000000, 1, "or_greater") var wood_storage := 2000
+@export_range(1, 10000000, 1, "or_greater") var food_storage := 5000
+@export_range(1, 10000000, 1, "or_greater") var wood_storage := 1000
 ## For every mineral and every product, times its own storage_scale.
 @export_range(1, 10000000, 1, "or_greater") var mineral_storage := 500
 @export_range(1, 10000000, 1, "or_greater") var product_storage := 500
@@ -140,9 +140,9 @@ extends Resource
 ## Units one carrier takes on a trip, whatever they are.
 @export_range(1, 10000, 1, "or_greater") var carrier_load := 30
 ## Hexes per second on open land.
-@export_range(0.1, 100.0, 0.1, "or_greater") var carrier_speed := 1.5
+@export_range(0.1, 100.0, 0.1, "or_greater") var carrier_speed := 1.2
 ## How many times faster carriers walk on roads.
-@export_range(1.0, 20.0, 0.1) var road_speed := 3.0
+@export_range(1.0, 20.0, 0.1) var road_speed := 2.0
 ## How much slower forests and farmland are to cross than open land.
 @export_range(1.0, 10.0, 0.1) var rough_step_cost := 1.5
 ## A building holds this many loads; when it is full, its workers wait.
@@ -175,7 +175,7 @@ extends Resource
 
 @export_group("Offline")
 ## Longer absences count as this many hours.
-@export_range(0.0, 1000.0, 0.5, "or_greater") var max_offline_hours := 24.0
+@export_range(0.0, 1000.0, 0.5, "or_greater") var max_offline_hours := 12.0
 
 @export_group("Craft buildings")
 ## Every kind of craft building, in the order the panel shows them.

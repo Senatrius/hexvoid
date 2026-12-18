@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDefinition" format=3 uid="uid://btjsch4uu3kq1"]
+
+[ext_resource type="Script" uid="uid://c5sqxdn6wbx3g" path="res://game/farm/discovery_definition.gd" id="1_e0y4v"]
+[ext_resource type="Resource" uid="uid://bh7wgnb8xpj6d" path="res://game/farm/discoveries/land_management.tres" id="2_prereq"]
+[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="3_w85s7"]
+[ext_resource type="Resource" uid="uid://bw3rglns3gsbe" path="res://game/farm/craft/seed_house.tres" id="4_product"]
+
+[resource]
+script = ExtResource("1_e0y4v")
+id = &"dry_farming"
+display_name = "Dry farming"
+description = "Fields in the heat grow 30% faster on their own"
+prerequisites = Array[ExtResource("1_e0y4v")]([ExtResource("2_prereq")])
+grid_hex = Vector2i(-1, 2)
+needs_place = 2
+effect = 2
+effect_amount = 0.3
+knowledge_cost = 150
+product_costs = Dictionary[ExtResource("3_w85s7"), int]({
+ExtResource("4_product"): 40
+})

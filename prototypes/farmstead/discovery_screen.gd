@@ -2,7 +2,8 @@ class_name DiscoveryScreen
 extends Control
 ## The discovery grid on a screen of its own: hexes around the camp, each one a
 ## discovery. Made ones reveal their neighbours, which stay greyed out until
-## what they need is made. Click a hex for its details and to make it.
+## what they need is made. Click a hex for its details and to make it. Drag to
+## move the grid, the wheel zooms, Home centres it again.
 
 ## The player wants to make this discovery.
 signal chosen(discovery: DiscoveryDefinition)
@@ -21,12 +22,27 @@ const AFFORDABLE_EDGE := Color("8dff9c")
 const SELECTED_EDGE := Color("ffb347")
 const TEXT := Color("f2f2f2")
 const DIM_TEXT := Color(1.0, 1.0, 1.0, 0.4)
+const MIN_ZOOM := 0.4
+const MAX_ZOOM := 2.0
+const ZOOM_STEP := 1.15
+## How far the mouse moves before a press counts as a drag, not a click.
+const DRAG_THRESHOLD := 6.0
+const PLACE_TEXTS := {
+	DiscoveryDefinition.Place.HOME_IN_COLD: "a home in the cold",
+	DiscoveryDefinition.Place.FIELD_IN_HOT: "a field in the heat",
+	DiscoveryDefinition.Place.FIELD_BY_MOUNTAIN: "a field next to a mountain",
+}
 
 var _sim: FarmSim
 var _discoveries: Array[DiscoveryDefinition] = []
 var _describe_cost: Callable
 var _selected: DiscoveryDefinition
 var _hovered_hex: Variant = null
+var _pan := Vector2.ZERO
+var _zoom := 1.0
+# Where a press started, or null when no button is held.
+var _press_point: Variant = null
+var _is_dragging := false
 var _knowledge_label := Label.new()
 var _title_label := Label.new()
 var _details_label := Label.new()
@@ -94,7 +110,8 @@ func refresh(sim: FarmSim) -> void:
 	if _selected == null:
 		_title_label.text = "Discoveries"
 		_details_label.text = "Click a hex for what it allows and costs. Making one reveals " \
-				+ "the hexes next to it; grey ones need something else first."
+				+ "the hexes next to it; grey ones need something else first.\n\n" \
+				+ "Drag to move, wheel to zoom, Home to centre."
 	else:
 		_title_label.text = _selected.display_name
 		_details_label.text = _describe(_selected)
@@ -112,11 +129,38 @@ func select(discovery: DiscoveryDefinition) -> void:
 ## Where the hex of the camp is drawn, in the middle of the space left of the
 ## details panel.
 func get_origin_point() -> Vector2:
-	return Vector2((size.x - PANEL_WIDTH) * 0.5, size.y * 0.5)
+	return Vector2((size.x - PANEL_WIDTH) * 0.5, size.y * 0.5) + _pan
 
 
 func get_hex_point(hex: Vector2i) -> Vector2:
-	return get_origin_point() + HexMath.to_pixel(hex, HEX_SIZE)
+	return get_origin_point() + HexMath.to_pixel(hex, _get_hex_size())
+
+
+func get_zoom() -> float:
+	return _zoom
+
+
+func center_view() -> void:
+	_pan = Vector2.ZERO
+	_zoom = 1.0
+	queue_redraw()
+
+
+func _get_hex_size() -> float:
+	return HEX_SIZE * _zoom
+
+
+func _get_hex_at(point: Vector2) -> Vector2i:
+	return HexMath.from_pixel(point - get_origin_point(), _get_hex_size())
+
+
+# Keeps the point under the mouse in place while zooming.
+func _zoom_at(point: Vector2, factor: float) -> void:
+	var new_zoom := clampf(_zoom * factor, MIN_ZOOM, MAX_ZOOM)
+	var from_origin := point - get_origin_point()
+	_pan += from_origin - from_origin * (new_zoom / _zoom)
+	_zoom = new_zoom
+	queue_redraw()
 
 
 func _describe(discovery: DiscoveryDefinition) -> String:
@@ -126,30 +170,56 @@ func _describe(discovery: DiscoveryDefinition) -> String:
 	var missing := discovery.prerequisites.filter(
 			func(earlier: DiscoveryDefinition) -> bool: return not _sim.is_discovered(earlier))
 	if not missing.is_empty():
-		return text + "\n\nNeeds first: " + ", ".join(missing.map(
+		text += "\n\nNeeds first: " + ", ".join(missing.map(
 				func(earlier: DiscoveryDefinition) -> String: return earlier.display_name))
+	if PLACE_TEXTS.has(discovery.needs_place):
+		text += "\n\nNeeds %s on the map%s." % [PLACE_TEXTS[discovery.needs_place],
+				"" if not _sim.has_place(discovery.needs_place) else " (you have one)"]
 	return text
 
 
 func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed(&"ui_cancel"):
+	if not visible:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
 		close()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_HOME:
+		center_view()
 		get_viewport().set_input_as_handled()
 
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		var hex := HexMath.from_pixel(event.position - get_origin_point(), HEX_SIZE)
+		if _press_point != null and not _is_dragging \
+				and event.position.distance_to(_press_point) > DRAG_THRESHOLD:
+			_is_dragging = true
+		if _is_dragging:
+			_pan += event.relative
+			queue_redraw()
+		var hex := _get_hex_at(event.position)
 		var hovered: Variant = hex if _find_shown(hex) != null else null
 		if hovered != _hovered_hex:
 			_hovered_hex = hovered
 			queue_redraw()
-	elif event is InputEventMouseButton and event.pressed \
-			and event.button_index == MOUSE_BUTTON_LEFT:
-		var discovery := _find_shown(
-				HexMath.from_pixel(event.position - get_origin_point(), HEX_SIZE))
-		if discovery != null:
-			select(discovery)
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_WHEEL_UP when event.pressed:
+				_zoom_at(event.position, ZOOM_STEP)
+			MOUSE_BUTTON_WHEEL_DOWN when event.pressed:
+				_zoom_at(event.position, 1.0 / ZOOM_STEP)
+			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT:
+				if event.pressed:
+					_press_point = event.position
+					_is_dragging = false
+				else:
+					# A left click that didn't drag picks a hex.
+					if not _is_dragging and event.button_index == MOUSE_BUTTON_LEFT:
+						var discovery := _find_shown(_get_hex_at(event.position))
+						if discovery != null:
+							select(discovery)
+					_press_point = null
+					_is_dragging = false
 		accept_event()
 
 
@@ -183,23 +253,24 @@ func _draw() -> void:
 			edge = AFFORDABLE_EDGE
 		_draw_hex(discovery.grid_hex, fill, edge, discovery.display_name, text_color)
 	if _hovered_hex != null:
-		var corners := HexMath.corners(get_hex_point(_hovered_hex), HEX_SIZE * 0.96)
+		var corners := HexMath.corners(get_hex_point(_hovered_hex), _get_hex_size() * 0.96)
 		corners.append(corners[0])
 		draw_polyline(corners, Color(1.0, 1.0, 1.0, 0.5), 2.0)
 
 
 func _draw_hex(hex: Vector2i, fill: Color, edge: Color, name: String, text_color: Color) -> void:
 	var center := get_hex_point(hex)
-	draw_colored_polygon(HexMath.corners(center, HEX_SIZE * 0.94), edge)
-	draw_colored_polygon(HexMath.corners(center, HEX_SIZE * 0.86), fill)
+	var hex_size := _get_hex_size()
+	draw_colored_polygon(HexMath.corners(center, hex_size * 0.94), edge)
+	draw_colored_polygon(HexMath.corners(center, hex_size * 0.86), fill)
 	var font := get_theme_default_font()
-	var font_size := 13
+	var font_size := maxi(roundi(13 * _zoom), 6)
 	var lines := _split_name(name)
 	var line_height := font.get_height(font_size)
 	var top := center.y - line_height * lines.size() * 0.5 + font.get_ascent(font_size)
 	for i in lines.size():
-		draw_string(font, Vector2(center.x - HEX_SIZE, top + i * line_height), lines[i],
-				HORIZONTAL_ALIGNMENT_CENTER, HEX_SIZE * 2.0, font_size, text_color)
+		draw_string(font, Vector2(center.x - hex_size, top + i * line_height), lines[i],
+				HORIZONTAL_ALIGNMENT_CENTER, hex_size * 2.0, font_size, text_color)
 
 
 # Long names take two lines, so they fit inside the hex.

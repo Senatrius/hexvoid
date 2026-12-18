@@ -4,6 +4,19 @@ extends Resource
 ## that name it can't be built before. New ones are a file like this, listed in
 ## farm_balance.tres.
 
+## Something that has to stand on the map before the discovery can be made.
+enum Place { ANYWHERE, HOME_IN_COLD, FIELD_IN_HOT, FIELD_BY_MOUNTAIN }
+## What a discovery changes besides unlocking what names it.
+enum Effect {
+	NONE,
+	## Homes in the cold burn this share less fuel.
+	COLD_HEATING,
+	## Fields in the heat grow this much faster on their own.
+	HOT_GROWTH,
+	## Fields next to a mountain give this much more food per harvest.
+	MOUNTAIN_FIELD_FOOD,
+}
+
 ## Saves refer to this. Never change it once players have saves.
 @export var id: StringName
 @export var display_name := ""
@@ -14,6 +27,9 @@ extends Resource
 ## Its spot on the discovery grid, around the camp at (0, 0). It shows once
 ## something next to it is made, so nearby discoveries give a preview.
 @export var grid_hex := Vector2i(1, 0)
+@export var needs_place := Place.ANYWHERE
+@export var effect := Effect.NONE
+@export var effect_amount := 0.0
 
 @export_group("Cost")
 ## Paid with the product of balance.knowledge_source.

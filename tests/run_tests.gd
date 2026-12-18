@@ -1766,6 +1766,78 @@ func test_discoveries_show_next_to_what_is_made() -> void:
 	_check_equal(sim.is_discovery_revealed(far), true, "its neighbour shows once made")
 
 
+func _find_hex_in(sim: FarmSim, climate: TerrainMap.Climate) -> Vector2i:
+	for hex in sim._terrain.soil:
+		if sim.get_climate(hex) == climate and sim._is_free(hex):
+			return hex
+	return Vector2i(-99, -99)
+
+
+func test_some_discoveries_need_something_on_the_map() -> void:
+	var sim := _new_knowing_sim()
+	var places := {
+		DiscoveryDefinition.Place.HOME_IN_COLD: func() -> void:
+			sim.huts[_find_hex_in(sim, TerrainMap.Climate.COLD)] = 0,
+		DiscoveryDefinition.Place.FIELD_IN_HOT: func() -> void:
+			sim.farmland[_find_hex_in(sim, TerrainMap.Climate.HOT)] = 0.0,
+		DiscoveryDefinition.Place.FIELD_BY_MOUNTAIN: func() -> void:
+			var mountain := _find_hex_in(sim, TerrainMap.Climate.TEMPERATE)
+			sim._terrain.soil.erase(mountain)
+			sim._terrain.mountains[mountain] = true
+			for neighbor in HexMath.neighbors(mountain):
+				if sim._is_free(neighbor):
+					sim.farmland[neighbor] = 0.0
+					break,
+	}
+	for place: DiscoveryDefinition.Place in places:
+		var discovery := _new_discovery(10)
+		discovery.needs_place = place
+		sim.balance.discoveries = [discovery]
+		sim.set_stock(sim.balance.knowledge_source, 10)
+		_check_equal(sim.can_discover(discovery), false, "not before the place exists: %d" % place)
+		_check_equal(sim.is_discovery_revealed(discovery), true, "but shown as a preview")
+		# The same kind of thing in the wrong place doesn't count.
+		var temperate := _find_hex_in(sim, TerrainMap.Climate.TEMPERATE)
+		sim.huts[temperate] = 0
+		_check_equal(sim.can_discover(discovery), false, "not in the wrong place: %d" % place)
+		sim.huts.erase(temperate)
+		places[place].call()
+		_check_equal(sim.can_discover(discovery), true, "once it stands: %d" % place)
+
+
+func test_place_discoveries_change_their_land() -> void:
+	var sim := _new_knowing_sim()
+	var cold := _find_hex_in(sim, TerrainMap.Climate.COLD)
+	var temperate := _find_hex_in(sim, TerrainMap.Climate.TEMPERATE)
+	var hot := _find_hex_in(sim, TerrainMap.Climate.HOT)
+	var mountain: Vector2i = HexMath.neighbors(temperate).filter(
+			func(hex: Vector2i) -> bool: return sim._is_free(hex))[0]
+	sim._terrain.soil.erase(mountain)
+	sim._terrain.mountains[mountain] = true
+	var plain := Vector2i(-99, -99)
+	for hex in sim._terrain.soil:
+		if not sim.is_by_mountain(hex) and sim.get_climate(hex) == TerrainMap.Climate.TEMPERATE:
+			plain = hex
+			break
+	var before := [sim.get_heating_factor(cold), sim.get_heating_factor(temperate),
+			sim.get_field_grow_seconds(hot), sim.get_field_grow_seconds(temperate),
+			sim.get_food_per_harvest(temperate), sim.get_food_per_harvest(plain)]
+	for effect: DiscoveryDefinition.Effect in [DiscoveryDefinition.Effect.COLD_HEATING,
+			DiscoveryDefinition.Effect.HOT_GROWTH, DiscoveryDefinition.Effect.MOUNTAIN_FIELD_FOOD]:
+		var discovery := _new_discovery(0)
+		discovery.effect = effect
+		discovery.effect_amount = 0.5 if effect == DiscoveryDefinition.Effect.HOT_GROWTH else 1.0
+		if effect == DiscoveryDefinition.Effect.COLD_HEATING:
+			discovery.effect_amount = 0.4
+		sim._discoveries[discovery] = true
+	_check_near(sim.get_heating_factor(cold), before[0] * 0.6, "cold homes burn less")
+	_check_near(sim.get_heating_factor(temperate), before[1], "others don't")
+	_check_near(sim.get_field_grow_seconds(hot), before[2] / 1.5, "hot fields grow faster")
+	_check_near(sim.get_field_grow_seconds(temperate), before[3], "others don't")
+	_check_equal(sim.get_food_per_harvest(temperate), before[4] + 1, "a field by a mountain")
+	_check_equal(sim.get_food_per_harvest(plain), before[5], "others don't")
+
+
 func test_the_discovery_grid_fits_together() -> void:
 	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
 	var spots := {}
@@ -2825,6 +2897,10 @@ func _check_close(actual: int, expected: int, what: String, tolerance := 0.05, s
 	if absi(actual - expected) > maxi(roundi(expected * tolerance), slack):
 		_failures += 1
 		printerr("  %s: expected about %d, got %d" % [what, expected, actual])
+
+
+func _check_near(actual: float, expected: float, what: String) -> void:
+	_check_equal(is_equal_approx(actual, expected), true, "%s: %f, expected %f" % [what, actual, expected])
 
 
 func _check_equal(actual: Variant, expected: Variant, what: String) -> void:

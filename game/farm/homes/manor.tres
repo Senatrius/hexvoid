@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="HomeDefinition" format=3 uid="uid://ce6tu8mpc7er6"]
 
-[ext_resource type="Resource" uid="uid://cj42wvcijj63b" path="res://game/farm/discoveries/architecture.tres" id="1_0rgrb"]
 [ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="1_1hy6x"]
 [ext_resource type="Resource" uid="uid://drsgm1mjvef3e" path="res://game/farm/craft/smelter.tres" id="2_a4pke"]
 [ext_resource type="Resource" uid="uid://c0yoryabkuw5e" path="res://game/farm/craft/goldsmith.tres" id="3_ce63g"]
@@ -27,7 +26,6 @@ needs = SubResource("needs")
 display_name = "Manor"
 map_letter = "Ma"
 map_color = Color(0.41568628, 0.30980393, 0.72156864, 1)
-discovery = ExtResource("1_0rgrb")
 food_cost = 5000
 wood_cost = 400
 product_costs = Dictionary[ExtResource("1_1hy6x"), int]({

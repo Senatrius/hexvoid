@@ -51,7 +51,7 @@ custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Stocks" type="VBoxContainer" parent="Hud/Panel/Margin/Rows"]
+[node name="Stocks" type="VBoxContainer" parent="Hud/Panel/Margin/Rows" unique_id=1741179567]
 layout_mode = 2
 theme_override_constants/separation = -2
 
@@ -107,7 +107,7 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 13
 autowrap_mode = 3
 
-[node name="StorehouseButton" type="Button" parent="Hud/Panel/Margin/Rows"]
+[node name="StorehouseButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1782791313]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
@@ -169,56 +169,62 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 12
 theme_override_constants/margin_bottom = 16
 
-[node name="SideRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin"]
+[node name="SideRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin" unique_id=1370091146]
 layout_mode = 2
 
-[node name="StocksLabel" type="Label" parent="Hud/CraftPanel/Margin/SideRows"]
+[node name="StocksLabel" type="Label" parent="Hud/CraftPanel/Margin/SideRows" unique_id=880141830]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="BuyAmountPicker" type="HBoxContainer" parent="Hud/CraftPanel/Margin/SideRows"]
+[node name="BuyAmountPicker" type="HBoxContainer" parent="Hud/CraftPanel/Margin/SideRows" unique_id=1829662318]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("7_buy")
 
-[node name="SideTabs" type="TabContainer" parent="Hud/CraftPanel/Margin/SideRows"]
+[node name="SideTabs" type="TabContainer" parent="Hud/CraftPanel/Margin/SideRows" unique_id=1070298317]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 12
 theme_override_constants/side_margin = 0
+theme_override_font_sizes/font_size = 12
+current_tab = 0
 tab_focus_mode = 0
 
-[node name="Crafts" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs"]
+[node name="Crafts" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs" unique_id=1402082240]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_scroll_mode = 0
+metadata/_tab_index = 0
 
-[node name="CraftRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Crafts"]
+[node name="CraftRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Crafts" unique_id=755578003]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="Research" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs"]
+[node name="Research" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs" unique_id=422450248]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
+metadata/_tab_index = 1
 
-[node name="ResearchOverview" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Research"]
+[node name="ResearchOverview" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Research" unique_id=2079553599]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 script = ExtResource("5_overview")
 
-[node name="Building" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs"]
+[node name="Building" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs" unique_id=777211028]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
+metadata/_tab_index = 2
 
-[node name="BuildingSection" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Building"]
+[node name="BuildingSection" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Building" unique_id=44872899]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -229,7 +235,7 @@ script = ExtResource("6_building")
 unique_name_in_owner = true
 title = "Welcome back"
 
-[node name="DiscoveriesButton" type="Button" parent="Hud"]
+[node name="DiscoveriesButton" type="Button" parent="Hud" unique_id=887217928]
 unique_name_in_owner = true
 anchors_preset = 5
 anchor_left = 0.5

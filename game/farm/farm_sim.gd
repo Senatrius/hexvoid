@@ -319,7 +319,36 @@ func is_discovery_revealed(discovery: DiscoveryDefinition) -> bool:
 
 
 func is_discovery_available(discovery: DiscoveryDefinition) -> bool:
-	return not is_discovered(discovery) and discovery.prerequisites.all(is_discovered)
+	return not is_discovered(discovery) and discovery.prerequisites.all(is_discovered) \
+			and has_place(discovery.needs_place)
+
+
+## Whether what a discovery needs on the map stands somewhere.
+func has_place(place: DiscoveryDefinition.Place) -> bool:
+	match place:
+		DiscoveryDefinition.Place.HOME_IN_COLD:
+			return huts.keys().any(func(hex: Vector2i) -> bool:
+				return get_climate(hex) == TerrainMap.Climate.COLD)
+		DiscoveryDefinition.Place.FIELD_IN_HOT:
+			return farmland.keys().any(func(hex: Vector2i) -> bool:
+				return get_climate(hex) == TerrainMap.Climate.HOT)
+		DiscoveryDefinition.Place.FIELD_BY_MOUNTAIN:
+			return farmland.keys().any(is_by_mountain)
+	return true
+
+
+func is_by_mountain(hex: Vector2i) -> bool:
+	return HexMath.neighbors(hex).any(func(neighbor: Vector2i) -> bool:
+		return _terrain.mountains.has(neighbor))
+
+
+## The sum of what made discoveries with this effect give.
+func get_discovery_effect(effect: DiscoveryDefinition.Effect) -> float:
+	var total := 0.0
+	for discovery in _discoveries:
+		if discovery.effect == effect:
+			total += discovery.effect_amount
+	return total
 
 
 func get_knowledge() -> int:
@@ -550,7 +579,9 @@ func is_ripe(hex: Vector2i) -> bool:
 
 ## Food one harvest gives, or would give if [param hex] were farmland.
 func get_food_per_harvest(hex: Vector2i) -> int:
-	var basic_food := balance.get_soil_food(_terrain.soil[hex])
+	var basic_food: float = balance.get_soil_food(_terrain.soil[hex])
+	if is_by_mountain(hex):
+		basic_food += get_discovery_effect(DiscoveryDefinition.Effect.MOUNTAIN_FIELD_FOOD)
 	return roundi(basic_food * (1.0 + _get_bonus(ResearchDefinition.Effect.SOIL_YIELD)))
 
 
@@ -2052,7 +2083,10 @@ func get_grow_seconds() -> float:
 
 ## Seconds for a field to ripen on its own, which depends on its climate.
 func get_field_grow_seconds(hex: Vector2i) -> float:
-	return get_grow_seconds() / balance.get_climate_growth(_terrain.get_climate(hex))
+	var growth := balance.get_climate_growth(get_climate(hex))
+	if get_climate(hex) == TerrainMap.Climate.HOT:
+		growth *= 1.0 + get_discovery_effect(DiscoveryDefinition.Effect.HOT_GROWTH)
+	return get_grow_seconds() / growth
 
 
 func get_climate(hex: Vector2i) -> TerrainMap.Climate:
@@ -2070,8 +2104,11 @@ func get_heating_factor(hex: Vector2i) -> float:
 			warmth += balance.home_warmth
 		elif craft_buildings.has(neighbor):
 			warmth += craft_buildings[neighbor].definition.warmth
-	return balance.get_climate_heating(get_climate(hex)) \
-			* maxf(1.0 - warmth, balance.least_heating_share)
+	var climate_heating := balance.get_climate_heating(get_climate(hex))
+	if get_climate(hex) == TerrainMap.Climate.COLD:
+		climate_heating *= maxf(
+				1.0 - get_discovery_effect(DiscoveryDefinition.Effect.COLD_HEATING), 0.0)
+	return climate_heating * maxf(1.0 - warmth, balance.least_heating_share)
 
 
 func get_harvest_seconds() -> float:

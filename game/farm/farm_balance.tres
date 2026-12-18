@@ -29,9 +29,12 @@
 [ext_resource type="Resource" uid="uid://dem3amqkdqd3x" path="res://game/farm/discoveries/goldsmithing.tres" id="17_4vlap"]
 [ext_resource type="Resource" uid="uid://cj42wvcijj63b" path="res://game/farm/discoveries/architecture.tres" id="18_4lkxm"]
 [ext_resource type="Resource" uid="uid://fx8keiwv3ytm" path="res://game/farm/discoveries/routing.tres" id="19_route"]
+[ext_resource type="Resource" uid="uid://cuiqr6rrtipy0" path="res://game/farm/discoveries/insulation.tres" id="20_insul"]
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/research_definition.gd" id="20_upgrade"]
+[ext_resource type="Resource" uid="uid://btjsch4uu3kq1" path="res://game/farm/discoveries/dry_farming.tres" id="21_dry"]
 [ext_resource type="Resource" uid="uid://c5lqp2plededg" path="res://game/farm/research/faster_growth.tres" id="21_faster_growth"]
 [ext_resource type="Resource" uid="uid://cwkkdwx4rbu2" path="res://game/farm/research/better_seed.tres" id="22_better_seed"]
+[ext_resource type="Resource" uid="uid://btq4bil8b2uxx" path="res://game/farm/discoveries/terraces.tres" id="22_terr"]
 [ext_resource type="Resource" uid="uid://bvkpfsdh84yw7" path="res://game/farm/research/longer_reach.tres" id="23_longer_reach"]
 [ext_resource type="Resource" uid="uid://nqjl420pi4db" path="res://game/farm/research/sickles.tres" id="24_sickles"]
 [ext_resource type="Resource" uid="uid://cxcyhjl1bt40b" path="res://game/farm/research/sharper_axes.tres" id="25_sharper_axes"]
@@ -138,7 +141,7 @@ lumber_camp_tiers = Array[ExtResource("1_ladcr")]([ExtResource("13_1sd1d")])
 hut_needs = SubResource("hut_needs")
 homes = Array[ExtResource("6_qctgt")]([ExtResource("7_1yj2x"), ExtResource("8_xb7cs")])
 knowledge_source = ExtResource("10_qs33e")
-discoveries = Array[ExtResource("11_1lqn5")]([ExtResource("12_ldcrk"), ExtResource("13_yb3sc"), ExtResource("14_sdw0n"), ExtResource("15_4j4fy"), ExtResource("16_oc0sp"), ExtResource("17_4vlap"), ExtResource("18_4lkxm"), ExtResource("19_route")])
+discoveries = Array[ExtResource("11_1lqn5")]([ExtResource("12_ldcrk"), ExtResource("13_yb3sc"), ExtResource("14_sdw0n"), ExtResource("15_4j4fy"), ExtResource("16_oc0sp"), ExtResource("17_4vlap"), ExtResource("18_4lkxm"), ExtResource("19_route"), ExtResource("20_insul"), ExtResource("21_dry"), ExtResource("22_terr")])
 routing = ExtResource("19_route")
 minerals = Array[ExtResource("6_0cjfd")]([ExtResource("7_qctgt"), ExtResource("8_1yj2x"), ExtResource("9_xb7cs")])
 mining_equipment = ExtResource("3_7n7h2")
