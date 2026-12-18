@@ -15,6 +15,8 @@ signal cave_explored(hex: Vector2i)
 signal produced(hex: Vector2i)
 ## The player clicked land or a craft building and sped it up a little.
 signal worked(hex: Vector2i)
+## A carrier brought goods from the building on [param hex] to the camp.
+signal delivered(hex: Vector2i)
 
 enum DemolishProblem {
 	NONE,
@@ -30,6 +32,8 @@ const DONE := 0.9999
 const MAX_COST := 1e15
 ## Homes take what they need in beats of this length.
 const HOME_SECONDS := 1.0
+## How often roads nobody uses are checked for fading.
+const FADING_SECONDS := 5.0
 ## One press never buys more levels than this, so it always ends quickly.
 const MAX_LEVELS_AT_ONCE := 10000
 const _NOTHING_TO_BUY := {"levels": 0, "cost": {}}
@@ -61,6 +65,7 @@ var revealed: Dictionary[Vector2i, bool] = {}
 ## All workers, whether they are assigned somewhere or not.
 var worker_count := 0
 var home_supply := HomeSupply.new()
+var transport: Transport
 
 var idle_worker_count: int:
 	get:
@@ -76,6 +81,10 @@ var _minerals: Dictionary[MineralDefinition, int] = {}
 var _products: Dictionary[CraftBuildingDefinition, int] = {}
 var _research_levels: Dictionary[ResearchDefinition, int] = {}
 var _seconds_since_home_beat := 0.0
+# Ways to the camp have to be found again: something was built, taken down, or
+# roads changed.
+var _are_ways_old := true
+var _seconds_since_fading := 0.0
 # What each building and field cost, improvements included, by ingredient.
 var _spent: Dictionary[Vector2i, Dictionary] = {}
 
@@ -87,6 +96,8 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 	farmland[layout.field_hex] = 0.0
 	ruins = layout.ruins.duplicate()
 	_caves = layout.caves
+	transport = Transport.new(farm_balance)
+	transport.roads_changed.connect(func() -> void: _are_ways_old = true)
 	for hex in terrain.forests:
 		forests[hex] = 1.0
 	_reveal_from_everything()
@@ -94,6 +105,13 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 
 ## Advances growth and workers. Call with a fixed timestep.
 func tick(delta: float) -> void:
+	transport.clock += delta
+	_seconds_since_fading += delta
+	if _seconds_since_fading >= FADING_SECONDS:
+		_seconds_since_fading = 0.0
+		transport.fade_unused_roads()
+	if _are_ways_old:
+		find_ways()
 	for hex in farmland:
 		if has_farmstead_in_reach(hex):
 			farmland[hex] = minf(farmland[hex] + delta / get_field_grow_seconds(hex), 1.0)
@@ -107,13 +125,15 @@ func tick(delta: float) -> void:
 	var work := delta * get_work_speed()
 	for hex in farmsteads:
 		_tick_workers(farmsteads[hex], work * get_upgrade_factor(hex), get_harvest_seconds(),
-				get_fields_in_farmstead_reach.bind(hex), _harvest.bind(true),
+				get_fields_in_farmstead_reach.bind(hex), _harvest_into.bind(hex),
 				get_fields_per_trip(hex))
 	for hex in lumber_camps:
 		_tick_workers(lumber_camps[hex], work * get_upgrade_factor(hex), get_chop_seconds(),
-				get_forests_in_camp_reach.bind(hex), _chop)
+				get_forests_in_camp_reach.bind(hex), _chop_into.bind(hex))
 	for hex in mines:
 		_advance_mine(hex, work)
+	for hex in get_outposts():
+		_tick_carrier(hex, delta)
 	_tick_craft_buildings(work)
 
 
@@ -136,6 +156,8 @@ func to_save_data() -> Dictionary:
 		"spent": _map_values(_spent, func(price: Dictionary) -> Dictionary:
 			return _map_keys(price, _get_ingredient_id)),
 		"home_supply": home_supply.to_save_data(_get_ingredient_id),
+		"transport": transport.to_save_data(),
+		"deliveries": _deliveries_to_data(),
 		"seconds_since_home_beat": _seconds_since_home_beat,
 		"explored_caves": explored_caves.keys(),
 		"mines": _map_values(mines, func(mine: Mine) -> Dictionary:
@@ -219,6 +241,10 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	for hex: Vector2i in data.get("revealed", []):
 		sim.revealed[hex] = true
 	sim._reveal_from_everything()
+	# Saves from before carriers have neither: everything was in stock then.
+	# Needs the buildings, so it comes last.
+	sim.transport.load_save_data(data.get("transport", {}))
+	sim._load_deliveries(data.get("deliveries", {}))
 	return sim
 
 
@@ -478,6 +504,7 @@ func build_mine(hex: Vector2i) -> bool:
 	_pay_for(hex, get_mine_cost(), get_mine_wood_cost(), materials)
 	mines[hex] = Mine.new(explored_caves[hex])
 	reveal_around(hex, balance.outpost_sight)
+	_are_ways_old = true
 	changed.emit()
 	return true
 
@@ -535,6 +562,7 @@ func buy_farmstead_at(hex: Vector2i) -> bool:
 			get_materials(ResearchDefinition.Place.FARMSTEADS))
 	farmsteads[hex] = GatheringPlace.new()
 	reveal_around(hex, balance.outpost_sight)
+	_are_ways_old = true
 	changed.emit()
 	return true
 
@@ -588,6 +616,7 @@ func buy_farmland_at(hex: Vector2i) -> bool:
 	_pay_for(hex, get_farmland_cost(), 0, {})
 	farmland[hex] = 0.0
 	reveal_around(hex, balance.farmland_sight)
+	_are_ways_old = true
 	_clear_forest(hex)
 	changed.emit()
 	return true
@@ -660,9 +689,15 @@ func unassign_worker(hex: Vector2i) -> bool:
 
 
 ## What a workplace makes per minute with its current workers and their current
-## speed. Assumes it never waits for ingredients and shares its land with no
-## other building.
+## speed, at most what its carrier can take away. Assumes it never waits for
+## ingredients and shares its land with no other building.
 func get_output_per_minute(hex: Vector2i) -> float:
+	var made := get_made_per_minute(hex)
+	return made if not get_outposts().has(hex) else minf(made, get_carried_per_minute(hex))
+
+
+## What a workplace makes per minute, whether or not its carrier keeps up.
+func get_made_per_minute(hex: Vector2i) -> float:
 	var workers := get_workplace(hex).worker_count * get_work_speed() * get_upgrade_factor(hex)
 	if mines.has(hex):
 		return workers * 60.0 / get_mining_seconds(mines[hex].mineral)
@@ -744,6 +779,7 @@ func buy_hut_at(hex: Vector2i) -> bool:
 			get_materials(ResearchDefinition.Place.HOMES))
 	huts[hex] = 0
 	reveal_around(hex, balance.village_sight)
+	_are_ways_old = true
 	_clear_forest(hex)
 	changed.emit()
 	return true
@@ -1050,6 +1086,7 @@ func buy_craft_building_at(hex: Vector2i, definition: CraftBuildingDefinition) -
 			get_materials(ResearchDefinition.Place.CRAFT_BUILDINGS, definition))
 	craft_buildings[hex] = CraftBuilding.new(definition)
 	reveal_around(hex, balance.village_sight)
+	_are_ways_old = true
 	_clear_forest(hex)
 	changed.emit()
 	return true
@@ -1086,6 +1123,198 @@ func can_craft(hex: Vector2i) -> bool:
 	var reserve := get_home_reserve()
 	return ingredients.keys().all(func(ingredient: Variant) -> bool:
 		return get_stock(ingredient) - reserve.get(ingredient, 0) >= ingredients[ingredient])
+
+
+# --- Carriers and roads ---
+
+## Buildings whose goods are carried to the camp.
+func get_outposts() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for places: Dictionary in [farmsteads, lumber_camps, mines]:
+		result.append_array(places.keys())
+	return result
+
+
+func get_carrier_load() -> int:
+	return roundi(balance.carrier_load * (1.0 + _get_bonus(ResearchDefinition.Effect.CARRIER_LOAD)))
+
+
+## Hexes per second on open land.
+func get_carrier_speed() -> float:
+	return balance.carrier_speed * (1.0 + _get_bonus(ResearchDefinition.Effect.CARRIER_SPEED))
+
+
+func get_store_capacity() -> int:
+	return get_carrier_load() * balance.store_loads
+
+
+func get_stored(hex: Vector2i) -> int:
+	var total := 0
+	for amount: int in get_workplace(hex).store.values():
+		total += amount
+	return total
+
+
+## What the carrier of an outpost can take to the camp per minute.
+func get_carried_per_minute(hex: Vector2i) -> float:
+	if _are_ways_old:
+		find_ways()
+	var place := get_workplace(hex)
+	if place.way.is_empty():
+		return 0.0
+	return get_carrier_load() * 60.0 / maxf(2.0 * place.trip_seconds, 0.001)
+
+
+## Everything waiting at outposts or carried to the camp, by ingredient.
+func get_goods_on_the_way() -> Dictionary:
+	var result := {}
+	for hex in get_outposts():
+		var place := get_workplace(hex)
+		for goods: Dictionary in [place.store, place.carrier.load]:
+			for ingredient: Variant in goods:
+				result[ingredient] = result.get(ingredient, 0) + goods[ingredient]
+	return result
+
+
+## Where a carrier is: its way from the building to the camp and how far along
+## it is, from 0.0 to 1.0. An empty way when it is at home.
+func get_carrier_spot(hex: Vector2i) -> Dictionary:
+	var place := get_workplace(hex)
+	var carrier := place.carrier
+	if carrier.phase == Carrier.Phase.HOME or place.way.is_empty():
+		return {"way": [] as Array[Vector2i], "along": 0.0}
+	var left := clampf(carrier.seconds_left / place.trip_seconds, 0.0, 1.0)
+	return {"way": place.way, "along": 1.0 - left if carrier.phase == Carrier.Phase.GOING else left}
+
+
+## Finds every outpost's way to the camp again. Happens on its own when needed.
+func find_ways() -> void:
+	_are_ways_old = false
+	for hex in get_outposts():
+		var place := get_workplace(hex)
+		place.way = transport.find_way(hex, settlement_hex, _get_step_cost)
+		place.trip_seconds = INF
+		if not place.way.is_empty():
+			var cost := 0.0
+			for step in place.way.slice(1):
+				cost += _get_step_cost(step)
+			place.trip_seconds = cost / get_carrier_speed()
+
+
+## Hands everything waiting or on the way to the camp at once. Used for time
+## away, which works with averages.
+func deliver_everything() -> void:
+	for hex in get_outposts():
+		var place := get_workplace(hex)
+		for goods: Dictionary in [place.store, place.carrier.load]:
+			for ingredient: Variant in goods:
+				set_stock(ingredient, get_stock(ingredient) + goods[ingredient])
+			goods.clear()
+		place.carrier.phase = Carrier.Phase.HOME
+		place.carrier.seconds_left = 0.0
+	changed.emit()
+
+
+# Roads are cheap to walk, fields and forests dear, and only the town lets
+# carriers pass through its buildings.
+func _get_step_cost(hex: Vector2i) -> float:
+	if hex == settlement_hex or huts.has(hex) or craft_buildings.has(hex):
+		return 1.0
+	if not _terrain.soil.has(hex) or farmsteads.has(hex) or lumber_camps.has(hex) \
+			or mines.has(hex):
+		return INF
+	if transport.roads.has(hex):
+		return 1.0 / balance.road_speed
+	if forests.has(hex) or farmland.has(hex):
+		return balance.rough_step_cost
+	return 1.0
+
+
+func _has_room(hex: Vector2i) -> bool:
+	return get_stored(hex) < get_store_capacity()
+
+
+func _store(hex: Vector2i, ingredient: Variant, amount: int) -> void:
+	var store := get_workplace(hex).store
+	store[ingredient] = store.get(ingredient, 0) + amount
+
+
+func _tick_carrier(hex: Vector2i, delta: float) -> void:
+	var place := get_workplace(hex)
+	var carrier := place.carrier
+	if carrier.phase != Carrier.Phase.HOME:
+		carrier.seconds_left -= delta
+	while true:
+		match carrier.phase:
+			Carrier.Phase.HOME:
+				if place.way.is_empty() or place.store.is_empty():
+					carrier.seconds_left = 0.0
+					return
+				carrier.load = _take_load(place)
+				carrier.phase = Carrier.Phase.GOING
+				carrier.seconds_left = minf(carrier.seconds_left, 0.0) + place.trip_seconds
+			Carrier.Phase.GOING:
+				if carrier.seconds_left > 0.0:
+					return
+				for ingredient: Variant in carrier.load:
+					set_stock(ingredient, get_stock(ingredient) + carrier.load[ingredient])
+				carrier.load = {}
+				_wear_way(place)
+				carrier.phase = Carrier.Phase.RETURNING
+				carrier.seconds_left += place.trip_seconds
+				delivered.emit(hex)
+				changed.emit()
+			Carrier.Phase.RETURNING:
+				if carrier.seconds_left > 0.0:
+					return
+				_wear_way(place)
+				carrier.phase = Carrier.Phase.HOME
+
+
+# The buildings at both ends never turn into road.
+func _wear_way(place: Workplace) -> void:
+	if place.way.size() > 2:
+		transport.wear(place.way.slice(1, place.way.size() - 1))
+
+
+func _take_load(place: Workplace) -> Dictionary:
+	var load := {}
+	var room := get_carrier_load()
+	for ingredient: Variant in place.store.keys():
+		var amount: int = mini(place.store[ingredient], room)
+		load[ingredient] = amount
+		room -= amount
+		place.store[ingredient] -= amount
+		if place.store[ingredient] == 0:
+			place.store.erase(ingredient)
+		if room == 0:
+			break
+	return load
+
+
+func _deliveries_to_data() -> Dictionary:
+	var result := {}
+	for hex in get_outposts():
+		var place := get_workplace(hex)
+		result[hex] = {
+			"store": _map_keys(place.store, _get_ingredient_id),
+			"load": _map_keys(place.carrier.load, _get_ingredient_id),
+			"phase": place.carrier.phase,
+			"seconds_left": place.carrier.seconds_left,
+		}
+	return result
+
+
+func _load_deliveries(data: Dictionary) -> void:
+	for hex: Vector2i in data:
+		var place := get_workplace(hex)
+		if place == null or not get_outposts().has(hex):
+			continue
+		for goods: Array in [[place.store, data[hex].store], [place.carrier.load, data[hex].load]]:
+			goods[0].merge(_map_keys(goods[1], _find_ingredient))
+			goods[0].erase(null)
+		place.carrier.phase = data[hex].phase
+		place.carrier.seconds_left = data[hex].seconds_left
 
 
 # --- Building upgrades ---
@@ -1210,6 +1439,7 @@ func demolish(hex: Vector2i) -> bool:
 	var refund := get_refund(hex)
 	for ingredient: Variant in refund:
 		set_stock(ingredient, get_stock(ingredient) + refund[ingredient])
+	_are_ways_old = true
 	for things: Dictionary in [farmland, farmsteads, lumber_camps, mines, huts, craft_buildings]:
 		things.erase(hex)
 	_spent.erase(hex)
@@ -1281,6 +1511,8 @@ func _improves(research: ResearchDefinition, hex: Vector2i) -> bool:
 			return mines.has(hex)
 		ResearchDefinition.Place.HOMES:
 			return huts.has(hex)
+		ResearchDefinition.Place.CARRIERS:
+			return get_outposts().has(hex)
 		_:
 			return craft_buildings.has(hex) and (research.craft_building == null
 					or research.craft_building == craft_buildings[hex].definition)
@@ -1395,6 +1627,7 @@ func buy_lumber_camp_at(hex: Vector2i) -> bool:
 			get_materials(ResearchDefinition.Place.LUMBER_CAMPS))
 	lumber_camps[hex] = GatheringPlace.new()
 	reveal_around(hex, balance.outpost_sight)
+	_are_ways_old = true
 	changed.emit()
 	return true
 
@@ -1416,6 +1649,25 @@ func _harvest(hex: Vector2i, by_worker: bool) -> bool:
 	return true
 
 
+# A farm worker harvests into the farmstead's store, if there is room.
+func _harvest_into(field: Vector2i, farmstead: Vector2i) -> bool:
+	if not is_ripe(field) or not _has_room(farmstead):
+		return false
+	farmland[field] = 0.0
+	_store(farmstead, &"food", get_food_per_harvest(field))
+	harvested.emit(field, true)
+	return true
+
+
+func _chop_into(tree: Vector2i, camp: Vector2i) -> bool:
+	if forests[tree] < 1.0 or not _has_room(camp):
+		return false
+	forests[tree] = 0.0
+	_store(camp, &"wood", get_wood_per_chop())
+	chopped.emit(tree)
+	return true
+
+
 func _chop(hex: Vector2i) -> bool:
 	if forests[hex] < 1.0:
 		return false
@@ -1428,17 +1680,21 @@ func _chop(hex: Vector2i) -> bool:
 
 func _advance_mine(hex: Vector2i, delta: float) -> void:
 	var mine := mines[hex]
+	if not _has_room(hex):
+		return
 	mine.progress += mine.worker_count * delta * get_upgrade_factor(hex) \
 			/ get_mining_seconds(mine.mineral)
 	while mine.progress >= DONE:
 		mine.progress = maxf(mine.progress - 1.0, 0.0)
-		_minerals[mine.mineral] = get_mineral_count(mine.mineral) + 1
+		_store(hex, mine.mineral, 1)
 		mine.second_progress += get_second_mineral_share(hex)
 		while mine.second_progress >= DONE:
 			mine.second_progress = maxf(mine.second_progress - 1.0, 0.0)
-			_minerals[mine.second_mineral] = get_mineral_count(mine.second_mineral) + 1
+			_store(hex, mine.second_mineral, 1)
 		produced.emit(hex)
-		changed.emit()
+		if not _has_room(hex):
+			mine.progress = minf(mine.progress, DONE * 0.999)
+			return
 
 
 # Buildings take turns when an ingredient is scarce. The one waiting longest
@@ -1629,7 +1885,23 @@ func _get_wood_price(full_price: int) -> int:
 
 
 ## A building that workers can be assigned to.
+## Walks goods from one building to the camp and back.
+class Carrier:
+	enum Phase { HOME, GOING, RETURNING }
+	var phase := Phase.HOME
+	## Until the end of the current leg.
+	var seconds_left := 0.0
+	var load := {}
+
+
 class Workplace:
+	## Goods waiting for the carrier, by ingredient. Only outposts use it.
+	var store := {}
+	var carrier := Carrier.new()
+	## The way to the camp, empty if there is none.
+	var way: Array[Vector2i] = []
+	var trip_seconds := INF
+
 	var worker_count := 0
 	## The tier: 0 is the plain building, 1 the first better version of its kind.
 	var level := 0

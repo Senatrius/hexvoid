@@ -135,7 +135,7 @@ func test_every_kind_of_building_can_need_materials() -> void:
 	var craft := _new_craft()
 	var planks := _new_craft()
 	var ore := _new_mineral_named("ore")
-	var cave := Vector2i(9, 9)
+	var cave := Vector2i(4, 1)
 	sim.explored_caves[cave] = ore
 	_build_hut(sim)
 	for place: ResearchDefinition.Place in ResearchDefinition.Place.values():
@@ -558,12 +558,12 @@ func test_upgrades_are_listed_at_the_buildings_they_improve() -> void:
 
 	var sawmill_hex := _add_craft_building(sim, sawmill)
 	var smelter_hex := _add_craft_building(sim, smelter)
-	var mine_hex := Vector2i(9, 9)
+	var mine_hex := Vector2i(4, 1)
 	sim.mines[mine_hex] = FarmSim.Mine.new(_new_mineral_named("ore"))
 	var expected: Dictionary[Vector2i, Array] = {
-		Vector2i.ZERO: [by_place[places.FARMSTEADS]],
-		sim.lumber_camps.keys()[0]: [by_place[places.LUMBER_CAMPS]],
-		mine_hex: [by_place[places.MINES]],
+		Vector2i.ZERO: [by_place[places.FARMSTEADS], by_place[places.CARRIERS]],
+		sim.lumber_camps.keys()[0]: [by_place[places.LUMBER_CAMPS], by_place[places.CARRIERS]],
+		mine_hex: [by_place[places.MINES], by_place[places.CARRIERS]],
 		sim.huts.keys()[0]: [by_place[places.HOMES]],
 		sawmill_hex: [by_place[places.CRAFT_BUILDINGS], saws],
 		smelter_hex: [by_place[places.CRAFT_BUILDINGS]],
@@ -781,7 +781,7 @@ func test_deep_mine_also_digs_up_another_mineral() -> void:
 	var other := _new_mineral_named("other")
 	sim.balance.minerals = [mined, other]
 	sim.balance.mine_tiers = [_new_tier(WorkplaceTier.Ability.SECOND_MINERAL, 0.25)]
-	var hex := Vector2i(9, 9)
+	var hex := Vector2i(4, 1)
 	sim.explored_caves[hex] = mined
 	sim.mines[hex] = FarmSim.Mine.new(mined)
 	sim.mines[hex].worker_count = 1
@@ -947,16 +947,16 @@ func test_shortage_slows_workers_but_never_stops_them() -> void:
 
 func test_slow_workers_make_less() -> void:
 	var sim := _new_sim()
-	sim.mines[Vector2i(9, 9)] = FarmSim.Mine.new(_new_mineral_named("ore"))
-	sim.mines[Vector2i(9, 9)].worker_count = 1
+	sim.mines[Vector2i(4, 1)] = FarmSim.Mine.new(_new_mineral_named("ore"))
+	sim.mines[Vector2i(4, 1)].worker_count = 1
 	_build_hut(sim)
 	sim.balance.settlement_housing = 0
-	var full := sim.get_output_per_minute(Vector2i(9, 9))
+	var full := sim.get_output_per_minute(Vector2i(4, 1))
 	sim.balance.hut_needs = _new_needs(60.0, 0.0)
 	sim.food = 0
 	_advance(sim, 200.0)
-	_check_equal(snappedf(sim.get_output_per_minute(Vector2i(9, 9)) / full, 0.01), 0.5, "shown")
-	var mineral := sim.mines[Vector2i(9, 9)].mineral
+	_check_equal(snappedf(sim.get_output_per_minute(Vector2i(4, 1)) / full, 0.01), 0.5, "shown")
+	var mineral := sim.mines[Vector2i(4, 1)].mineral
 	var before := sim.get_mineral_count(mineral)
 	_advance(sim, 600.0)
 	_check_close(sim.get_mineral_count(mineral) - before, roundi(full * 5.0), "dug up")
@@ -1122,10 +1122,10 @@ func test_some_research_has_no_last_level() -> void:
 func test_upgrades_make_one_building_faster() -> void:
 	var sim := _new_sim()
 	var ore := _new_mineral_named("ore")
-	for hex: Vector2i in [Vector2i(9, 9), Vector2i(9, 7)]:
+	for hex: Vector2i in [Vector2i(4, 1), Vector2i(-4, 1)]:
 		sim.mines[hex] = FarmSim.Mine.new(ore)
 		sim.mines[hex].worker_count = 1
-	var hex := Vector2i(9, 9)
+	var hex := Vector2i(4, 1)
 	var plain := sim.get_output_per_minute(hex)
 	_check_equal(sim.get_upgrade_level(hex), 0, "starts at 0")
 	sim.food = 1_000_000
@@ -1137,7 +1137,7 @@ func test_upgrades_make_one_building_faster() -> void:
 		_check_equal(sim.get_stock(ore), 0, "paid")
 	_check_equal(sim.get_upgrade_cost(hex)[ore] > first_cost * 20, true, "costs grow")
 	_check_equal(snappedf(sim.get_output_per_minute(hex) / plain, 0.01), 1.5, "50 levels, +50%")
-	_check_equal(sim.get_output_per_minute(Vector2i(9, 7)), plain, "only this building")
+	_check_equal(sim.get_output_per_minute(Vector2i(-4, 1)), plain, "only this building")
 	_advance(sim, 600.0)
 	_check_close(sim.get_mineral_count(ore), roundi(plain * 25.0), "dug up")
 	_check_equal(sim.upgrade(sim.settlement_hex), false, "not the camp")
@@ -1199,12 +1199,12 @@ func test_every_workplace_pays_upgrades_with_what_it_makes() -> void:
 	var sim := _new_sim(_new_flat_terrain([Vector2i(3, 0)]))
 	var craft := _new_craft()
 	var ore := _new_mineral_named("ore")
-	sim.mines[Vector2i(9, 9)] = FarmSim.Mine.new(ore)
+	sim.mines[Vector2i(4, 1)] = FarmSim.Mine.new(ore)
 	_add_camp(sim, Vector2i(2, 0))
 	var craft_hex := _add_craft_building(sim, craft)
 	sim.farmsteads[Vector2i.ZERO] = FarmSim.GatheringPlace.new()
 	var expected: Dictionary[Vector2i, Variant] = {
-		Vector2i.ZERO: &"food", Vector2i(2, 0): &"wood", Vector2i(9, 9): ore, craft_hex: craft,
+		Vector2i.ZERO: &"food", Vector2i(2, 0): &"wood", Vector2i(4, 1): ore, craft_hex: craft,
 	}
 	for hex in expected:
 		_check_equal(sim.get_upgrade_cost(hex).keys(), [expected[hex]], "paid with")
@@ -1231,7 +1231,7 @@ func test_upgrades_survive_saving_and_count_when_taken_down() -> void:
 func test_buying_several_levels_at_once() -> void:
 	var sim := _new_sim()
 	var ore := _new_mineral_named("ore")
-	var hex := Vector2i(9, 9)
+	var hex := Vector2i(4, 1)
 	sim.mines[hex] = FarmSim.Mine.new(ore)
 	var costs: Array[int] = []
 	for level in 12:
@@ -1282,10 +1282,10 @@ func test_buying_research_stops_at_its_last_level() -> void:
 
 func test_buying_max_ends_even_with_huge_stocks() -> void:
 	var sim := _new_sim()
-	sim.mines[Vector2i(9, 9)] = FarmSim.Mine.new(_new_mineral_named("ore"))
+	sim.mines[Vector2i(4, 1)] = FarmSim.Mine.new(_new_mineral_named("ore"))
 	sim.balance.upgrade_cost_growth = 1.0
-	sim.set_stock(sim.mines[Vector2i(9, 9)].mineral, 2_000_000_000)
-	_check_equal(sim.buy_upgrades(Vector2i(9, 9), BuyAmount.as_many_as_possible()),
+	sim.set_stock(sim.mines[Vector2i(4, 1)].mineral, 2_000_000_000)
+	_check_equal(sim.buy_upgrades(Vector2i(4, 1), BuyAmount.as_many_as_possible()),
 			FarmSim.MAX_LEVELS_AT_ONCE, "stops at the limit")
 
 
@@ -1392,6 +1392,137 @@ func test_climate_while_away_matches_playing() -> void:
 		results.append([sim.food, sim.wood])
 	_check_close(results[1][0], results[0][0], "food from mixed climates")
 	_check_close(results[1][1], results[0][1], "wood burnt")
+
+
+## A farmstead far from the camp with slow carriers, on open test land.
+func _new_carried_farm(load: int) -> FarmSim:
+	var sim := _new_farm_with_fields(6)
+	sim.balance.carrier_load = load
+	sim.balance.carrier_speed = 1.0
+	sim.balance.road_speed = 3.0
+	sim.balance.road_wear = 6.0
+	_staff(sim, Vector2i.ZERO)
+	return sim
+
+
+func test_goods_count_only_once_carried_to_the_camp() -> void:
+	var sim := _new_carried_farm(10)
+	var place := sim.get_workplace(Vector2i.ZERO)
+	sim.find_ways()
+	_check_equal(place.way.front(), Vector2i.ZERO, "way starts at the farmstead")
+	_check_equal(place.way.back(), SETTLEMENT, "and ends at the camp")
+	_check_equal(place.way.size(), HexMath.distance(Vector2i.ZERO, SETTLEMENT) + 1, "straight")
+	for field in sim.farmland:
+		sim.farmland[field] = 1.0
+	sim.food = 0
+	_advance(sim, sim.get_harvest_seconds() + TICK)
+	_check_equal(sim.food, 0, "nothing in stock yet")
+	_check_equal(sim.get_goods_on_the_way().get(&"food", 0) > 0, true, "but on the way")
+	_advance(sim, place.trip_seconds + TICK)
+	_check_equal(sim.food > 0 and sim.food <= 10, true, "one load arrived: %d" % sim.food)
+
+
+func test_a_full_store_makes_workers_wait() -> void:
+	var sim := _new_carried_farm(2)
+	sim.balance.store_loads = 2
+	# Nowhere to go: the camp is walled in.
+	for neighbor in HexMath.neighbors(SETTLEMENT):
+		sim.farmsteads[neighbor] = FarmSim.GatheringPlace.new()
+	sim.find_ways()
+	for field in sim.farmland:
+		sim.farmland[field] = 1.0
+	_advance(sim, 30.0)
+	_check_equal(sim.get_stored(Vector2i.ZERO), 4, "store full")
+	_check_equal(sim.get_carried_per_minute(Vector2i.ZERO), 0.0, "no way, nothing carried")
+	_check_equal(sim.get_output_per_minute(Vector2i.ZERO), 0.0, "shown as nothing")
+	_check_equal(sim.food, 0, "and nothing arrives")
+
+
+func test_carriers_wear_roads_that_make_them_faster() -> void:
+	var sim := _new_carried_farm(1)
+	sim.find_ways()
+	var place := sim.get_workplace(Vector2i.ZERO)
+	var slow := place.trip_seconds
+	for field in sim.farmland:
+		sim.farmland[field] = 1.0
+	_advance(sim, 120.0)
+	var inner := place.way.slice(1, place.way.size() - 1)
+	_check_equal(inner.all(func(hex: Vector2i) -> bool: return sim.transport.roads.has(hex)),
+			true, "the way became road")
+	_check_equal(sim.transport.roads.has(Vector2i.ZERO), false, "but not the buildings")
+	_check_equal(place.trip_seconds < slow * 0.6, true, "and faster")
+	# Nobody walks any more: the road fades.
+	sim.unassign_worker(Vector2i.ZERO)
+	sim.farmsteads.erase(Vector2i.ZERO)
+	_advance(sim, sim.balance.road_fade_minutes * 60.0 * 4.0)
+	_check_equal(sim.transport.roads.is_empty(), true, "roads fade without traffic")
+
+
+func test_ways_join_existing_roads() -> void:
+	var sim := _new_sim()
+	for hex: Vector2i in [Vector2i(0, -4), Vector2i(0, -3), Vector2i(0, -2), Vector2i(0, -1)]:
+		sim.transport.roads[hex] = true
+	sim.farmsteads[Vector2i(1, 0)] = FarmSim.GatheringPlace.new()
+	sim.find_ways()
+	var way := sim.get_workplace(Vector2i(1, 0)).way
+	_check_equal(way.has(Vector2i(0, -1)), true, "joins the road next door: %s" % [way])
+
+
+func test_ways_avoid_buildings_and_mountains_but_cross_the_town() -> void:
+	var terrain := _new_flat_terrain()
+	for hex: Vector2i in [Vector2i(0, -2), Vector2i(1, -2), Vector2i(-1, -2), Vector2i(2, -3),
+			Vector2i(-2, -2)]:
+		terrain.soil.erase(hex)
+		terrain.mountains[hex] = true
+	var sim := _new_sim(terrain)
+	sim.farmsteads[Vector2i(0, 0)] = FarmSim.GatheringPlace.new()
+	sim.huts[Vector2i(0, -4)] = 0
+	sim.find_ways()
+	var way := sim.get_workplace(Vector2i(0, 0)).way
+	_check_equal(way.is_empty(), false, "found a way around")
+	_check_equal(way.any(func(hex: Vector2i) -> bool: return terrain.mountains.has(hex)), false,
+			"no mountains")
+
+
+func test_carrier_research_carries_more() -> void:
+	var sim := _new_carried_farm(10)
+	sim.find_ways()
+	var plain := sim.get_carried_per_minute(Vector2i.ZERO)
+	_research_once(sim, ResearchDefinition.Effect.CARRIER_LOAD, 1.0)
+	_check_equal(snappedf(sim.get_carried_per_minute(Vector2i.ZERO) / plain, 0.01), 2.0, "load")
+	_research_once(sim, ResearchDefinition.Effect.CARRIER_SPEED, 1.0)
+	sim.find_ways()
+	_check_equal(snappedf(sim.get_carried_per_minute(Vector2i.ZERO) / plain, 0.01), 4.0, "speed")
+
+
+func test_roads_and_goods_on_the_way_survive_saving() -> void:
+	var sim := _new_carried_farm(3)
+	for field in sim.farmland:
+		sim.farmland[field] = 1.0
+	_advance(sim, 40.0)
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	var loaded := FarmSim.from_save_data(JSON.to_native(JSON.from_native(sim.to_save_data())),
+			sim._terrain, layout, sim.balance)
+	_check_equal(loaded.transport.roads, sim.transport.roads, "roads")
+	_check_equal(loaded.get_goods_on_the_way(), sim.get_goods_on_the_way(), "goods on the way")
+	_check_equal(snappedf(loaded.transport.get_wear(Vector2i(0, -2)), 0.001),
+			snappedf(sim.transport.get_wear(Vector2i(0, -2)), 0.001), "wear")
+
+
+func test_carriers_while_away_match_playing() -> void:
+	var results: Array[Array] = []
+	for is_away: bool in [false, true]:
+		var sim := _new_carried_farm(4)
+		_staff(sim, Vector2i.ZERO)
+		if is_away:
+			OfflineProgress.apply(sim, 1800.0)
+		else:
+			_advance(sim, 1800.0)
+		results.append([sim.food, sim.transport.roads.size()])
+	_check_close(results[1][0], results[0][0], "food limited by the carrier", 0.1)
+	_check_equal(results[1][1], results[0][1], "the same roads")
 
 
 func test_each_better_home_makes_the_next_one_pricier() -> void:
@@ -1995,8 +2126,9 @@ func _new_needs(food: float, wood: float) -> HomeNeeds:
 	return needs
 
 
-## Default numbers, but with the same climate everywhere and no warmth from
-## neighbours, so tests about other rules don't depend on where things stand.
+## Default numbers, but with the same climate everywhere, no warmth from
+## neighbours and instant carriers, so tests about other rules don't depend on
+## where things stand.
 func _new_mild_balance() -> FarmBalance:
 	var balance := FarmBalance.new()
 	balance.cold_heating = 1.0
@@ -2005,6 +2137,9 @@ func _new_mild_balance() -> FarmBalance:
 	balance.hot_growth = 1.0
 	balance.camp_warmth = 0.0
 	balance.home_warmth = 0.0
+	# Carriers that deliver at once; their own tests slow them down again.
+	balance.carrier_load = 1_000_000
+	balance.carrier_speed = 1000.0
 	return balance
 
 

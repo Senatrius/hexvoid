@@ -14,6 +14,9 @@ const SOIL_COLORS: Dictionary[TerrainMap.Soil, Color] = {
 	TerrainMap.Soil.RICH: Color("4b2f1e"),
 }
 const FOG := Color("35383d")
+const ROAD := Color("d8c29a")
+const CARRIER := Color("fffbe8")
+const CARRIER_EDGE := Color("3a2f22")
 ## Laid over the land, so the soil colours still show.
 const CLIMATE_TINTS: Dictionary[TerrainMap.Climate, Color] = {
 	TerrainMap.Climate.COLD: Color(0.75, 0.88, 1.0, 0.22),
@@ -140,6 +143,7 @@ func _draw() -> void:
 			_draw_forest(hex, _sim.forests[hex])
 	for hex in reached_hexes:
 		_draw_hex(hex, 0.86, IN_REACH, false)
+	_draw_roads()
 	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
 	for hex in _sim.huts:
 		_draw_improvable(hex, HUT, "H", "")
@@ -167,6 +171,7 @@ func _draw() -> void:
 	for hex in _sim.ruins:
 		if _sim.revealed.has(hex):
 			_draw_building(hex, RUINS, "?")
+	_draw_carriers()
 	for hex in placeable_hexes:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in _flashes:
@@ -287,3 +292,42 @@ func _set_hovered(hex: Variant) -> void:
 
 func _flash(hex: Vector2i, opacity: float) -> void:
 	_flashes[hex] = maxf(opacity, _flashes.get(hex, 0.0))
+
+
+# Roads join each other and whatever buildings they lead to. Unworn ways
+# aren't drawn: they are just people walking across the land.
+func _draw_roads() -> void:
+	var width := hex_size * 0.22
+	for hex in _sim.transport.roads:
+		if not _sim.revealed.has(hex):
+			continue
+		var center := HexMath.to_pixel(hex, hex_size)
+		draw_circle(center, width * 0.5, ROAD)
+		for neighbor in HexMath.neighbors(hex):
+			if _sim.transport.roads.has(neighbor) or _is_road_end(neighbor):
+				draw_line(center, (center + HexMath.to_pixel(neighbor, hex_size)) * 0.5, ROAD, width)
+	for hex in _sim.get_outposts():
+		var way := _sim.get_workplace(hex).way
+		# A building next to the camp needs no road, but still shows its link.
+		if way.size() == 2:
+			draw_line(HexMath.to_pixel(way[0], hex_size), HexMath.to_pixel(way[1], hex_size),
+					ROAD, width)
+
+
+func _is_road_end(hex: Vector2i) -> bool:
+	return hex == _sim.settlement_hex or _sim.get_workplace(hex) != null or _sim.huts.has(hex)
+
+
+func _draw_carriers() -> void:
+	for hex in _sim.get_outposts():
+		var spot := _sim.get_carrier_spot(hex)
+		var way: Array[Vector2i] = spot.way
+		if way.size() < 2 or not _sim.revealed.has(hex):
+			continue
+		var along: float = spot.along
+		var position := float(way.size() - 1) * along
+		var step := mini(floori(position), way.size() - 2)
+		var point := HexMath.to_pixel(way[step], hex_size).lerp(
+				HexMath.to_pixel(way[step + 1], hex_size), position - step)
+		draw_circle(point, hex_size * 0.16, CARRIER_EDGE)
+		draw_circle(point, hex_size * 0.11, CARRIER)

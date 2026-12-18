@@ -286,6 +286,10 @@ func _refresh() -> void:
 		_known_hex_count = _sim.revealed.size()
 		_camera.bounds = _board.get_revealed_rect()
 	_stocks_label.text = _describe_stocks()
+	var on_the_way := _sim.get_goods_on_the_way()
+	if not on_the_way.is_empty():
+		_stocks_label.text = "On the way: %s\n%s" % [
+				_describe_amounts(on_the_way), _stocks_label.text]
 	_stocks_label.visible = not _stocks_label.text.is_empty()
 	for definition in _craft_sections:
 		_craft_sections[definition].visible = _sim.is_craft_known(definition)
@@ -321,6 +325,9 @@ func _set_tab(tab: Control, title: String, is_available: bool) -> void:
 	var index := _side_tabs.get_tab_idx_from_control(tab)
 	_side_tabs.set_tab_title(index, title)
 	_side_tabs.set_tab_hidden(index, not is_available)
+	# With every tab hidden none is chosen, and the panel would stay empty.
+	if is_available and _side_tabs.current_tab == -1:
+		_side_tabs.current_tab = index
 
 
 func _select(hex: Vector2i) -> void:
@@ -450,7 +457,7 @@ func _describe_hex(hex: Variant) -> String:
 	if _placing == Placing.BETTER_BUILDING and _sim.get_next_tier(hex) != null:
 		return _describe_next_tier(hex)
 	if _is_building(hex):
-		return _describe_building(hex) + "\nClick for details"
+		return _describe_building_itself(hex) + "\nClick for details"
 	if _sim.ruins.has(hex):
 		return "Ancient ruins\n%s" % ("Click to explore" if _sim.can_explore_ruins()
 				else "You need a worker to explore them")
@@ -523,6 +530,22 @@ func _describe_amounts(amounts: Dictionary) -> String:
 
 
 func _describe_building(hex: Vector2i) -> String:
+	var text := _describe_building_itself(hex)
+	if _sim.get_outposts().has(hex):
+		text += "\n" + _describe_carrier(hex)
+	return text
+
+
+func _describe_carrier(hex: Vector2i) -> String:
+	if _sim.get_carried_per_minute(hex) <= 0.0:
+		return "No way to the camp: goods pile up, then work stops"
+	var place := _sim.get_workplace(hex)
+	return "Carrier: %.1f s to the camp, up to %s/min\nWaiting: %d of %d" % [
+			place.trip_seconds, CostText.amount(roundi(_sim.get_carried_per_minute(hex))),
+			_sim.get_stored(hex), _sim.get_store_capacity()]
+
+
+func _describe_building_itself(hex: Vector2i) -> String:
 	if _sim.farmland.has(hex):
 		return "Field on %s, %s land\n%d food per harvest, ripens in %.1f s" % [
 				SOIL_NAMES[_terrain.soil[hex]].to_lower(), _describe_climate(hex).to_lower(),

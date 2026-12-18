@@ -102,6 +102,22 @@ extends Resource
 ## Neighbours can never bring the fuel below this share.
 @export_range(0.0, 1.0, 0.05) var least_heating_share := 0.3
 
+@export_group("Carriers and roads")
+## Units one carrier takes on a trip, whatever they are.
+@export_range(1, 10000, 1, "or_greater") var carrier_load := 30
+## Hexes per second on open land.
+@export_range(0.1, 100.0, 0.1, "or_greater") var carrier_speed := 1.5
+## How many times faster carriers walk on roads.
+@export_range(1.0, 20.0, 0.1) var road_speed := 3.0
+## How much slower forests and farmland are to cross than open land.
+@export_range(1.0, 10.0, 0.1) var rough_step_cost := 1.5
+## A building holds this many loads; when it is full, its workers wait.
+@export_range(1, 100, 1, "or_greater") var store_loads := 4
+## Carrier passes that turn a hex into road.
+@export_range(1.0, 1000.0, 0.5, "or_greater") var road_wear := 6.0
+## How long wear takes to fade to about a third, without traffic.
+@export_range(0.5, 1000.0, 0.5, "or_greater") var road_fade_minutes := 15.0
+
 @export_group("Workers")
 @export_range(1, 1000, 1, "or_greater") var worker_base_cost := 80
 @export_range(1.0, 3.0, 0.01) var worker_cost_growth := 1.1

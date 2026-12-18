@@ -30,6 +30,20 @@ func _init(sim: FarmSim) -> void:
 
 
 func _run(seconds: float) -> void:
+	# Averages can't follow single carriers, so whatever is waiting arrives now
+	# and carriers set an upper limit on what each building sends.
+	_sim.deliver_everything()
+	_sim.find_ways()
+	# Roads appear early on and speed carriers up for the rest of the time, so
+	# the ways are worked out on the roads that will be there.
+	var settled := _sim.transport.get_settled_wear(_get_passes(), seconds)
+	for hex in settled:
+		if settled[hex] >= _sim.balance.road_wear:
+			_sim.transport.roads[hex] = true
+	_sim.find_ways()
+	var passes := _get_passes()
+	for ingredient: Variant in _stocks:
+		_stocks[ingredient] = float(_sim.get_stock(ingredient))
 	var food_per_second := PackedFloat64Array()
 	var wood_per_second := PackedFloat64Array()
 	for i in SPEED_STEPS + 1:
@@ -50,19 +64,45 @@ func _run(seconds: float) -> void:
 		_add(&"wood", _at_speed(wood_per_second, speed) * delta)
 		for hex in _sim.mines:
 			var mine := _sim.mines[hex]
-			var pieces := mine.worker_count * delta * speed * _sim.get_upgrade_factor(hex) \
-					/ _sim.get_mining_seconds(mine.mineral)
+			var second_share := _sim.get_second_mineral_share(hex)
+			var pieces := minf(mine.worker_count * delta * speed * _sim.get_upgrade_factor(hex)
+					/ _sim.get_mining_seconds(mine.mineral),
+					_get_carried_per_second(hex) * delta / (1.0 + second_share))
 			_add(mine.mineral, pieces)
 			if mine.second_mineral != null:
-				_add(mine.second_mineral, pieces * _sim.get_second_mineral_share(hex))
+				_add(mine.second_mineral, pieces * second_share)
 		_sim.home_supply.consume(_sim.get_all_home_needs(), delta, _get_stock,
 				func(ingredient: Variant, amount: int) -> void: _add(ingredient, -amount))
 		_craft(delta * speed)
 
 	_grow_land(seconds)
+	_sim.transport.settle(passes, seconds)
 	for ingredient: Variant in _stocks:
 		_sim.set_stock(ingredient, floori(_stocks[ingredient] + 0.0001))
 	_sim.changed.emit()
+
+
+func _get_carried_per_second(hex: Vector2i) -> float:
+	return _sim.get_carried_per_minute(hex) / 60.0
+
+
+# How often per second carriers walk over each hex, taken from what each
+# building sends at its current speed.
+func _get_passes() -> Dictionary[Vector2i, float]:
+	var passes: Dictionary[Vector2i, float] = {}
+	for hex in _sim.get_outposts():
+		var way := _sim.get_workplace(hex).way
+		if way.size() <= 2:
+			continue
+		var sent := minf(_get_sent_per_second(hex), _get_carried_per_second(hex))
+		var trips := sent / _sim.get_carrier_load()
+		for step in way.slice(1, way.size() - 1):
+			passes[step] = passes.get(step, 0.0) + 2.0 * trips
+	return passes
+
+
+func _get_sent_per_second(hex: Vector2i) -> float:
+	return _sim.get_made_per_minute(hex) / 60.0
 
 
 func _get_stock(ingredient: Variant) -> float:
@@ -90,8 +130,10 @@ func _get_food_per_second(speed: float) -> float:
 		var jobs := speed * _sim.get_upgrade_factor(hex) * _sim.farmsteads[hex].worker_count \
 				* _sim.get_fields_per_trip(hex) / _sim.get_harvest_seconds()
 		var taken := _take(unharvested, _sim.get_fields_in_farmstead_reach(hex), jobs)
+		var made := 0.0
 		for field in taken:
-			food += taken[field] * _sim.get_food_per_harvest(field)
+			made += taken[field] * _sim.get_food_per_harvest(field)
+		food += minf(made, _get_carried_per_second(hex))
 	return food
 
 
@@ -103,8 +145,10 @@ func _get_wood_per_second(speed: float) -> float:
 	for hex in _sim.lumber_camps:
 		var jobs := speed * _sim.get_upgrade_factor(hex) * _sim.lumber_camps[hex].worker_count \
 				/ _sim.get_chop_seconds()
+		var made := 0.0
 		for tree in _take(unchopped, _sim.get_forests_in_camp_reach(hex), jobs).values():
-			wood += tree * _sim.get_wood_per_chop()
+			made += tree * _sim.get_wood_per_chop()
+		wood += minf(made, _get_carried_per_second(hex))
 	return wood
 
 

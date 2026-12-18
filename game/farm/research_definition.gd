@@ -10,6 +10,7 @@ enum Place {
 	MINES,
 	HOMES,
 	CRAFT_BUILDINGS,
+	CARRIERS, ## Every farmstead, lumber camp and mine.
 }
 
 enum Effect {
@@ -26,6 +27,8 @@ enum Effect {
 	WORKER_PRICE, ## How much cheaper workers get: 1.0 halves the price.
 	OWN_CRAFT_SPEED, ## Like CRAFT_SPEED, but only for the kind named in craft_building.
 	BUILDING_WOOD, ## How much less wood building takes: 1.0 halves it.
+	CARRIER_LOAD, ## Share added to what one carrier takes on a trip.
+	CARRIER_SPEED, ## Share added to how fast carriers walk.
 }
 
 ## Identifies this in save files, so never change it once players have saves.

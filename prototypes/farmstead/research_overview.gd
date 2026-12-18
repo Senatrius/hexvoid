@@ -8,6 +8,7 @@ const PLACE_NAMES: Dictionary[ResearchDefinition.Place, String] = {
 	ResearchDefinition.Place.MINES: "Mines",
 	ResearchDefinition.Place.HOMES: "Homes",
 	ResearchDefinition.Place.CRAFT_BUILDINGS: "Craft buildings",
+	ResearchDefinition.Place.CARRIERS: "Carriers",
 }
 
 var _headers: Dictionary[ResearchDefinition.Place, Label] = {}
