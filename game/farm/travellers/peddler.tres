@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TravellerDefinition" format=3 uid="uid://1qvuotgmlkk8"]
+
+[ext_resource type="Script" uid="uid://b6nkex0ri7apl" path="res://game/farm/traveller_definition.gd" id="1_trav"]
+
+[resource]
+script = ExtResource("1_trav")
+id = &"peddler"
+display_name = "Peddler"
+greeting = "A peddler opens a heavy pack of goods"
+kind = 1
+weight = 1.0
+price_factor = 2.0
+amount_share = 0.2

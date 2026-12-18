@@ -127,6 +127,19 @@ extends Resource
 ## now as many as there are kinds, so each can be tested on every map.
 @export_range(0, 20, 1, "or_greater") var landmarks_per_map := 20
 
+@export_group("Travellers")
+## Every kind that can visit. Only add at the end: saves may store the ids.
+@export var travellers: Array[TravellerDefinition] = []
+## Minutes of play from the first lumber camp until the first visit.
+@export_range(0.0, 60.0, 0.5) var traveller_first_minutes := 2.0
+## Minutes of play between visits, picked between these.
+@export_range(0.0, 120.0, 0.5) var traveller_min_minutes := 3.0
+@export_range(0.0, 120.0, 0.5) var traveller_max_minutes := 6.0
+## How long a traveller waits for an answer.
+@export_range(0.5, 30.0, 0.5) var traveller_stay_minutes := 2.0
+## What one unit of any mineral is worth in food when trading.
+@export_range(0.1, 1000.0, 0.1) var mineral_trade_value := 6.0
+
 @export_group("Storage")
 ## What the camp holds of each resource before any storehouse. What arrives
 ## at a full camp is lost.

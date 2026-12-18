@@ -13,6 +13,8 @@ signal ruins_explored(hex: Vector2i)
 signal cave_explored(hex: Vector2i)
 ## A landmark came into sight for the first time.
 signal landmark_found(hex: Vector2i)
+## A traveller came to the camp, or left.
+signal traveller_changed
 ## A craft building or mine made one of its product.
 signal produced(hex: Vector2i)
 ## The player clicked land or a craft building and sped it up a little.
@@ -90,6 +92,8 @@ var _terrain: TerrainMap
 var _caves: Dictionary[Vector2i, MineralDefinition] = {}
 ## Rare natural features. Their hexes can't be built on.
 var landmarks: Dictionary[Vector2i, LandmarkDefinition] = {}
+## Who is visiting now. Not saved: a traveller leaves when the game closes.
+var visits: TravellerVisits
 # How many steps each soil-improving landmark has made the land better.
 var _soil_steps: Dictionary[Vector2i, int] = {}
 var _minerals: Dictionary[MineralDefinition, int] = {}
@@ -115,6 +119,7 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 	landmarks = layout.landmarks
 	settled_climates[terrain.get_climate(settlement_hex)] = true
 	transport = Transport.new(farm_balance)
+	visits = TravellerVisits.new(farm_balance)
 	transport.add_lasting_roads(layout.old_roads)
 	transport.add_lasting_roads(layout.ice)
 	transport.roads_changed.connect(func() -> void: _are_ways_old = true)
@@ -127,6 +132,9 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 func tick(delta: float) -> void:
 	transport.clock += delta
 	_improve_soil()
+	if visits.tick(self, delta):
+		traveller_changed.emit()
+		changed.emit()
 	_seconds_since_fading += delta
 	if _seconds_since_fading >= FADING_SECONDS:
 		_seconds_since_fading = 0.0
@@ -321,6 +329,20 @@ func is_discovered(discovery: DiscoveryDefinition) -> bool:
 
 
 ## Not made yet, but everything it needs first is.
+func accept_traveller() -> bool:
+	if not visits.accept(self):
+		return false
+	traveller_changed.emit()
+	changed.emit()
+	return true
+
+
+func send_traveller_away() -> void:
+	visits.send_away(self)
+	traveller_changed.emit()
+	changed.emit()
+
+
 ## Whether a discovery shows on the grid: made, or next to the camp's spot or
 ## to something made. Shown ones that can't be made yet are a preview.
 func is_discovery_revealed(discovery: DiscoveryDefinition) -> bool:
@@ -1693,7 +1715,11 @@ func _get_trip_seconds(place: Workplace) -> float:
 ##
 ## Time away also treats craft buildings out of town and supply routes as if
 ## everything went through the camp, so what lies in their stores goes there.
+## A visiting traveller doesn't wait that long.
 func deliver_everything() -> void:
+	if visits.current != null:
+		visits.send_away(self)
+		traveller_changed.emit()
 	for hex in get_carrier_hexes():
 		var place := get_workplace(hex)
 		# Like a carrier arriving: what doesn't fit is lost.

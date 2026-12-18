@@ -2102,6 +2102,107 @@ func test_star_metal_needs_a_mine_on_the_crater() -> void:
 	_check_near(sim.get_upgrade_factor(crater), speed * 1.25, "every worker 25% faster")
 
 
+func _new_traveller(kind: TravellerDefinition.Kind, price_factor := 1.0,
+		amount_share := 0.2) -> TravellerDefinition:
+	var traveller := TravellerDefinition.new()
+	traveller.kind = kind
+	traveller.price_factor = price_factor
+	traveller.amount_share = amount_share
+	return traveller
+
+
+func test_travellers_come_after_the_opening_and_leave_again() -> void:
+	var sim := _new_farm_with_fields(6)
+	sim.balance.travellers = [_new_traveller(TravellerDefinition.Kind.WORKER)]
+	sim.balance.traveller_stay_minutes = 2.0
+	sim.balance.traveller_min_minutes = 3.0
+	sim.balance.traveller_max_minutes = 6.0
+	sim.visits.seconds_to_next = 60.0
+	var came := []
+	sim.traveller_changed.connect(func() -> void: came.append(sim.visits.current != null))
+	_advance(sim, 120.0)
+	_check_equal(sim.visits.current, null, "nobody before the first lumber camp")
+	sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.GatheringPlace.new()
+	_advance(sim, 61.0)
+	_check_equal(sim.visits.current != null, true, "a wanderer came")
+	_advance(sim, 121.0)
+	_check_equal(sim.visits.current, null, "and left after two minutes")
+	_check_equal(came, [true, false], "the view heard both")
+	_check_equal(sim.visits.seconds_to_next >= 3.0 * 60.0 - 2.0
+			and sim.visits.seconds_to_next <= 6.0 * 60.0, true, "the next one in 3 to 6 minutes")
+
+
+func test_a_wanderer_joins_for_half_a_workers_price() -> void:
+	var sim := _new_farm_with_fields(6)
+	var visits := sim.visits
+	var wanderer := _new_traveller(TravellerDefinition.Kind.WORKER, 0.5)
+	visits.current = visits.make_offer(sim, wanderer)
+	_check_equal(visits.current.wants, {&"food": ceili(sim.get_worker_cost() * 0.5)}, "half price")
+	sim.food = 0
+	_check_equal(sim.accept_traveller(), false, "not without the food")
+	sim.food = 100_000
+	var workers := sim.worker_count
+	var food := sim.food
+	var price: int = visits.current.wants[&"food"]
+	_check_equal(sim.accept_traveller(), true, "hired")
+	_check_equal([sim.worker_count, sim.food, visits.current], [workers + 1, food - price, null],
+			"one more worker, food paid, gone")
+	sim.worker_count = sim.get_housing()
+	_check_equal(visits.make_offer(sim, wanderer), null, "no wanderer without room")
+
+
+func test_peddlers_and_merchants_deal_in_known_goods() -> void:
+	var sim := _new_farm_with_fields(6)
+	var visits := sim.visits
+	var iron := _new_mineral_named("iron")
+	sim.balance.minerals = [iron, _new_mineral_named("gold")]
+	_check_equal(visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.SELLER)), null,
+			"nothing to sell before any mineral is known")
+	sim.explored_caves[CAVE] = iron
+	var peddler := visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.SELLER, 2.0))
+	var amount: int = peddler.gives[iron]
+	_check_equal(peddler.gives.keys(), [iron], "sells the known mineral only")
+	_check_equal(peddler.wants, {&"food": ceili(amount * sim.balance.mineral_trade_value * 2.0)},
+			"at twice its worth")
+	sim.food = sim.get_storage(&"food")
+	sim.wood = 0
+	var merchant := visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.TRADER, 0.8, 0.25))
+	var food_taken: int = merchant.wants[&"food"]
+	_check_equal(merchant.wants.keys(), [&"food"], "takes what the camp has most of")
+	_check_equal(merchant.gives.keys().size(), 1, "gives one thing")
+	var given: Variant = merchant.gives.keys()[0]
+	_check_equal(given is StringName and given == &"food", false, "something else")
+	_check_equal(merchant.gives[given] * visits.get_value(sim, given) <= food_taken * 0.8 + 0.001,
+			true, "worth at most 80% of what it takes")
+	sim.food = 0
+	_check_equal(visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.TRADER)), null,
+			"no trade when nothing is plentiful")
+
+
+func test_a_cartographer_shows_the_nearest_hidden_find() -> void:
+	var parts := _new_landmark_map()
+	var sim := FarmSim.new(parts[0], parts[1], parts[2])
+	var visits := sim.visits
+	var hidden: Array = (sim.ruins.keys() + sim.landmarks.keys()).filter(
+			func(hex: Vector2i) -> bool: return not sim.revealed.has(hex))
+	hidden.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return HexMath.distance(a, sim.settlement_hex) < HexMath.distance(b, sim.settlement_hex))
+	visits.current = visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.GUIDE, 1.0, 0.15))
+	var shown := visits.current.reveal_hex
+	_check_equal([hidden.has(shown), HexMath.distance(shown, sim.settlement_hex)],
+			[true, HexMath.distance(hidden[0], sim.settlement_hex)],
+			"a hidden ruin or landmark nearest the camp")
+	_check_equal(visits.current.wants, {&"food": ceili(sim.get_storage(&"food") * 0.15),
+			&"wood": ceili(sim.get_storage(&"wood") * 0.15)}, "asks for food and wood")
+	sim.food = sim.get_storage(&"food")
+	sim.wood = sim.get_storage(&"wood")
+	_check_equal(sim.accept_traveller(), true, "paid")
+	_check_equal(sim.revealed.has(shown), true, "now in sight")
+	sim.visits.current = visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.GUIDE))
+	OfflineProgress.apply(sim, 600.0)
+	_check_equal(sim.visits.current, null, "travellers don't wait while the game is closed")
+
+
 func test_the_discovery_grid_fits_together() -> void:
 	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
 	var spots := {}

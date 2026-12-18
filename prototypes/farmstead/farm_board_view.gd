@@ -17,6 +17,7 @@ const FOG := Color("35383d")
 const ROAD := Color("d8c29a")
 const STOREHOUSE := Color("8a7f6e")
 const CARRIER := Color("fffbe8")
+const TRAVELLER := Color("c58cff")
 const CARRIER_EDGE := Color("3a2f22")
 const ROUTE := Color(1.0, 1.0, 1.0, 0.45)
 ## Laid over the land, so the soil colours still show.
@@ -182,6 +183,7 @@ func _draw() -> void:
 			_draw_ice(hex, _sim.landmarks[hex])
 	_draw_routes()
 	_draw_carriers()
+	_draw_traveller()
 	for hex in placeable_hexes:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in _flashes:
@@ -348,6 +350,15 @@ func _draw_routes() -> void:
 		var from := HexMath.to_pixel(hex, hex_size)
 		var to := HexMath.to_pixel(target, hex_size)
 		draw_dashed_line(from, to, ROUTE, hex_size * 0.07, hex_size * 0.25)
+
+
+# A visitor waits at the edge of the camp.
+func _draw_traveller() -> void:
+	if _sim.visits.current == null:
+		return
+	var spot := HexMath.to_pixel(_sim.settlement_hex, hex_size) + Vector2(hex_size * 0.45, -hex_size * 0.35)
+	draw_circle(spot, hex_size * 0.2, CARRIER_EDGE)
+	draw_circle(spot, hex_size * 0.15, TRAVELLER)
 
 
 func _draw_carriers() -> void:

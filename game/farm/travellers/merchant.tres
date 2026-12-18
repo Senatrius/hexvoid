@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="TravellerDefinition" format=3 uid="uid://c5f0tisvg768o"]
+
+[ext_resource type="Script" uid="uid://b6nkex0ri7apl" path="res://game/farm/traveller_definition.gd" id="1_trav"]
+
+[resource]
+script = ExtResource("1_trav")
+id = &"merchant"
+display_name = "Merchant"
+greeting = "A merchant with a cart offers to trade"
+kind = 2
+weight = 1.0
+price_factor = 0.8
+amount_share = 0.25

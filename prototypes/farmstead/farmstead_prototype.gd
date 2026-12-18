@@ -37,11 +37,17 @@ var _known_hex_count := 0
 # Which kind is being placed while _placing is CRAFT_BUILDING.
 var _placing_definition: CraftBuildingDefinition
 var _discovery_screen := DiscoveryScreen.new()
-# News of a found landmark, in a box at the top of the map that hides itself.
+# Boxes at the top of the map, under the Discoveries button: news and visitors.
+var _top_column := VBoxContainer.new()
+# News of a found landmark, which hides itself.
 var _notice_box := PanelContainer.new()
 var _notice_label := Label.new()
 var _notice_timer := Timer.new()
 var _found_names: PackedStringArray = []
+var _traveller_box := PanelContainer.new()
+var _traveller_label := Label.new()
+var _accept_button := Button.new()
+var _send_away_button := Button.new()
 var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 
 @onready var _board: FarmBoardView = %Board
@@ -86,7 +92,7 @@ func _ready() -> void:
 	_craft_panel.mouse_entered.connect(_board.clear_hover)
 	_create_craft_sections()
 	_research_overview.setup(balance.research, _on_research_bought)
-	_make_notice_box()
+	_make_top_boxes()
 	# Last in the HUD, so it covers the map and both panels.
 	_discovery_screen.setup(balance.discoveries, _describe_amounts)
 	$Hud.add_child(_discovery_screen)
@@ -138,6 +144,9 @@ func _physics_process(delta: float) -> void:
 		_catch_up(now - _last_tick_at)
 	_last_tick_at = now
 	_sim.tick(delta)
+	# The countdown moves every frame, not only when something changes.
+	if _sim.visits.current != null:
+		_refresh_traveller_box()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -171,6 +180,7 @@ func _show_settlement(sim: FarmSim) -> void:
 	_sim = sim
 	_sim.changed.connect(_refresh)
 	_sim.landmark_found.connect(_on_landmark_found)
+	_sim.traveller_changed.connect(_refresh_traveller_box)
 	_last_tick_at = Time.get_unix_time_from_system()
 	_board.show_farm(_sim, _terrain)
 	_known_hex_count = 0
@@ -268,6 +278,7 @@ func _toggle_placing(what: Placing) -> void:
 
 
 func _refresh() -> void:
+	_refresh_traveller_box()
 	if _selected_hex != null and not _can_select(_selected_hex):
 		_selected_hex = null
 	var has_farmstead := not _sim.farmsteads.is_empty()
@@ -495,13 +506,67 @@ func _is_camp_or_site(hex: Vector2i) -> bool:
 			or (_placing == Placing.LUMBER_CAMP and _sim.can_place_lumber_camp(hex))
 
 
+func _make_top_boxes() -> void:
+	_top_column.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_top_column.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_top_column.custom_minimum_size.x = 420.0
+	_top_column.offset_left = -210.0
+	_top_column.offset_right = 210.0
+	_top_column.offset_top = 50.0
+	_top_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Hud.add_child(_top_column)
+	_make_notice_box()
+	_make_traveller_box()
+
+
+func _make_traveller_box() -> void:
+	_traveller_box.visible = false
+	var rows := VBoxContainer.new()
+	_traveller_box.add_child(rows)
+	_traveller_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_traveller_label.add_theme_font_size_override("font_size", 16)
+	rows.add_child(_traveller_label)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.add_child(buttons)
+	_accept_button.text = "Accept"
+	_send_away_button.text = "Send away"
+	for button: Button in [_accept_button, _send_away_button]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size = Vector2(140.0, 32.0)
+		buttons.add_child(button)
+	_accept_button.pressed.connect(func() -> void: _sim.accept_traveller())
+	_send_away_button.pressed.connect(func() -> void: _sim.send_traveller_away())
+	_top_column.add_child(_traveller_box)
+
+
+func _refresh_traveller_box() -> void:
+	var visit := _sim.visits.current
+	_traveller_box.visible = visit != null
+	if visit == null:
+		return
+	# The greeting already says who it is.
+	var lines := PackedStringArray([visit.definition.greeting + "."])
+	var offers := PackedStringArray()
+	if visit.joins_as_worker:
+		offers.append("joins as a worker")
+	if not visit.gives.is_empty():
+		offers.append(_describe_amounts(visit.gives))
+	if visit.reveal_hex != FarmSim.NO_TARGET:
+		offers.append("shows a hidden place %d hexes from the camp"
+				% HexMath.distance(visit.reveal_hex, _sim.settlement_hex))
+	lines.append("Offers: " + ", ".join(offers))
+	lines.append("Asks for: " + _describe_amounts(visit.wants))
+	var seconds := ceili(visit.seconds_left)
+	lines.append("Leaves in %d:%02d" % [seconds / 60, seconds % 60])
+	_traveller_label.text = "\n".join(lines)
+	_accept_button.disabled = not _sim.visits.can_accept(_sim)
+	_accept_button.tooltip_text = "" if not _accept_button.disabled \
+			else "Not enough in stock" if not visit.joins_as_worker \
+			or _sim.worker_count < _sim.get_housing() else "No free room in a home"
+
+
 func _make_notice_box() -> void:
-	_notice_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_notice_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_notice_box.custom_minimum_size.x = 420.0
-	_notice_box.offset_left = -210.0
-	_notice_box.offset_right = 210.0
-	_notice_box.offset_top = 50.0
 	_notice_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notice_box.visible = false
 	_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -511,7 +576,7 @@ func _make_notice_box() -> void:
 	_notice_timer.one_shot = true
 	_notice_timer.timeout.connect(func() -> void: _notice_box.visible = false)
 	add_child(_notice_timer)
-	$Hud.add_child(_notice_box)
+	_top_column.add_child(_notice_box)
 
 
 # A found landmark is news, shown at the top of the map for a while.
