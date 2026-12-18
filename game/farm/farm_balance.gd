@@ -88,6 +88,20 @@ extends Resource
 ## What huts can be rebuilt into, one after the other.
 @export var homes: Array[HomeDefinition] = []
 
+@export_group("Climate")
+## How much fuel (wood and minerals) homes burn, compared with temperate land.
+@export_range(0.0, 10.0, 0.05) var cold_heating := 2.0
+@export_range(0.0, 10.0, 0.05) var hot_heating := 0.5
+## How fast fields grow on their own, compared with temperate land.
+@export_range(0.05, 10.0, 0.05) var cold_growth := 0.6
+@export_range(0.05, 10.0, 0.05) var hot_growth := 1.3
+## How much less fuel a home burns for each neighbour: the camp, another home or
+## a craft building, which has its own warmth.
+@export_range(0.0, 1.0, 0.05) var camp_warmth := 0.25
+@export_range(0.0, 1.0, 0.05) var home_warmth := 0.1
+## Neighbours can never bring the fuel below this share.
+@export_range(0.0, 1.0, 0.05) var least_heating_share := 0.3
+
 @export_group("Workers")
 @export_range(1, 1000, 1, "or_greater") var worker_base_cost := 80
 @export_range(1.0, 3.0, 0.01) var worker_cost_growth := 1.1
@@ -148,6 +162,26 @@ extends Resource
 @export_group("Research")
 ## Every research, in the order the panel shows them.
 @export var research: Array[ResearchDefinition] = []
+
+
+func get_climate_heating(climate: TerrainMap.Climate) -> float:
+	match climate:
+		TerrainMap.Climate.COLD:
+			return cold_heating
+		TerrainMap.Climate.HOT:
+			return hot_heating
+		_:
+			return 1.0
+
+
+func get_climate_growth(climate: TerrainMap.Climate) -> float:
+	match climate:
+		TerrainMap.Climate.COLD:
+			return cold_growth
+		TerrainMap.Climate.HOT:
+			return hot_growth
+		_:
+			return 1.0
 
 
 func get_soil_food(soil: TerrainMap.Soil) -> int:

@@ -1,0 +1,77 @@
+diff a/game/farm/offline_progress.gd b/game/farm/offline_progress.gd	(rejected hunks)
+@@ -84,16 +84,14 @@ func _at_speed(per_second: PackedFloat64Array, speed: float) -> float:
+ func _get_food_per_second(speed: float) -> float:
+ 	var unharvested: Dictionary[Vector2i, float] = {}
+ 	for hex in _sim.farmland:
+-		unharvested[hex] = 1.0 / _sim.get_grow_seconds()
++		unharvested[hex] = 1.0 / _sim.get_field_grow_seconds(hex)
+ 	var food := 0.0
+ 	for hex in _sim.farmsteads:
+-		var fields := _sim.get_fields_in_farmstead_reach(hex)
+-		var share := _take_share(unharvested, fields,
+-				speed * _sim.get_upgrade_factor(hex) * _sim.farmsteads[hex].worker_count * _sim.get_fields_per_trip(hex)
+-						/ _sim.get_harvest_seconds())
+-		for field in fields:
+-			food += unharvested[field] * share * _sim.get_food_per_harvest(field)
+-			unharvested[field] *= 1.0 - share
++		var jobs := speed * _sim.get_upgrade_factor(hex) * _sim.farmsteads[hex].worker_count \
++				* _sim.get_fields_per_trip(hex) / _sim.get_harvest_seconds()
++		var taken := _take(unharvested, _sim.get_fields_in_farmstead_reach(hex), jobs)
++		for field in taken:
++			food += taken[field] * _sim.get_food_per_harvest(field)
+ 	return food
+ 
+ 
+@@ -103,22 +101,30 @@ func _get_wood_per_second(speed: float) -> float:
+ 		unchopped[hex] = 1.0 / _sim.get_forest_regrow_seconds(hex)
+ 	var wood := 0.0
+ 	for hex in _sim.lumber_camps:
+-		var trees := _sim.get_forests_in_camp_reach(hex)
+-		var share := _take_share(unchopped, trees,
+-				speed * _sim.get_upgrade_factor(hex) * _sim.lumber_camps[hex].worker_count / _sim.get_chop_seconds())
+-		for tree in trees:
+-			wood += unchopped[tree] * share * _sim.get_wood_per_chop()
+-			unchopped[tree] *= 1.0 - share
++		var jobs := speed * _sim.get_upgrade_factor(hex) * _sim.lumber_camps[hex].worker_count \
++				/ _sim.get_chop_seconds()
++		for tree in _take(unchopped, _sim.get_forests_in_camp_reach(hex), jobs).values():
++			wood += tree * _sim.get_wood_per_chop()
+ 	return wood
+ 
+ 
+-## The share of what grows on [param hexes] that workers can keep up with.
+-func _take_share(growth: Dictionary[Vector2i, float], hexes: Array[Vector2i],
+-		jobs_per_second: float) -> float:
+-	var available := 0.0
+-	for hex in hexes:
+-		available += growth[hex]
+-	return 0.0 if available == 0.0 else minf(jobs_per_second / available, 1.0)
++## How often per second workers gather each of [param hexes], and takes that from
++## [param growth]. Workers go round all of them in turn, so a hex that grows
++## back fast is still visited only once a round: each hex gets at most an equal
++## part, and slow ones leave their unused part to the others.
++func _take(growth: Dictionary[Vector2i, float], hexes: Array[Vector2i],
++		jobs_per_second: float) -> Dictionary[Vector2i, float]:
++	var by_growth := hexes.duplicate()
++	by_growth.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return growth[a] < growth[b])
++	var taken: Dictionary[Vector2i, float] = {}
++	var jobs_left := jobs_per_second
++	for i in by_growth.size():
++		var hex: Vector2i = by_growth[i]
++		var part := minf(growth[hex], jobs_left / (by_growth.size() - i))
++		taken[hex] = part
++		growth[hex] -= part
++		jobs_left -= part
++	return taken
+ 
+ 
+ ## Buildings that need the same scarce ingredient each get a part of it that
+@@ -170,7 +176,7 @@ func _get_share(stock: float, needed: float) -> float:
+ func _grow_land(seconds: float) -> void:
+ 	for hex in _sim.farmland:
+ 		if _sim.has_farmstead_in_reach(hex):
+-			_sim.farmland[hex] = minf(_sim.farmland[hex] + seconds / _sim.get_grow_seconds(), 1.0)
++			_sim.farmland[hex] = minf(_sim.farmland[hex] + seconds / _sim.get_field_grow_seconds(hex), 1.0)
+ 	for hex in _sim.forests:
+ 		_sim.forests[hex] = minf(
+ 				_sim.forests[hex] + seconds / _sim.get_forest_regrow_seconds(hex), 1.0)

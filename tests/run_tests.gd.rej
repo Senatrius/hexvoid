@@ -1,0 +1,161 @@
+diff a/tests/run_tests.gd b/tests/run_tests.gd	(rejected hunks)
+@@ -1289,6 +1289,111 @@ func test_buying_max_ends_even_with_huge_stocks() -> void:
+ 			FarmSim.MAX_LEVELS_AT_ONCE, "stops at the limit")
+ 
+ 
++func test_climate_comes_in_bands_from_top_to_bottom() -> void:
++	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 256), 4)
++	var climates := TerrainMap.Climate
++	var counts: Dictionary[TerrainMap.Climate, int] = {}
++	var rows: Dictionary[TerrainMap.Climate, Array] = {}
++	for hex in terrain.soil.keys() + terrain.mountains.keys():
++		var climate := terrain.get_climate(hex)
++		counts[climate] = counts.get(climate, 0) + 1
++		rows.get_or_add(climate, []).append(hex.y)
++	for climate: TerrainMap.Climate in climates.values():
++		_check_equal(counts.get(climate, 0) > 50, true, "a third or so is %d" % climate)
++	_check_equal(rows[climates.COLD].max() < rows[climates.TEMPERATE].min(), true, "cold on top")
++	_check_equal(rows[climates.TEMPERATE].max() < rows[climates.HOT].min(), true, "hot below")
++	var loaded := TerrainMap.from_save_data(JSON.to_native(JSON.from_native(terrain.to_save_data())))
++	for hex in terrain.soil:
++		if loaded.get_climate(hex) != terrain.get_climate(hex):
++			_check_equal(loaded.get_climate(hex), terrain.get_climate(hex), "same after loading")
++			break
++
++
++func test_cold_homes_burn_more_and_neighbours_warm_them() -> void:
++	var sim := _new_sim()
++	sim.balance.cold_heating = 2.0
++	sim.balance.hot_heating = 0.5
++	sim.balance.home_warmth = 0.1
++	sim.balance.camp_warmth = 0.25
++	var coal := _new_mineral_named("coal")
++	sim.balance.hut_needs = _new_needs(30.0, 10.0)
++	sim.balance.hut_needs.minerals = {coal: 4.0}
++	var cold := Vector2i(4, -5)
++	var hot := Vector2i(-1, 5)
++	_check_equal([sim.get_climate(cold), sim.get_climate(hot), sim.get_climate(Vector2i(3, 0))],
++			[TerrainMap.Climate.COLD, TerrainMap.Climate.HOT, TerrainMap.Climate.TEMPERATE],
++			"the test land has all three")
++	sim.huts[cold] = 0
++	_check_equal(sim.get_home_needs_at(cold, 0), {&"food": 30.0, &"wood": 20.0, coal: 8.0},
++			"cold burns twice the fuel, eats the same")
++	_check_equal(sim.get_home_needs_at(hot, 0)[&"wood"], 5.0, "hot burns half")
++	sim.huts[cold + Vector2i(1, 0)] = 0
++	sim.craft_buildings[cold + Vector2i(-1, 0)] = FarmSim.CraftBuilding.new(_new_craft())
++	sim.craft_buildings[cold + Vector2i(-1, 0)].definition.warmth = 0.3
++	_check_equal(snappedf(sim.get_home_needs_at(cold, 0)[&"wood"], 0.01), 12.0,
++			"a home and a smelter next door: 40% less")
++	for neighbor in HexMath.neighbors(cold):
++		sim.craft_buildings[neighbor] = sim.craft_buildings[cold + Vector2i(-1, 0)]
++	_check_equal(snappedf(sim.get_home_needs_at(cold, 0)[&"wood"], 0.01), 6.0, "never below 30%")
++	_check_equal(snappedf(sim.get_all_home_needs()[&"wood"], 0.01),
++			snappedf(6.0 + sim.get_home_needs_at(cold + Vector2i(1, 0), 0)[&"wood"], 0.01),
++			"all homes add up")
++
++
++func test_fields_grow_faster_where_it_is_hot() -> void:
++	var sim := _new_sim()
++	sim.balance.cold_growth = 0.5
++	sim.balance.hot_growth = 2.0
++	var cold := Vector2i(1, -5)
++	var hot := Vector2i(-1, 5)
++	_check_equal(sim.get_field_grow_seconds(cold), sim.get_grow_seconds() * 2.0, "cold")
++	_check_equal(sim.get_field_grow_seconds(hot), sim.get_grow_seconds() / 2.0, "hot")
++	for field: Vector2i in [cold, hot]:
++		sim.farmland[field] = 0.0
++		sim.farmsteads[field + Vector2i(1, 0)] = FarmSim.GatheringPlace.new()
++	_advance(sim, sim.get_grow_seconds() / 2.0 + TICK)
++	_check_equal(sim.is_ripe(hot), true, "hot one ripe")
++	_check_equal(snappedf(sim.farmland[cold], 0.05), 0.25, "cold one a quarter grown")
++
++
++func test_fields_left_alone_grow_by_climate_while_away() -> void:
++	var sim := _new_sim()
++	sim.balance.cold_growth = 0.5
++	var cold := Vector2i(4, -5)
++	sim.farmland[cold] = 0.0
++	sim.farmsteads[cold + Vector2i(1, 0)] = FarmSim.GatheringPlace.new()
++	OfflineProgress.apply(sim, sim.get_grow_seconds() / 2.0)
++	_check_equal(snappedf(sim.farmland[cold], 0.01), 0.25, "half the speed")
++
++
++func test_climate_while_away_matches_playing() -> void:
++	var results: Array[Array] = []
++	for is_away: bool in [false, true]:
++		var sim := _new_sim()
++		sim.balance.cold_growth = 0.5
++		sim.balance.hot_growth = 2.0
++		sim.balance.cold_heating = 3.0
++		sim.balance.hut_needs = _new_needs(0.0, 30.0)
++		sim.huts[Vector2i(1, -5)] = 0
++		sim.huts[Vector2i(-1, 5)] = 0
++		var farmstead := Vector2i(0, 4)
++		sim.farmsteads[farmstead] = FarmSim.GatheringPlace.new()
++		sim.farmsteads[farmstead].cooldowns = [0.0, 0.0]
++		sim.farmsteads[farmstead].worker_count = 2
++		sim.worker_count = 2
++		for hex in HexMath.hexes_in_range(farmstead, 2):
++			if hex != farmstead and sim._terrain.soil.has(hex):
++				sim.farmland[hex] = 0.0
++		sim.wood = 5000
++		if is_away:
++			OfflineProgress.apply(sim, 1800.0)
++		else:
++			_advance(sim, 1800.0)
++		results.append([sim.food, sim.wood])
++	_check_close(results[1][0], results[0][0], "food from mixed climates")
++	_check_close(results[1][1], results[0][1], "wood burnt")
++
++
+ func test_each_better_home_makes_the_next_one_pricier() -> void:
+ 	var smelter := _new_craft()
+ 	var house := _new_home(7, {smelter: 10})
+@@ -1720,7 +1825,7 @@ func _new_sim(terrain := _new_flat_terrain()) -> FarmSim:
+ 	layout.settlement_hex = SETTLEMENT
+ 	layout.field_hex = FIELD
+ 	layout.ruins[RUINS] = true
+-	var sim := FarmSim.new(terrain, layout, FarmBalance.new())
++	var sim := FarmSim.new(terrain, layout, _new_mild_balance())
+ 	# Only the tests about sight care about hidden land.
+ 	sim.reveal_around(Vector2i.ZERO, 10)
+ 	return sim
+@@ -1731,7 +1836,7 @@ func _new_hidden_sim(trees: Array[Vector2i]) -> FarmSim:
+ 	var layout := StartingLayout.new()
+ 	layout.settlement_hex = SETTLEMENT
+ 	layout.field_hex = FIELD
+-	return FarmSim.new(_new_flat_terrain(trees), layout, FarmBalance.new())
++	return FarmSim.new(_new_flat_terrain(trees), layout, _new_mild_balance())
+ 
+ 
+ ## Adds a farmstead at (0, 0), next to the starting field, and no spare food.
+@@ -1809,6 +1914,19 @@ func _new_needs(food: float, wood: float) -> HomeNeeds:
+ 	return needs
+ 
+ 
++## Default numbers, but with the same climate everywhere and no warmth from
++## neighbours, so tests about other rules don't depend on where things stand.
++func _new_mild_balance() -> FarmBalance:
++	var balance := FarmBalance.new()
++	balance.cold_heating = 1.0
++	balance.hot_heating = 1.0
++	balance.cold_growth = 1.0
++	balance.hot_growth = 1.0
++	balance.camp_warmth = 0.0
++	balance.home_warmth = 0.0
++	return balance
++
++
+ func _new_mineral_named(id: String) -> MineralDefinition:
+ 	var mineral := MineralDefinition.new()
+ 	mineral.id = StringName(id)
+@@ -1908,7 +2026,8 @@ func _new_busy_settlement(terrain: TerrainMap, layout: StartingLayout,
+ 			refill.call()
+ 			sim.improve(hex)
+ 	for hexes: Array in [sim.farmsteads.keys(), sim.lumber_camps.keys(), sim.mines.keys(),
+-			sim.craft_buildings.keys(), sim.farmsteads.keys(), sim.farmsteads.keys()]:
++			sim.craft_buildings.keys(), sim.farmsteads.keys(), sim.farmsteads.keys(),
++			sim.farmsteads.keys()]:
+ 		for hex: Vector2i in hexes:
+ 			sim.assign_worker(hex)
+ 	# Different levels, so a building that ignores them shows up.

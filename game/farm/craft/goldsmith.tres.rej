@@ -1,0 +1,9 @@
+diff a/game/farm/craft/goldsmith.tres b/game/farm/craft/goldsmith.tres	(rejected hunks)
+@@ -11,6 +11,7 @@ id = &"goldsmith"
+ display_name = "Goldsmith"
+ map_letter = "Gs"
+ map_color = Color(0.72156864, 0.5411765, 0.101960786, 1)
++warmth = 0.15
+ product_name = "Jewelry"
+ minerals_per_product = Dictionary[ExtResource("1_mco3e"), int]({
+ ExtResource("2_131hw"): 1,

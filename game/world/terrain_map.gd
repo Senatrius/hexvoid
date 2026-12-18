@@ -4,6 +4,7 @@ extends RefCounted
 ## farming or costs. The same hexes, seed and shares always give the same land.
 
 enum Soil { POOR, NORMAL, RICH }
+enum Climate { COLD, TEMPERATE, HOT }
 
 const NOISE_FREQUENCY := 0.1
 const POOR_SHARE := 0.3
@@ -19,6 +20,10 @@ var mountains: Dictionary[Vector2i, bool] = {}
 var soil: Dictionary[Vector2i, Soil] = {}
 ## Set of hexes that start out forested.
 var forests: Dictionary[Vector2i, bool] = {}
+
+# Found on first use. Pointy-top hexes in axial coordinates form rows by y.
+var _top_row := 1 << 30
+var _bottom_row := -(1 << 30)
 
 
 static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
@@ -73,6 +78,18 @@ static func from_save_data(data: Dictionary) -> TerrainMap:
 
 func has_hex(hex: Vector2i) -> bool:
 	return soil.has(hex) or mountains.has(hex)
+
+
+## For testing only: three bands from the top of the map down. Taken from the
+## land itself, so saves need nothing new. Needs a real climate model later.
+func get_climate(hex: Vector2i) -> Climate:
+	if _top_row > _bottom_row:
+		for each: Vector2i in soil.keys() + mountains.keys():
+			_top_row = mini(_top_row, each.y)
+			_bottom_row = maxi(_bottom_row, each.y)
+	var height := _bottom_row - _top_row + 1
+	var band := floori(3.0 * (hex.y - _top_row) / height)
+	return clampi(band, 0, 2) as Climate
 
 
 static func _sample_noise(hexes: Array[Vector2i], noise_seed: int) -> Dictionary[Vector2i, float]:

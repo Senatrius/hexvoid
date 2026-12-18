@@ -96,7 +96,7 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 func tick(delta: float) -> void:
 	for hex in farmland:
 		if has_farmstead_in_reach(hex):
-			farmland[hex] = minf(farmland[hex] + delta / get_grow_seconds(), 1.0)
+			farmland[hex] = minf(farmland[hex] + delta / get_field_grow_seconds(hex), 1.0)
 	for hex in forests:
 		forests[hex] = minf(forests[hex] + delta / get_forest_regrow_seconds(hex), 1.0)
 	_seconds_since_home_beat += delta
@@ -673,8 +673,10 @@ func get_output_per_minute(hex: Vector2i) -> float:
 		var food_grown := 0.0
 		var fields := get_fields_in_farmstead_reach(hex)
 		for field in fields:
-			food_grown += get_food_per_harvest(field) * 60.0 / get_grow_seconds()
-		var fields_grown := fields.size() / get_grow_seconds()
+			food_grown += get_food_per_harvest(field) * 60.0 / get_field_grow_seconds(field)
+		var fields_grown := 0.0
+		for field in fields:
+			fields_grown += 1.0 / get_field_grow_seconds(field)
 		var fields_gathered := workers * get_fields_per_trip(hex) / get_harvest_seconds()
 		return 0.0 if fields.is_empty() else food_grown * minf(fields_gathered / fields_grown, 1.0)
 	var trees_grown := 0.0
@@ -688,8 +690,10 @@ func get_output_per_minute(hex: Vector2i) -> float:
 ## buildings can use any number.
 func get_useful_worker_count(hex: Vector2i) -> int:
 	if farmsteads.has(hex):
-		return ceili(get_fields_in_farmstead_reach(hex).size()
-				* get_harvest_seconds() / get_grow_seconds() / get_fields_per_trip(hex)
+		var ripening_per_second := 0.0
+		for field in get_fields_in_farmstead_reach(hex):
+			ripening_per_second += 1.0 / get_field_grow_seconds(field)
+		return ceili(ripening_per_second * get_harvest_seconds() / get_fields_per_trip(hex)
 				/ get_upgrade_factor(hex))
 	var chops_per_second := 0.0
 	for forest in get_forests_in_camp_reach(hex):
@@ -749,6 +753,8 @@ func buy_hut_at(hex: Vector2i) -> bool:
 
 ## What a home uses per minute, by ingredient. Level 0 is a plain hut. Extra
 ## room from research raises the needs along with it.
+##
+## Wood and minerals are fuel; see get_home_needs_at for a particular place.
 func get_home_needs(level: int) -> Dictionary:
 	var needs := balance.hut_needs if level == 0 else balance.homes[level - 1].needs
 	if needs == null:
@@ -761,11 +767,22 @@ func get_home_needs(level: int) -> Dictionary:
 	return result
 
 
+## What a home of [param level] on [param hex] uses per minute, by ingredient.
+## Cold land and lonely homes burn more fuel.
+func get_home_needs_at(hex: Vector2i, level: int) -> Dictionary:
+	var needs := get_home_needs(level)
+	var heating := get_heating_factor(hex)
+	for ingredient: Variant in needs:
+		if ingredient is MineralDefinition or (ingredient is StringName and ingredient == &"wood"):
+			needs[ingredient] *= heating
+	return needs
+
+
 ## What all homes together use per minute, by ingredient.
 func get_all_home_needs() -> Dictionary:
 	var result := {}
-	for level: int in huts.values():
-		var needs := get_home_needs(level)
+	for hex in huts:
+		var needs := get_home_needs_at(hex, huts[hex])
 		for ingredient: Variant in needs:
 			result[ingredient] = result.get(ingredient, 0.0) + needs[ingredient]
 	return result
@@ -1273,6 +1290,30 @@ func _improves(research: ResearchDefinition, hex: Vector2i) -> bool:
 ## production slowly outgrows clicking.
 func get_grow_seconds() -> float:
 	return balance.grow_seconds / (1.0 + _get_bonus(ResearchDefinition.Effect.GROWTH_SPEED))
+
+
+## Seconds for a field to ripen on its own, which depends on its climate.
+func get_field_grow_seconds(hex: Vector2i) -> float:
+	return get_grow_seconds() / balance.get_climate_growth(_terrain.get_climate(hex))
+
+
+func get_climate(hex: Vector2i) -> TerrainMap.Climate:
+	return _terrain.get_climate(hex)
+
+
+## How much fuel a home on [param hex] burns compared with a lone home on
+## temperate land. Neighbours keep it warm.
+func get_heating_factor(hex: Vector2i) -> float:
+	var warmth := 0.0
+	for neighbor in HexMath.neighbors(hex):
+		if neighbor == settlement_hex:
+			warmth += balance.camp_warmth
+		elif huts.has(neighbor):
+			warmth += balance.home_warmth
+		elif craft_buildings.has(neighbor):
+			warmth += craft_buildings[neighbor].definition.warmth
+	return balance.get_climate_heating(get_climate(hex)) \
+			* maxf(1.0 - warmth, balance.least_heating_share)
 
 
 func get_harvest_seconds() -> float:

@@ -11,6 +11,7 @@ id = &"smelter"
 display_name = "Smelter"
 map_letter = "Sm"
 map_color = Color(0.5411765, 0.23137255, 0.23137255, 1)
+warmth = 0.3
 product_name = "Iron bars"
 minerals_per_product = Dictionary[ExtResource("1_6wakc"), int]({
 ExtResource("2_put65"): 2,

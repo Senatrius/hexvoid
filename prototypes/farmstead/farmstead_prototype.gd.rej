@@ -1,0 +1,74 @@
+diff a/prototypes/farmstead/farmstead_prototype.gd b/prototypes/farmstead/farmstead_prototype.gd	(rejected hunks)
+@@ -406,8 +406,7 @@ func _get_hint() -> String:
+ 		Placing.LUMBER_CAMP:
+ 			return "Pick a green-edged hex. Orange marks the trees its workers will chop. Right-click cancels."
+ 		Placing.HUT:
+-			return "Pick a green-edged hex. Each hut uses %s." % _describe_needs(
+-					_sim.get_home_needs(0))
++			return "Pick a green-edged hex. Point at it to see what a hut would use there."
+ 		Placing.CRAFT_BUILDING:
+ 			return "Pick a green-edged hex in the village. Trees there are cleared."
+ 		Placing.BETTER_BUILDING:
+@@ -461,8 +460,10 @@ func _describe_hex(hex: Variant) -> String:
+ 	var lines := PackedStringArray()
+ 	if _is_camp_or_site(hex):
+ 		lines.append(_describe_camp(hex))
+-	lines.append("%s: %d food per harvest" % [
+-			SOIL_NAMES[_terrain.soil[hex]], _sim.get_food_per_harvest(hex)])
++	lines.append("%s, %s: %d food per harvest" % [_describe_climate(hex),
++			SOIL_NAMES[_terrain.soil[hex]].to_lower(), _sim.get_food_per_harvest(hex)])
++	if _placing == Placing.HUT and _sim.can_place_in_village(hex):
++		lines.append("A hut here uses " + _describe_needs(_sim.get_home_needs_at(hex, 0)))
+ 	if _sim.forests.has(hex):
+ 		lines.append("Forest: %d wood per chop" % _sim.get_wood_per_chop() if _sim.can_reach_forest(hex)
+ 				else "Forest: needs a lumber camp nearby")
+@@ -523,8 +524,9 @@ func _describe_amounts(amounts: Dictionary) -> String:
+ 
+ func _describe_building(hex: Vector2i) -> String:
+ 	if _sim.farmland.has(hex):
+-		return "Field on %s\n%d food per harvest" % [
+-				SOIL_NAMES[_terrain.soil[hex]].to_lower(), _sim.get_food_per_harvest(hex)]
++		return "Field on %s, %s land\n%d food per harvest, ripens in %.1f s" % [
++				SOIL_NAMES[_terrain.soil[hex]].to_lower(), _describe_climate(hex).to_lower(),
++				_sim.get_food_per_harvest(hex), _sim.get_field_grow_seconds(hex)]
+ 	if _sim.huts.has(hex):
+ 		return _describe_home(hex)
+ 	if _sim.mines.has(hex):
+@@ -544,14 +546,26 @@ func _describe_building(hex: Vector2i) -> String:
+ func _describe_home(hex: Vector2i) -> String:
+ 	var tier := _sim.get_current_tier(hex)
+ 	var level := _sim.huts[hex]
+-	var text := "%s: room for %d workers\nUses %s" % ["Hut" if tier == null else tier.display_name,
+-			_sim.get_home_housing(level), _describe_needs(_sim.get_home_needs(level))]
++	var text := "%s: room for %d workers\nUses %s\n%s, heating %d%%" % [
++			"Hut" if tier == null else tier.display_name, _sim.get_home_housing(level),
++			_describe_needs(_sim.get_home_needs_at(hex, level)), _describe_climate(hex),
++			roundi(_sim.get_heating_factor(hex) * 100.0)]
+ 	var share := _sim.get_home_share(level)
+ 	if share < 0.995:
+ 		text += "\nSupplied: %d%%" % floori(share * 100.0)
+ 	return text
+ 
+ 
++func _describe_climate(hex: Vector2i) -> String:
++	match _sim.get_climate(hex):
++		TerrainMap.Climate.COLD:
++			return "Cold"
++		TerrainMap.Climate.HOT:
++			return "Hot"
++		_:
++			return "Temperate"
++
++
+ func _describe_settlement() -> String:
+ 	var text := "Workers %d of %d, %d idle. Farmland %d" % [
+ 			_sim.worker_count, _sim.get_housing(), _sim.idle_worker_count, _sim.farmland.size()]
+@@ -592,7 +606,7 @@ func _describe_next_tier(hex: Vector2i) -> String:
+ 	if tier is HomeDefinition:
+ 		var level := _sim.huts[hex] + 1
+ 		benefit = "Room for %d workers\nUses %s" % [
+-				_sim.get_home_housing(level), _describe_needs(_sim.get_home_needs(level))]
++				_sim.get_home_housing(level), _describe_needs(_sim.get_home_needs_at(hex, level))]
+ 	elif tier is WorkplaceTier:
+ 		benefit = tier.description
+ 	return "%s\n%s\n%s" % [tier.display_name, benefit, CostText.cost(
