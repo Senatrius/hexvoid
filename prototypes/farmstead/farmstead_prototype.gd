@@ -34,6 +34,7 @@ var _last_tick_at := 0.0
 var _known_hex_count := 0
 # Which kind is being placed while _placing is CRAFT_BUILDING.
 var _placing_definition: CraftBuildingDefinition
+var _discovery_screen := DiscoveryScreen.new()
 var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 
 @onready var _board: FarmBoardView = %Board
@@ -46,8 +47,7 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _side_tabs: TabContainer = %SideTabs
 @onready var _craft_tab: Control = %Crafts
 @onready var _research_tab: Control = %Research
-@onready var _discovery_tab: Control = %Discoveries
-@onready var _discovery_overview: DiscoveryOverview = %DiscoveryOverview
+@onready var _discoveries_button: Button = %DiscoveriesButton
 @onready var _building_tab: Control = %Building
 @onready var _research_overview: ResearchOverview = %ResearchOverview
 @onready var _buy_amount_picker: BuyAmountPicker = %BuyAmountPicker
@@ -79,9 +79,13 @@ func _ready() -> void:
 	_craft_panel.mouse_entered.connect(_board.clear_hover)
 	_create_craft_sections()
 	_research_overview.setup(balance.research, _on_research_bought)
-	_discovery_overview.setup(balance.discoveries)
+	# Last in the HUD, so it covers the map and both panels.
+	_discovery_screen.setup(balance.discoveries, _describe_amounts)
+	$Hud.add_child(_discovery_screen)
+	_discovery_screen.closed.connect(_set_map_controls.bind(true))
+	_discoveries_button.pressed.connect(_open_discoveries)
 	_narrow_tabs()
-	_discovery_overview.chosen.connect(func(discovery: DiscoveryDefinition) -> void:
+	_discovery_screen.chosen.connect(func(discovery: DiscoveryDefinition) -> void:
 		_sim.discover(discovery))
 	_building_section.setup(balance.research, _on_research_bought)
 	_building_section.worker_added.connect(
@@ -322,10 +326,11 @@ func _refresh_tabs() -> void:
 	var affordable := balance.research.filter(_sim.can_buy_research).size()
 	_set_tab(_craft_tab, "Crafts", _sim.are_craft_buildings_unlocked())
 	var discoverable := balance.discoveries.filter(_sim.can_discover).size()
-	_set_tab(_discovery_tab,
-			"Discover" if discoverable == 0 else "Discover %d" % discoverable,
-			_sim.get_knowledge() > 0 or balance.discoveries.any(_sim.is_discovered))
-	_discovery_overview.refresh(_sim, _describe_amounts)
+	_discoveries_button.visible = \
+			_sim.get_knowledge() > 0 or balance.discoveries.any(_sim.is_discovered)
+	_discoveries_button.text = "Discoveries" if discoverable == 0 \
+			else "Discoveries (%d ready)" % discoverable
+	_discovery_screen.refresh(_sim)
 	_set_tab(_research_tab, "Research" if affordable == 0 else "Research %d" % affordable,
 			balance.research.any(_sim.is_research_known))
 	_set_tab(_building_tab, "Building", _selected_hex != null)
@@ -380,6 +385,19 @@ func _narrow_tabs() -> void:
 		style.content_margin_left = 6.0
 		style.content_margin_right = 6.0
 		_side_tabs.add_theme_stylebox_override(style_name, style)
+
+
+func _open_discoveries() -> void:
+	_set_placing(Placing.NOTHING)
+	_board.clear_hover()
+	_set_map_controls(false)
+	_discovery_screen.open(_sim)
+
+
+# The map stays still behind the discovery screen.
+func _set_map_controls(is_on: bool) -> void:
+	_camera.set_process(is_on)
+	_camera.set_process_unhandled_input(is_on)
 
 
 func _set_tab(tab: Control, title: String, is_available: bool) -> void:
@@ -510,7 +528,7 @@ func _get_hint() -> String:
 			return "Mountains can hide caves. Build outward to reveal more of the land."
 		return "With tools, someone could explore the caves in the mountains."
 	if balance.discoveries.any(_sim.can_discover):
-		return "You know enough to make a discovery. Open Discoveries on the right."
+		return "You know enough to make a discovery. Open Discoveries on the left."
 	if not _sim.get_improvable_hexes().is_empty():
 		return "You can rebuild one of your buildings into something better."
 	return "The land is yours. Click fields and bright trees to speed them up."

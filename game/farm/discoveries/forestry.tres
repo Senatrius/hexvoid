@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1_l53e8")
 id = &"forestry"
+grid_hex = Vector2i(-2, 0)
 display_name = "Forestry"
 description = "Lumber camps can become forester's lodges"
 prerequisites = Array[ExtResource("1_l53e8")]([ExtResource("2_iabxf")])

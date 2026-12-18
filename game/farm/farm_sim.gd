@@ -38,6 +38,8 @@ const FADING_SECONDS := 5.0
 ## One press never buys more levels than this, so it always ends quickly.
 const MAX_LEVELS_AT_ONCE := 10000
 const _NOTHING_TO_BUY := {"levels": 0, "cost": {}}
+## The camp's spot on the discovery grid, where every path starts.
+const DISCOVERY_ORIGIN := Vector2i.ZERO
 ## Where a gathering building sends to when no building uses its goods.
 const NO_TARGET := Vector2i(-99999, -99999)
 
@@ -305,6 +307,17 @@ func is_discovered(discovery: DiscoveryDefinition) -> bool:
 
 
 ## Not made yet, but everything it needs first is.
+## Whether a discovery shows on the grid: made, or next to the camp's spot or
+## to something made. Shown ones that can't be made yet are a preview.
+func is_discovery_revealed(discovery: DiscoveryDefinition) -> bool:
+	if is_discovered(discovery):
+		return true
+	return HexMath.neighbors(discovery.grid_hex).any(func(hex: Vector2i) -> bool:
+		return hex == DISCOVERY_ORIGIN or balance.discoveries.any(
+				func(made: DiscoveryDefinition) -> bool:
+					return made.grid_hex == hex and is_discovered(made)))
+
+
 func is_discovery_available(discovery: DiscoveryDefinition) -> bool:
 	return not is_discovered(discovery) and discovery.prerequisites.all(is_discovered)
 

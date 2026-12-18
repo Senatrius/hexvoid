@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1_f241a")
 id = &"land_management"
+grid_hex = Vector2i(-1, 1)
 display_name = "Land management"
 description = "Farmsteads can become estates"
 prerequisites = Array[ExtResource("1_f241a")]([ExtResource("2_6wmcn")])

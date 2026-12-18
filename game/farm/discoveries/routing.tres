@@ -9,6 +9,7 @@
 [resource]
 script = ExtResource("1_e0y4v")
 id = &"routing"
+grid_hex = Vector2i(1, 1)
 display_name = "Supply routes"
 description = "Gathering buildings can send to the nearest building that uses their goods, and craft buildings can stand out of town"
 prerequisites = Array[ExtResource("1_e0y4v")]([ExtResource("2_lec2a")])

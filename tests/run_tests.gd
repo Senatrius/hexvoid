@@ -1752,6 +1752,35 @@ func test_old_saves_keep_what_they_built() -> void:
 	_check_equal(loaded.settled_climates, sim.settled_climates, "settled climates")
 
 
+func test_discoveries_show_next_to_what_is_made() -> void:
+	var sim := _new_knowing_sim()
+	var near := _new_discovery(10)
+	near.grid_hex = Vector2i(1, 0)
+	var far := _new_discovery(10, [near])
+	far.grid_hex = Vector2i(2, 0)
+	sim.balance.discoveries = [near, far]
+	_check_equal([sim.is_discovery_revealed(near), sim.is_discovery_revealed(far)],
+			[true, false], "only what touches the camp at first")
+	sim.set_stock(sim.balance.knowledge_source, 10)
+	sim.discover(near)
+	_check_equal(sim.is_discovery_revealed(far), true, "its neighbour shows once made")
+
+
+func test_the_discovery_grid_fits_together() -> void:
+	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
+	var spots := {}
+	for discovery in balance.discoveries:
+		_check_equal(spots.has(discovery.grid_hex) or discovery.grid_hex == FarmSim.DISCOVERY_ORIGIN,
+				false, "%s has a spot of its own" % discovery.id)
+		spots[discovery.grid_hex] = true
+		if discovery.prerequisites.is_empty():
+			_check_equal(HexMath.distance(discovery.grid_hex, FarmSim.DISCOVERY_ORIGIN), 1,
+					"%s needs nothing, so it touches the camp" % discovery.id)
+		for earlier in discovery.prerequisites:
+			_check_equal(HexMath.distance(earlier.grid_hex, discovery.grid_hex), 1,
+					"%s sits next to %s" % [discovery.id, earlier.id])
+
+
 func test_every_discovery_can_be_reached() -> void:
 	var balance: FarmBalance = load("res://game/farm/farm_balance.tres")
 	_check_equal(balance.knowledge_source != null and balance.knowledge_source.discovery == null,

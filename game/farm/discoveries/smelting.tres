@@ -7,6 +7,7 @@
 [resource]
 script = ExtResource("1_svjfw")
 id = &"smelting"
+grid_hex = Vector2i(1, 0)
 display_name = "Smelting"
 description = "Allows the smelter"
 product_costs = Dictionary[ExtResource("2_8p6lo"), int]({

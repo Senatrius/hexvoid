@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1_e0y4v")
 id = &"goldsmithing"
+grid_hex = Vector2i(1, -1)
 display_name = "Goldsmithing"
 description = "Allows the goldsmith"
 prerequisites = Array[ExtResource("1_e0y4v")]([ExtResource("2_lec2a")])

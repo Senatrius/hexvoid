@@ -9,8 +9,11 @@ extends Resource
 @export var display_name := ""
 ## Short text for the player about what it allows.
 @export var description := ""
-## Discoveries that have to come first.
+## Discoveries that have to come first. Each sits next to this one on the grid.
 @export var prerequisites: Array[DiscoveryDefinition] = []
+## Its spot on the discovery grid, around the camp at (0, 0). It shows once
+## something next to it is made, so nearby discoveries give a preview.
+@export var grid_hex := Vector2i(1, 0)
 
 @export_group("Cost")
 ## Paid with the product of balance.knowledge_source.

@@ -7,7 +7,6 @@
 [ext_resource type="Script" uid="uid://hl3wq160kmcn" path="res://prototypes/farmstead/research_overview.gd" id="5_overview"]
 [ext_resource type="Script" uid="uid://d4cv4juty6mxc" path="res://prototypes/farmstead/building_section.gd" id="6_building"]
 [ext_resource type="Script" uid="uid://cw4qlihm7pmeu" path="res://prototypes/farmstead/buy_amount_picker.gd" id="7_buy"]
-[ext_resource type="Script" uid="uid://cvc4wlx0tcm67" path="res://prototypes/farmstead/discovery_overview.gd" id="8_discoveries"]
 
 [sub_resource type="StyleBoxFlat" id="solid_panel"]
 bg_color = Color(0.13, 0.135, 0.15, 1)
@@ -202,18 +201,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="Discoveries" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_scroll_mode = 0
-
-[node name="DiscoveryOverview" type="VBoxContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs/Discoveries"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 6
-script = ExtResource("8_discoveries")
-
 [node name="Research" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows/SideTabs"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -241,6 +228,19 @@ script = ExtResource("6_building")
 [node name="AwayDialog" type="AcceptDialog" parent="Hud" unique_id=1014959763]
 unique_name_in_owner = true
 title = "Welcome back"
+
+[node name="DiscoveriesButton" type="Button" parent="Hud"]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -100.0
+offset_top = 8.0
+offset_right = 100.0
+offset_bottom = 42.0
+grow_horizontal = 2
+focus_mode = 0
+text = "Discoveries"
 
 [node name="PanelFoldButton" type="Button" parent="Hud" unique_id=1031263665]
 unique_name_in_owner = true

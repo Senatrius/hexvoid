@@ -10,6 +10,7 @@
 [resource]
 script = ExtResource("1_xnvkh")
 id = &"architecture"
+grid_hex = Vector2i(0, -1)
 display_name = "Architecture"
 description = "Houses can become manors"
 prerequisites = Array[ExtResource("1_xnvkh")]([ExtResource("2_1jux7"), ExtResource("3_pqh80")])

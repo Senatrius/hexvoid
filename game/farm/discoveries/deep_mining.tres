@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1_qrku6")
 id = &"deep_mining"
+grid_hex = Vector2i(2, 0)
 display_name = "Deep mining"
 description = "Mines can become deep mines"
 prerequisites = Array[ExtResource("1_qrku6")]([ExtResource("2_sf4vk")])
