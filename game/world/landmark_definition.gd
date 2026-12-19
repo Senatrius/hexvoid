@@ -19,7 +19,7 @@ enum Spot {
 }
 
 enum Effect {
-	## Cold land within reach counts as temperate: fields grow at full speed and
+	## Freezing and cold land within reach counts as temperate: fields grow at full speed and
 	## homes burn no extra fuel.
 	WARM_LAND,
 	## Forests within reach regrow amount times faster and can't be cleared.

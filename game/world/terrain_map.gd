@@ -3,8 +3,13 @@ extends RefCounted
 ## The natural land: mountains, soil quality and where forests grow. Knows nothing about
 ## farming or costs. The same hexes, seed and shares always give the same land.
 
-enum Soil { POOR, NORMAL, RICH }
-enum Climate { COLD, TEMPERATE, HOT }
+enum Ground { ROCK, SOIL, SAND }
+enum Soil { POOR, NORMAL, RICH, FROZEN }
+## Keep the original values stable for saved climate IDs and landmark resources.
+enum Climate { FREEZING = 3, COLD = 0, TEMPERATE = 1, HOT = 2, SCORCHING = 4 }
+const CLIMATE_ORDER: Array[Climate] = [
+	Climate.FREEZING, Climate.COLD, Climate.TEMPERATE, Climate.HOT, Climate.SCORCHING,
+]
 
 const NOISE_FREQUENCY := 0.1
 ## Cold mountains use finer noise, so they break the land into small pieces
@@ -12,18 +17,38 @@ const NOISE_FREQUENCY := 0.1
 const COLD_MOUNTAIN_FREQUENCY := 0.35
 ## How strongly forests prefer good soil. 0.0 ignores soil completely.
 const FOREST_SOIL_PULL := 0.6
-## Shares of each band's hexes, so every map has the same amount of each. For
-## gameplay, not realism: temperate land is a mix, hot land has few trees and
-## little fertile soil, cold land is full of mountains.
+## Shares of each band's hexes, so every map has the same amount of each.
+## "frozen" is a share of all non-mountain land. "rock" is the share of
+## mountain-adjacent land that becomes rocky ground; "sand" is a share of the
+## remaining non-rock land. Climate order runs from the top of the map down.
 const BAND_SHARES: Dictionary[Climate, Dictionary] = {
-	Climate.COLD: {"mountain": 0.22, "forest": 0.35, "poor": 0.3, "rich": 0.15},
-	Climate.TEMPERATE: {"mountain": 0.08, "forest": 0.35, "poor": 0.25, "rich": 0.25},
-	Climate.HOT: {"mountain": 0.05, "forest": 0.1, "poor": 0.6, "rich": 0.05},
+	Climate.FREEZING: {
+		"mountain": 0.12, "forest": 0.03, "poor": 0.0, "rich": 0.0,
+		"frozen": 1.0, "rock": 1.0, "sand": 0.0,
+	},
+	Climate.COLD: {
+		"mountain": 0.28, "forest": 0.2, "poor": 0.35, "rich": 0.08,
+		"frozen": 0.5, "rock": 1.0, "sand": 0.0,
+	},
+	Climate.TEMPERATE: {
+		"mountain": 0.08, "forest": 0.35, "poor": 0.25, "rich": 0.25,
+		"frozen": 0.0, "rock": 0.35, "sand": 0.0,
+	},
+	Climate.HOT: {
+		"mountain": 0.05, "forest": 0.1, "poor": 0.6, "rich": 0.05,
+		"frozen": 0.0, "rock": 0.35, "sand": 0.3,
+	},
+	Climate.SCORCHING: {
+		"mountain": 0.03, "forest": 0.03, "poor": 0.8, "rich": 0.0,
+		"frozen": 0.0, "rock": 0.25, "sand": 0.65,
+	},
 }
 
 ## Set of hexes nothing can be built or grown on.
 var mountains: Dictionary[Vector2i, bool] = {}
-## Soil of every hex that is not a mountain.
+## Surface type of every terrain hex, including mountains.
+var ground: Dictionary[Vector2i, Ground] = {}
+## Soil quality of every non-mountain hex. This remains separate from its surface.
 var soil: Dictionary[Vector2i, Soil] = {}
 ## Set of hexes that start out forested.
 var forests: Dictionary[Vector2i, bool] = {}
@@ -42,17 +67,21 @@ static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
 	for hex in all_hexes:
 		tree_cover[hex] += fertility[hex] * FOREST_SOIL_PULL
 	var bands := _split_into_bands(all_hexes)
-	for climate in bands:
+	# Place every mountain before classifying adjacent ground, including across
+	# temperature-band borders. This avoids order-dependent rocky edges.
+	for climate in CLIMATE_ORDER:
 		var mountain_noise := fine_height if climate == Climate.COLD else height
-		map._fill_band(bands[climate], BAND_SHARES[climate],
-				mountain_noise, fertility, tree_cover)
+		map._fill_mountains(bands[climate], BAND_SHARES[climate], mountain_noise)
+	for climate in CLIMATE_ORDER:
+		map._fill_band(bands[climate], BAND_SHARES[climate], fertility, tree_cover)
 	return map
 
 
 ## Saves keep the land itself instead of its seed, so changing the generator
 ## never alters a map someone is already playing.
 func to_save_data() -> Dictionary:
-	return {"soil": Dictionary(soil), "mountains": mountains.keys(), "forests": forests.keys()}
+	return {"soil": Dictionary(soil), "ground": Dictionary(ground),
+			"mountains": mountains.keys(), "forests": forests.keys()}
 
 
 static func from_save_data(data: Dictionary) -> TerrainMap:
@@ -63,6 +92,16 @@ static func from_save_data(data: Dictionary) -> TerrainMap:
 		map.mountains[hex] = true
 	for hex: Vector2i in data.forests:
 		map.forests[hex] = true
+	# Older saves have no ground field; keep their existing land buildable and
+	# infer only the obvious rock on mountains.
+	var saved_ground: Dictionary = data.get("ground", {})
+	for hex: Vector2i in saved_ground:
+		map.ground[hex] = int(saved_ground[hex]) as Ground
+	for hex: Vector2i in map.mountains:
+		map.ground[hex] = Ground.ROCK
+	for hex: Vector2i in map.soil:
+		if not map.ground.has(hex):
+			map.ground[hex] = Ground.SOIL
 	return map
 
 
@@ -70,42 +109,71 @@ func has_hex(hex: Vector2i) -> bool:
 	return soil.has(hex) or mountains.has(hex)
 
 
-## For testing only: three equal bands from the top of the map down. Taken from the
-## land itself, so saves need nothing new. Needs a real climate model later.
+## Five equal temperature bands from the top of the map down. The band is
+## derived from the saved terrain's bounds, so no separate climate save data is needed.
 func get_climate(hex: Vector2i) -> Climate:
 	if _top_row > _bottom_row:
 		for each: Vector2i in soil.keys() + mountains.keys():
 			_top_row = mini(_top_row, each.y)
 			_bottom_row = maxi(_bottom_row, each.y)
 	var height := _bottom_row - _top_row + 1
-	var band := floori(3.0 * (hex.y - _top_row) / height)
-	return clampi(band, 0, 2) as Climate
+	var band := floori(float(CLIMATE_ORDER.size()) * float(hex.y - _top_row) / height)
+	return CLIMATE_ORDER[clampi(band, 0, CLIMATE_ORDER.size() - 1)]
 
 
-# Ranking hexes instead of using fixed noise thresholds guarantees every map the
-# same amount of rich soil, forest and mountain in each band, whatever the seed.
-func _fill_band(hexes: Array[Vector2i], shares: Dictionary,
-		mountain_noise: Dictionary[Vector2i, float], fertility: Dictionary[Vector2i, float],
-		tree_cover: Dictionary[Vector2i, float]) -> void:
+# Ranking instead of fixed thresholds gives every band repeatable proportions.
+# Mountains are a separate pass so all mountain-adjacent ground can be classified.
+func _fill_mountains(hexes: Array[Vector2i], shares: Dictionary,
+		mountain_noise: Dictionary[Vector2i, float]) -> void:
 	var by_height := _sorted_by_value(hexes, mountain_noise)
 	var land_count := hexes.size() - roundi(hexes.size() * shares.mountain)
 	for hex in by_height.slice(land_count):
 		mountains[hex] = true
-	var land := by_height.slice(0, land_count)
+		ground[hex] = Ground.ROCK
+
+
+func _fill_band(hexes: Array[Vector2i], shares: Dictionary,
+		fertility: Dictionary[Vector2i, float], tree_cover: Dictionary[Vector2i, float]) -> void:
+	var land := hexes.filter(func(hex: Vector2i) -> bool: return not mountains.has(hex))
+	for hex in land:
+		ground[hex] = Ground.SOIL
+
+	# Cold bands have a continuous rocky apron around mountains. In warmer bands,
+	# only part of those neighbouring hexes turns to rock, leaving mixed edges.
+	var beside_mountains := land.filter(func(hex: Vector2i) -> bool:
+		return HexMath.neighbors(hex).any(func(near: Vector2i) -> bool:
+			return mountains.has(near)))
+	var rock_count := roundi(beside_mountains.size() * shares.rock)
+	for hex in _sorted_by_value(beside_mountains, fertility).slice(0, rock_count):
+		ground[hex] = Ground.ROCK
+
+	# Sand is picked from the least fertile remaining land in the hot bands.
+	var sandy_candidates := land.filter(func(hex: Vector2i) -> bool:
+		return ground[hex] == Ground.SOIL)
+	var sand_count := mini(sandy_candidates.size(), roundi(land.size() * shares.sand))
+	for hex in _sorted_by_value(sandy_candidates, fertility).slice(0, sand_count):
+		ground[hex] = Ground.SAND
 
 	var by_fertility := _sorted_by_value(land, fertility)
-	var poor_count := roundi(land.size() * shares.poor)
-	var rich_start := land.size() - roundi(land.size() * shares.rich)
-	for i in by_fertility.size():
+	var frozen_count := clampi(roundi(land.size() * shares.frozen), 0, land.size())
+	for hex in by_fertility.slice(0, frozen_count):
+		soil[hex] = Soil.FROZEN
+	var workable_land := by_fertility.slice(frozen_count)
+	var poor_count := roundi(workable_land.size() * shares.poor)
+	var rich_start := workable_land.size() - roundi(workable_land.size() * shares.rich)
+	for i in workable_land.size():
 		if i < poor_count:
-			soil[by_fertility[i]] = Soil.POOR
+			soil[workable_land[i]] = Soil.POOR
 		elif i >= rich_start:
-			soil[by_fertility[i]] = Soil.RICH
+			soil[workable_land[i]] = Soil.RICH
 		else:
-			soil[by_fertility[i]] = Soil.NORMAL
+			soil[workable_land[i]] = Soil.NORMAL
 
-	var by_tree_cover := _sorted_by_value(land, tree_cover)
-	for hex in by_tree_cover.slice(land.size() - roundi(land.size() * shares.forest)):
+	var forest_candidates := land.filter(func(hex: Vector2i) -> bool:
+		return ground[hex] != Ground.ROCK)
+	var forest_count := mini(forest_candidates.size(), roundi(land.size() * shares.forest))
+	var by_tree_cover := _sorted_by_value(forest_candidates, tree_cover)
+	for hex in by_tree_cover.slice(forest_candidates.size() - forest_count):
 		forests[hex] = true
 
 
@@ -115,7 +183,7 @@ static func _split_into_bands(hexes: Array[Vector2i]) -> Dictionary[Climate, Arr
 	for hex in hexes:
 		finder.soil[hex] = Soil.NORMAL
 	var bands: Dictionary[Climate, Array] = {}
-	for climate: Climate in Climate.values():
+	for climate in CLIMATE_ORDER:
 		bands[climate] = [] as Array[Vector2i]
 	for hex in hexes:
 		bands[finder.get_climate(hex)].append(hex)

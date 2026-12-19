@@ -389,10 +389,10 @@ func has_place(place: DiscoveryDefinition.Place, landmark: LandmarkDefinition = 
 	match place:
 		DiscoveryDefinition.Place.HOME_IN_COLD:
 			return huts.keys().any(func(hex: Vector2i) -> bool:
-				return get_climate(hex) == TerrainMap.Climate.COLD)
+				return get_climate(hex) in [TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD])
 		DiscoveryDefinition.Place.FIELD_IN_HOT:
 			return farmland.keys().any(func(hex: Vector2i) -> bool:
-				return get_climate(hex) == TerrainMap.Climate.HOT)
+				return get_climate(hex) in [TerrainMap.Climate.HOT, TerrainMap.Climate.SCORCHING])
 		DiscoveryDefinition.Place.FIELD_BY_MOUNTAIN:
 			return farmland.keys().any(is_by_mountain)
 		DiscoveryDefinition.Place.MINE_ON_LANDMARK:
@@ -422,7 +422,7 @@ func _get_next_soil_to_improve(center: Vector2i, reach: int) -> Vector2i:
 	var best := NO_TARGET
 	for hex in HexMath.hexes_in_range(center, reach):
 		if hex == center or not _terrain.soil.has(hex) \
-				or _terrain.soil[hex] == TerrainMap.Soil.RICH:
+				or _terrain.soil[hex] in [TerrainMap.Soil.RICH, TerrainMap.Soil.FROZEN]:
 			continue
 		if best == NO_TARGET or HexMath.distance(hex, center) < HexMath.distance(best, center):
 			best = hex
@@ -2269,7 +2269,7 @@ func get_grow_seconds() -> float:
 ## Seconds for a field to ripen on its own, which depends on its climate.
 func get_field_grow_seconds(hex: Vector2i) -> float:
 	var growth := balance.get_climate_growth(get_climate(hex))
-	if get_climate(hex) == TerrainMap.Climate.HOT:
+	if get_climate(hex) in [TerrainMap.Climate.HOT, TerrainMap.Climate.SCORCHING]:
 		growth *= 1.0 + get_discovery_effect(DiscoveryDefinition.Effect.HOT_GROWTH)
 	return get_grow_seconds() / growth
 
@@ -2277,7 +2277,7 @@ func get_field_grow_seconds(hex: Vector2i) -> float:
 ## The band's climate, except that a hot spring makes cold land around it mild.
 func get_climate(hex: Vector2i) -> TerrainMap.Climate:
 	var climate := _terrain.get_climate(hex)
-	if climate == TerrainMap.Climate.COLD \
+	if climate in [TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD] \
 			and is_near_landmark(hex, LandmarkDefinition.Effect.WARM_LAND):
 		return TerrainMap.Climate.TEMPERATE
 	return climate
@@ -2295,7 +2295,7 @@ func get_heating_factor(hex: Vector2i) -> float:
 		elif craft_buildings.has(neighbor):
 			warmth += craft_buildings[neighbor].definition.warmth
 	var climate_heating := balance.get_climate_heating(get_climate(hex))
-	if get_climate(hex) == TerrainMap.Climate.COLD:
+	if get_climate(hex) in [TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD]:
 		climate_heating *= maxf(
 				1.0 - get_discovery_effect(DiscoveryDefinition.Effect.COLD_HEATING), 0.0)
 	return climate_heating * maxf(1.0 - warmth, balance.least_heating_share)

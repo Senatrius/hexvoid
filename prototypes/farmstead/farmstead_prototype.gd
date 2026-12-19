@@ -14,6 +14,7 @@ const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 	TerrainMap.Soil.POOR: "Poor soil",
 	TerrainMap.Soil.NORMAL: "Normal soil",
 	TerrainMap.Soil.RICH: "Rich soil",
+	TerrainMap.Soil.FROZEN: "Frozen soil",
 }
 
 const SAVE_PATH := "user://settlement.json"
@@ -710,6 +711,11 @@ func _describe_hex(hex: Variant) -> String:
 		lines.append(_describe_cabin(hex))
 	lines.append("%s, %s: %d food per harvest" % [_describe_climate(hex),
 			SOIL_NAMES[_terrain.soil[hex]].to_lower(), _sim.get_food_per_harvest(hex)])
+	match _terrain.ground.get(hex, TerrainMap.Ground.SOIL):
+		TerrainMap.Ground.ROCK:
+			lines.append("Rocky ground")
+		TerrainMap.Ground.SAND:
+			lines.append("Sandy ground")
 	if _placing == Placing.HUT and _sim.can_place_in_village(hex):
 		lines.append("A hut here uses " + _describe_needs(_sim.get_home_needs_at(hex, 0)))
 	if _sim.forests.has(hex):
@@ -835,10 +841,14 @@ func _describe_home(hex: Vector2i) -> String:
 
 func _describe_climate(hex: Vector2i) -> String:
 	match _sim.get_climate(hex):
+		TerrainMap.Climate.FREEZING:
+			return "Freezing"
 		TerrainMap.Climate.COLD:
 			return "Cold"
 		TerrainMap.Climate.HOT:
 			return "Hot"
+		TerrainMap.Climate.SCORCHING:
+			return "Scorching"
 		_:
 			return "Temperate"
 

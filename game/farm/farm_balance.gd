@@ -253,9 +253,9 @@ extends Resource
 
 func get_climate_heating(climate: TerrainMap.Climate) -> float:
 	match climate:
-		TerrainMap.Climate.COLD:
+		TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD:
 			return cold_heating
-		TerrainMap.Climate.HOT:
+		TerrainMap.Climate.HOT, TerrainMap.Climate.SCORCHING:
 			return hot_heating
 		_:
 			return 1.0
@@ -263,9 +263,9 @@ func get_climate_heating(climate: TerrainMap.Climate) -> float:
 
 func get_climate_growth(climate: TerrainMap.Climate) -> float:
 	match climate:
-		TerrainMap.Climate.COLD:
+		TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD:
 			return cold_growth
-		TerrainMap.Climate.HOT:
+		TerrainMap.Climate.HOT, TerrainMap.Climate.SCORCHING:
 			return hot_growth
 		_:
 			return 1.0
@@ -277,6 +277,8 @@ func get_soil_food(soil: TerrainMap.Soil) -> int:
 			return poor_soil_food
 		TerrainMap.Soil.RICH:
 			return rich_soil_food
+		TerrainMap.Soil.NORMAL, TerrainMap.Soil.FROZEN:
+			return normal_soil_food
 		_:
 			return normal_soil_food
 

@@ -12,6 +12,7 @@ const SOIL_COLORS: Dictionary[TerrainMap.Soil, Color] = {
 	TerrainMap.Soil.POOR: Color("a79f8d"),
 	TerrainMap.Soil.NORMAL: Color("85694a"),
 	TerrainMap.Soil.RICH: Color("4b2f1e"),
+	TerrainMap.Soil.FROZEN: Color("eaf4f1"),
 }
 const FOG := Color("35383d")
 const ROAD := Color("d8c29a")
@@ -22,9 +23,11 @@ const CARRIER_EDGE := Color("3a2f22")
 const ROUTE := Color(1.0, 1.0, 1.0, 0.45)
 ## Laid over the land, so the soil colours still show.
 const CLIMATE_TINTS: Dictionary[TerrainMap.Climate, Color] = {
+	TerrainMap.Climate.FREEZING: Color(0.82, 0.93, 1.0, 0.36),
 	TerrainMap.Climate.COLD: Color(0.75, 0.88, 1.0, 0.22),
 	TerrainMap.Climate.TEMPERATE: Color(0.0, 0.0, 0.0, 0.0),
 	TerrainMap.Climate.HOT: Color(1.0, 0.72, 0.3, 0.16),
+	TerrainMap.Climate.SCORCHING: Color(1.0, 0.43, 0.16, 0.3),
 }
 const HOVER_LINE := Color("ffffff")
 const SETTLEMENT := Color("2f6fb3")
@@ -33,6 +36,8 @@ const FARMSTEAD := Color("b5533c")
 const LUMBER_CAMP := Color("7a4fa3")
 const HUNTING_CABIN := Color("8a5a2b")
 const MOUNTAIN := Color("565c66")
+const ROCK_GROUND := Color("747b85")
+const SAND_GROUND := Color("c4a06b")
 const PEAK := Color("858d99")
 const CAVE := Color("16181c")
 const IMPROVED := Color("ffe9a8")
@@ -136,7 +141,7 @@ func _draw() -> void:
 		if _terrain.mountains.has(hex):
 			_draw_mountain(hex)
 		else:
-			_draw_hex(hex, 0.95, SOIL_COLORS[_terrain.soil[hex]])
+			_draw_hex(hex, 0.95, _get_ground_color(hex))
 		var tint := CLIMATE_TINTS[_terrain.get_climate(hex)]
 		if tint.a > 0.0:
 			_draw_hex(hex, 0.95, tint)
@@ -230,6 +235,16 @@ func _draw_mountain(hex: Vector2i) -> void:
 		center + Vector2(0.6, 0.45) * hex_size,
 		center + Vector2(-0.6, 0.45) * hex_size,
 	]), PEAK)
+
+
+func _get_ground_color(hex: Vector2i) -> Color:
+	match _terrain.ground.get(hex, TerrainMap.Ground.SOIL):
+		TerrainMap.Ground.ROCK:
+			return ROCK_GROUND
+		TerrainMap.Ground.SAND:
+			return SAND_GROUND
+		_:
+			return SOIL_COLORS[_terrain.soil[hex]]
 
 
 # A bright double ring, so a landmark stands out from everything else. A crater
