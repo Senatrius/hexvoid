@@ -92,8 +92,13 @@ var _terrain: TerrainMap
 var _caves: Dictionary[Vector2i, MineralDefinition] = {}
 ## Rare natural features. Their hexes can't be built on.
 var landmarks: Dictionary[Vector2i, LandmarkDefinition] = {}
-## Who is visiting now. Not saved: a traveller leaves when the game closes.
+## Who is visiting now, and what travellers remember. The visit itself isn't
+## saved: a traveller leaves when the game closes.
 var visits: TravellerVisits
+## A pilgrim's blessing: every worker works this share faster while it lasts.
+## Not saved, and ends when the game closes.
+var blessing := 0.0
+var blessing_seconds_left := 0.0
 # How many steps each soil-improving landmark has made the land better.
 var _soil_steps: Dictionary[Vector2i, int] = {}
 var _minerals: Dictionary[MineralDefinition, int] = {}
@@ -132,6 +137,11 @@ func _init(terrain: TerrainMap, layout: StartingLayout, farm_balance: FarmBalanc
 func tick(delta: float) -> void:
 	transport.clock += delta
 	_improve_soil()
+	if blessing_seconds_left > 0.0:
+		blessing_seconds_left = maxf(blessing_seconds_left - delta, 0.0)
+		if blessing_seconds_left == 0.0:
+			blessing = 0.0
+			changed.emit()
 	if visits.tick(self, delta):
 		traveller_changed.emit()
 		changed.emit()
@@ -191,6 +201,7 @@ func to_save_data() -> Dictionary:
 		"home_supply": home_supply.to_save_data(_get_ingredient_id),
 		"transport": transport.to_save_data(),
 		"soil_steps": _soil_steps,
+		"travellers": visits.to_save_data(),
 		"deliveries": _deliveries_to_data(),
 		"seconds_since_home_beat": _seconds_since_home_beat,
 		"explored_caves": explored_caves.keys(),
@@ -290,6 +301,7 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	# Saves from before carriers have neither: everything was in stock then.
 	# Needs the buildings, so it comes last.
 	sim.transport.load_save_data(data.get("transport", {}))
+	sim.visits.load_save_data(data.get("travellers", {}))
 	var soil_steps: Dictionary = data.get("soil_steps", {})
 	for hex: Vector2i in soil_steps:
 		sim._soil_steps[hex] = soil_steps[hex]
@@ -781,6 +793,27 @@ func explore_cave(hex: Vector2i) -> bool:
 	cave_explored.emit(hex)
 	changed.emit()
 	return true
+
+
+## A prospector's work: explored without its price, but it teaches as usual.
+func explore_cave_for_free(hex: Vector2i) -> void:
+	if not _caves.has(hex) or explored_caves.has(hex):
+		return
+	explored_caves[hex] = _caves[hex]
+	_add_knowledge(balance.cave_knowledge)
+	cave_explored.emit(hex)
+	changed.emit()
+
+
+func get_cave_hexes() -> Array[Vector2i]:
+	return _caves.keys()
+
+
+## A pilgrim's blessing, replacing any earlier one.
+func bless(amount: float, seconds: float) -> void:
+	blessing = amount
+	blessing_seconds_left = seconds
+	changed.emit()
 
 
 func is_mine_site(hex: Vector2i) -> bool:
@@ -1718,8 +1751,10 @@ func _get_trip_seconds(place: Workplace) -> float:
 ## A visiting traveller doesn't wait that long.
 func deliver_everything() -> void:
 	if visits.current != null:
-		visits.send_away(self)
+		visits.leave_quietly(self)
 		traveller_changed.emit()
+	blessing = 0.0
+	blessing_seconds_left = 0.0
 	for hex in get_carrier_hexes():
 		var place := get_workplace(hex)
 		# Like a carrier arriving: what doesn't fit is lost.
@@ -2001,7 +2036,7 @@ func get_upgrade_factor(hex: Vector2i) -> float:
 	return (1.0 + get_upgrade_level(hex) * balance.upgrade_bonus_per_level) \
 			* (1.0 + get_discovery_effect(DiscoveryDefinition.Effect.WORK_SPEED)) \
 			* (1.0 + get_landmark_strength(hex, LandmarkDefinition.Effect.LOCAL_WORK_SPEED)) \
-			* (1.0 + _get_knowledge_site_bonus(hex))
+			* (1.0 + _get_knowledge_site_bonus(hex)) * (1.0 + blessing)
 
 
 func _get_knowledge_site_bonus(hex: Vector2i) -> float:

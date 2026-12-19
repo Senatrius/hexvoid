@@ -6,7 +6,9 @@
 script = ExtResource("1_trav")
 id = &"cartographer"
 display_name = "Cartographer"
-greeting = "A cartographer knows the land beyond your sight, for a price"
+names = PackedStringArray("Ysolde", "Kester")
+greeting = "%s, a cartographer, knows the land beyond your sight, for a price"
+return_greeting = "%s has new maps to sell"
 kind = 3
 weight = 0.8
 price_factor = 1.0

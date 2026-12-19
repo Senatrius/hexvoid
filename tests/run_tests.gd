@@ -2137,7 +2137,10 @@ func test_a_wanderer_joins_for_half_a_workers_price() -> void:
 	var visits := sim.visits
 	var wanderer := _new_traveller(TravellerDefinition.Kind.WORKER, 0.5)
 	visits.current = visits.make_offer(sim, wanderer)
-	_check_equal(visits.current.wants, {&"food": ceili(sim.get_worker_cost() * 0.5)}, "half price")
+	var factor := visits.get_price_factor(wanderer, visits.current.person)
+	_check_equal(visits.current.wants, {&"food": ceili(sim.get_worker_cost() * factor)},
+			"about half price")
+	_check_equal(factor >= 0.45 and factor <= 0.55, true, "within 10%% of half: %f" % factor)
 	sim.food = 0
 	_check_equal(sim.accept_traveller(), false, "not without the food")
 	sim.food = 100_000
@@ -2159,11 +2162,12 @@ func test_peddlers_and_merchants_deal_in_known_goods() -> void:
 	_check_equal(visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.SELLER)), null,
 			"nothing to sell before any mineral is known")
 	sim.explored_caves[CAVE] = iron
-	var peddler := visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.SELLER, 2.0))
+	var seller := _new_traveller(TravellerDefinition.Kind.SELLER, 2.0)
+	var peddler := visits.make_offer(sim, seller)
 	var amount: int = peddler.gives[iron]
 	_check_equal(peddler.gives.keys(), [iron], "sells the known mineral only")
-	_check_equal(peddler.wants, {&"food": ceili(amount * sim.balance.mineral_trade_value * 2.0)},
-			"at twice its worth")
+	_check_equal(peddler.wants, {&"food": ceili(amount * sim.balance.mineral_trade_value
+			* visits.get_price_factor(seller, peddler.person))}, "at about twice its worth")
 	sim.food = sim.get_storage(&"food")
 	sim.wood = 0
 	var merchant := visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.TRADER, 0.8, 0.25))
@@ -2187,13 +2191,15 @@ func test_a_cartographer_shows_the_nearest_hidden_find() -> void:
 			func(hex: Vector2i) -> bool: return not sim.revealed.has(hex))
 	hidden.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		return HexMath.distance(a, sim.settlement_hex) < HexMath.distance(b, sim.settlement_hex))
-	visits.current = visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.GUIDE, 1.0, 0.15))
+	var guide := _new_traveller(TravellerDefinition.Kind.GUIDE, 1.0, 0.15)
+	visits.current = visits.make_offer(sim, guide)
+	var factor := visits.get_price_factor(guide, visits.current.person)
 	var shown := visits.current.reveal_hex
 	_check_equal([hidden.has(shown), HexMath.distance(shown, sim.settlement_hex)],
 			[true, HexMath.distance(hidden[0], sim.settlement_hex)],
 			"a hidden ruin or landmark nearest the camp")
-	_check_equal(visits.current.wants, {&"food": ceili(sim.get_storage(&"food") * 0.15),
-			&"wood": ceili(sim.get_storage(&"wood") * 0.15)}, "asks for food and wood")
+	_check_equal(visits.current.wants, {&"food": ceili(sim.get_storage(&"food") * 0.15 * factor),
+			&"wood": ceili(sim.get_storage(&"wood") * 0.15 * factor)}, "asks for food and wood")
 	sim.food = sim.get_storage(&"food")
 	sim.wood = sim.get_storage(&"wood")
 	_check_equal(sim.accept_traveller(), true, "paid")
@@ -2201,6 +2207,101 @@ func test_a_cartographer_shows_the_nearest_hidden_find() -> void:
 	sim.visits.current = visits.make_offer(sim, _new_traveller(TravellerDefinition.Kind.GUIDE))
 	OfflineProgress.apply(sim, 600.0)
 	_check_equal(sim.visits.current, null, "travellers don't wait while the game is closed")
+
+
+func test_travellers_remember_how_they_were_treated() -> void:
+	var sim := _new_farm_with_fields(6)
+	var visits := sim.visits
+	var wanderer := _new_traveller(TravellerDefinition.Kind.WORKER, 0.5)
+	wanderer.id = &"wanderer"
+	wanderer.names = PackedStringArray(["Bram"])
+	sim.balance.travellers = [wanderer]
+	sim.food = 1_000_000
+	var first := visits.get_price_factor(wanderer, "Bram")
+	visits.current = visits.make_offer(sim, wanderer, "Bram")
+	_check_equal(sim.accept_traveller(), true, "hired Bram")
+	var memory := visits.get_memory(wanderer, "Bram")
+	_check_equal([memory.visits, memory.goodwill], [1, 1], "Bram remembers one good visit")
+	_check_near(visits.get_price_factor(wanderer, "Bram"), first * 0.94, "prices 6% better")
+	for i in 5:
+		visits.current = visits.make_offer(sim, wanderer, "Bram")
+		sim.send_traveller_away()
+	_check_equal(visits.get_memory(wanderer, "Bram").goodwill, TravellerVisits.UNWELCOME_GOODWILL,
+			"sent away too often")
+	_check_equal(visits.make_visit(sim), null, "Bram doesn't come any more")
+	var copy := TravellerVisits.new(sim.balance)
+	copy.load_save_data(JSON.to_native(JSON.from_native(visits.to_save_data())))
+	_check_equal(copy.get_memory(wanderer, "Bram").visits, 6, "visits saved")
+	_check_equal(copy.get_memory(wanderer, "Bram").goodwill, TravellerVisits.UNWELCOME_GOODWILL,
+			"goodwill saved")
+
+
+func test_traveller_memories_survive_saving_the_game() -> void:
+	var parts := _new_landmark_map()
+	var sim := FarmSim.new(parts[0], parts[1], parts[2])
+	var peddler: TravellerDefinition = sim.balance.travellers.filter(func(kind: TravellerDefinition) -> bool:
+		return kind.kind == TravellerDefinition.Kind.SELLER)[0]
+	var memory := TravellerVisits.Memory.new()
+	memory.visits = 3
+	memory.goodwill = 2
+	sim.visits.memories[TravellerVisits.get_key(peddler, peddler.names[0])] = memory
+	var loaded := FarmSim.from_save_data(JSON.to_native(JSON.from_native(sim.to_save_data())),
+			parts[0], parts[1], parts[2])
+	var kept := loaded.visits.get_memory(peddler, peddler.names[0])
+	_check_equal([kept.visits, kept.goodwill], [3, 2], "the peddler still remembers")
+
+
+func test_scholars_collectors_pilgrims_and_prospectors() -> void:
+	var parts := _new_landmark_map()
+	var sim := FarmSim.new(parts[0], parts[1], parts[2])
+	var visits := sim.visits
+	sim.food = sim.get_storage(&"food")
+	sim.wood = sim.get_storage(&"wood")
+	var knowledge := sim.balance.knowledge_source
+	var scholar := _new_traveller(TravellerDefinition.Kind.TEACHER, 1.5, 0.15)
+	visits.current = visits.make_offer(sim, scholar)
+	var taught: int = visits.current.gives[knowledge]
+	_check_equal(taught, floori(sim.get_storage(knowledge) * 0.15), "teaches 15% of the cap")
+	_check_equal(sim.accept_traveller(), true, "paid the scholar")
+	_check_equal(sim.get_knowledge(), taught, "knowledge learned")
+
+	var iron: MineralDefinition = sim.balance.find_mineral(&"iron_ore")
+	sim.explored_caves[parts[1].caves.keys()[0]] = iron
+	sim.set_stock(iron, sim.get_storage(iron))
+	sim.food = 0
+	var collector := _new_traveller(TravellerDefinition.Kind.BUYER, 1.2, 0.25)
+	visits.current = visits.make_offer(sim, collector)
+	_check_equal(visits.current.wants.keys()[0] is MineralDefinition
+			or visits.current.wants.keys()[0] is CraftBuildingDefinition, true, "buys goods")
+	_check_equal(visits.current.gives.keys(), [&"food"], "pays in food")
+	_check_equal(sim.accept_traveller(), true, "sold")
+	_check_equal(sim.food > 0, true, "food in hand")
+
+	var pilgrim := _new_traveller(TravellerDefinition.Kind.BLESSING, 1.0, 0.05)
+	pilgrim.amount = 0.1
+	pilgrim.duration_minutes = 5.0
+	sim.food = sim.get_storage(&"food")
+	var hex: Vector2i = parts[1].caves.keys()[0]
+	var speed := sim.get_upgrade_factor(hex)
+	visits.current = visits.make_offer(sim, pilgrim)
+	_check_equal(sim.accept_traveller(), true, "blessed")
+	_check_near(sim.get_upgrade_factor(hex), speed * 1.1, "10% faster")
+	_check_equal(visits.make_offer(sim, pilgrim), null, "no second blessing while one lasts")
+	sim.tick(301.0)
+	_check_near(sim.get_upgrade_factor(hex), speed, "over after 5 minutes")
+
+	var prospector := _new_traveller(TravellerDefinition.Kind.PROSPECTOR, 1.0, 0.1)
+	var tools := sim.balance.find_craft_building(&"workshop")
+	sim.set_stock(tools, sim.get_storage(tools))
+	sim.food = sim.get_storage(&"food")
+	visits.current = visits.make_offer(sim, prospector)
+	var cave := visits.current.cave_hex
+	_check_equal(visits.current.wants.has(tools), true, "asks for tools")
+	_check_equal(sim.explored_caves.has(cave), false, "an unexplored cave")
+	var learned := sim.get_knowledge()
+	_check_equal(sim.accept_traveller(), true, "paid the prospector")
+	_check_equal([sim.explored_caves.has(cave), sim.revealed.has(cave)], [true, true], "explored")
+	_check_equal(sim.get_knowledge(), learned + sim.balance.cave_knowledge, "and it teaches")
 
 
 func test_the_discovery_grid_fits_together() -> void:

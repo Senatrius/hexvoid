@@ -545,8 +545,13 @@ func _refresh_traveller_box() -> void:
 	_traveller_box.visible = visit != null
 	if visit == null:
 		return
+	var memory := _sim.visits.get_memory(visit.definition, visit.person)
 	# The greeting already says who it is.
-	var lines := PackedStringArray([visit.definition.greeting + "."])
+	var lines := PackedStringArray([visit.definition.greet(visit.person, memory.visits) + "."])
+	if memory.goodwill > 0:
+		lines.append("Remembers you kindly: better prices")
+	elif memory.goodwill < 0:
+		lines.append("Remembers being sent away: worse prices")
 	var offers := PackedStringArray()
 	if visit.joins_as_worker:
 		offers.append("joins as a worker")
@@ -555,6 +560,13 @@ func _refresh_traveller_box() -> void:
 	if visit.reveal_hex != FarmSim.NO_TARGET:
 		offers.append("shows a hidden place %d hexes from the camp"
 				% HexMath.distance(visit.reveal_hex, _sim.settlement_hex))
+	if visit.cave_hex != FarmSim.NO_TARGET:
+		offers.append("explores a cave %d hexes from the camp"
+				% HexMath.distance(visit.cave_hex, _sim.settlement_hex))
+	if visit.blessing > 0.0:
+		var minutes := roundi(visit.blessing_seconds / 60.0)
+		offers.append("a blessing: every worker %d%% faster for %d minutes"
+				% [roundi(visit.blessing * 100.0), minutes])
 	lines.append("Offers: " + ", ".join(offers))
 	lines.append("Asks for: " + _describe_amounts(visit.wants))
 	var seconds := ceili(visit.seconds_left)
@@ -821,6 +833,10 @@ func _describe_settlement() -> String:
 	var speed := _sim.get_work_speed()
 	if speed < 0.995:
 		text += "\nWork speed: %d%%" % floori(speed * 100.0)
+	if _sim.blessing_seconds_left > 0.0:
+		var seconds := ceili(_sim.blessing_seconds_left)
+		text += "\nBlessed: work %d%% faster, %d:%02d left" % [roundi(_sim.blessing * 100.0),
+				seconds / 60, seconds % 60]
 	return text
 
 

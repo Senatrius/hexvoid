@@ -6,7 +6,9 @@
 script = ExtResource("1_trav")
 id = &"peddler"
 display_name = "Peddler"
-greeting = "A peddler opens a heavy pack of goods"
+names = PackedStringArray("Old Marta", "Feliks", "Jory")
+greeting = "%s the peddler opens a heavy pack of goods"
+return_greeting = "%s the peddler is back, pack as heavy as ever"
 kind = 1
 weight = 1.0
 price_factor = 2.0

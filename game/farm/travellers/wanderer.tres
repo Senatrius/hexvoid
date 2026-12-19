@@ -6,7 +6,9 @@
 script = ExtResource("1_trav")
 id = &"wanderer"
 display_name = "Wanderer"
-greeting = "A tired wanderer asks for a place to stay, and would work for it"
+names = PackedStringArray("Bram", "Ilse", "Tomas", "Nell")
+greeting = "%s, a tired wanderer, asks for a place to stay and would work for it"
+return_greeting = "%s is back on the road and asks again for a place to stay"
 kind = 0
 weight = 1.0
 price_factor = 0.5

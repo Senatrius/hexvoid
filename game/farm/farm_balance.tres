@@ -38,6 +38,10 @@
 [ext_resource type="Resource" uid="uid://1qvuotgmlkk8" path="res://game/farm/travellers/peddler.tres" id="47_peddler"]
 [ext_resource type="Resource" uid="uid://c5f0tisvg768o" path="res://game/farm/travellers/merchant.tres" id="48_merchant"]
 [ext_resource type="Resource" uid="uid://ce2mtdrl7gead" path="res://game/farm/travellers/cartographer.tres" id="49_carto"]
+[ext_resource type="Resource" uid="uid://y6lxva8nfnih" path="res://game/farm/travellers/scholar.tres" id="50_scholar"]
+[ext_resource type="Resource" uid="uid://bhhcf3stdr632" path="res://game/farm/travellers/collector.tres" id="51_collector"]
+[ext_resource type="Resource" uid="uid://cuna1wxnyi8ts" path="res://game/farm/travellers/pilgrim.tres" id="52_pilgrim"]
+[ext_resource type="Resource" uid="uid://cda4ponit47js" path="res://game/farm/travellers/prospector.tres" id="53_prospector"]
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://game/world/landmark_definition.gd" id="24_landdef"]
 [ext_resource type="Resource" uid="uid://u2wr0t7pq56k" path="res://game/farm/landmarks/hot_spring.tres" id="25_spring"]
 [ext_resource type="Resource" uid="uid://dv51e8r4hxqh1" path="res://game/farm/landmarks/ancient_grove.tres" id="26_grove"]
@@ -172,7 +176,7 @@ discoveries = Array[ExtResource("11_1lqn5")]([ExtResource("12_ldcrk"), ExtResour
 routing = ExtResource("19_route")
 minerals = Array[ExtResource("6_0cjfd")]([ExtResource("7_qctgt"), ExtResource("8_1yj2x"), ExtResource("9_xb7cs"), ExtResource("23_star"), ExtResource("30_salt")])
 landmarks = Array[ExtResource("24_landdef")]([ExtResource("25_spring"), ExtResource("26_grove"), ExtResource("27_oasis"), ExtResource("28_crater"), ExtResource("31_ice"), ExtResource("32_orchard"), ExtResource("33_flats"), ExtResource("34_road"), ExtResource("36_lake"), ExtResource("37_oak"), ExtResource("38_petrified"), ExtResource("39_cliffs"), ExtResource("40_delve"), ExtResource("41_stones"), ExtResource("42_clay"), ExtResource("43_tower"), ExtResource("44_meadow")])
-travellers = Array[ExtResource("45_travdef")]([ExtResource("46_wanderer"), ExtResource("47_peddler"), ExtResource("48_merchant"), ExtResource("49_carto")])
+travellers = Array[ExtResource("45_travdef")]([ExtResource("46_wanderer"), ExtResource("47_peddler"), ExtResource("48_merchant"), ExtResource("49_carto"), ExtResource("50_scholar"), ExtResource("51_collector"), ExtResource("52_pilgrim"), ExtResource("53_prospector")])
 mining_equipment = ExtResource("3_7n7h2")
 mine_tiers = Array[ExtResource("1_ladcr")]([ExtResource("14_pcy2u")])
 craft_buildings = Array[ExtResource("1_g84bl")]([ExtResource("2_siisb"), ExtResource("3_7n7h2"), ExtResource("6_34xry"), ExtResource("4_nrqk6"), ExtResource("5_h7psi"), ExtResource("10_qs33e")])

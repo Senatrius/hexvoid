@@ -6,7 +6,9 @@
 script = ExtResource("1_trav")
 id = &"merchant"
 display_name = "Merchant"
-greeting = "A merchant with a cart offers to trade"
+names = PackedStringArray("Agnes Voss", "Dorran", "Pell")
+greeting = "%s, a merchant with a cart, offers to trade"
+return_greeting = "%s's cart rolls in again, ready to trade"
 kind = 2
 weight = 1.0
 price_factor = 0.8
