@@ -31,6 +31,7 @@ const SETTLEMENT := Color("2f6fb3")
 const HUT := Color("5b9bd5")
 const FARMSTEAD := Color("b5533c")
 const LUMBER_CAMP := Color("7a4fa3")
+const HUNTING_CABIN := Color("8a5a2b")
 const MOUNTAIN := Color("565c66")
 const PEAK := Color("858d99")
 const CAVE := Color("16181c")
@@ -161,6 +162,8 @@ func _draw() -> void:
 		_draw_improvable(hex, FARMSTEAD, "F", str(_sim.farmsteads[hex].worker_count))
 	for hex in _sim.lumber_camps:
 		_draw_improvable(hex, LUMBER_CAMP, "L", str(_sim.lumber_camps[hex].worker_count))
+	for hex in _sim.hunting_cabins:
+		_draw_improvable(hex, HUNTING_CABIN, "Hc", str(_sim.hunting_cabins[hex].worker_count))
 	for hex in _sim.get_unexplored_caves():
 		_draw_cave(hex, "?", Color.WHITE)
 	for hex in _sim.explored_caves:

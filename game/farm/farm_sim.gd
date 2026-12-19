@@ -60,6 +60,9 @@ var forests: Dictionary[Vector2i, float] = {}
 var ruins: Dictionary[Vector2i, bool] = {}
 var farmsteads: Dictionary[Vector2i, GatheringPlace] = {}
 var lumber_camps: Dictionary[Vector2i, GatheringPlace] = {}
+var hunting_cabins: Dictionary[Vector2i, GatheringPlace] = {}
+## Animals in forests that were hunted. A forest not listed is full.
+var game: Dictionary[Vector2i, float] = {}
 var mines: Dictionary[Vector2i, Mine] = {}
 ## What the player knows each explored cave holds.
 var explored_caves: Dictionary[Vector2i, MineralDefinition] = {}
@@ -83,7 +86,8 @@ var transport: Transport
 var idle_worker_count: int:
 	get:
 		var count := worker_count
-		for workplaces: Dictionary in [farmsteads, lumber_camps, mines, craft_buildings]:
+		for workplaces: Dictionary in [farmsteads, lumber_camps, hunting_cabins, mines,
+				craft_buildings]:
 			for workplace: Workplace in workplaces.values():
 				count -= workplace.worker_count
 		return count
@@ -169,6 +173,10 @@ func tick(delta: float) -> void:
 	for hex in lumber_camps:
 		_tick_workers(lumber_camps[hex], work * get_upgrade_factor(hex), get_chop_seconds(),
 				get_forests_in_camp_reach.bind(hex), _chop_into.bind(hex))
+	for hex in hunting_cabins:
+		_tick_workers(hunting_cabins[hex], work * get_upgrade_factor(hex), balance.hunt_seconds,
+				get_hunting_grounds.bind(hex), _hunt_into.bind(hex))
+	_regrow_game(delta)
 	for hex in mines:
 		_advance_mine(hex, work)
 	for hex in get_carrier_hexes():
@@ -191,6 +199,8 @@ func to_save_data() -> Dictionary:
 		"revealed": revealed.keys(),
 		"farmsteads": _gathering_places_to_data(farmsteads),
 		"lumber_camps": _gathering_places_to_data(lumber_camps),
+		"hunting_cabins": _gathering_places_to_data(hunting_cabins),
+		"game": Dictionary(game),
 		"huts": Dictionary(huts),
 		"storehouses": storehouses.keys(),
 		"discoveries": _discoveries.keys().map(func(discovery: DiscoveryDefinition) -> String:
@@ -262,6 +272,8 @@ static func from_save_data(data: Dictionary, terrain: TerrainMap, layout: Starti
 	_load_gathering_places(sim.farmsteads, data.farmsteads, farm_balance.farmstead_tiers.size())
 	_load_gathering_places(
 			sim.lumber_camps, data.lumber_camps, farm_balance.lumber_camp_tiers.size())
+	_load_gathering_places(sim.hunting_cabins, data.get("hunting_cabins", {}), 0)
+	sim.game.assign(data.get("game", {}))
 	for hex: Vector2i in data.explored_caves:
 		if sim._caves.has(hex):
 			sim.explored_caves[hex] = sim._caves[hex]
@@ -716,7 +728,7 @@ func _reveal_from_everything() -> void:
 	reveal_around(settlement_hex, balance.settlement_sight)
 	for hex in farmland:
 		reveal_around(hex, balance.farmland_sight)
-	for outposts: Dictionary in [farmsteads, lumber_camps, mines]:
+	for outposts: Dictionary in [farmsteads, lumber_camps, hunting_cabins, mines]:
 		for hex: Vector2i in outposts:
 			reveal_around(hex, balance.outpost_sight)
 	for village: Dictionary in [huts, craft_buildings, storehouses]:
@@ -1019,6 +1031,8 @@ func get_workplace(hex: Vector2i) -> Workplace:
 		return craft_buildings[hex]
 	if mines.has(hex):
 		return mines[hex]
+	if hunting_cabins.has(hex):
+		return hunting_cabins[hex]
 	return lumber_camps.get(hex)
 
 
@@ -1029,8 +1043,8 @@ func assign_worker(hex: Vector2i) -> bool:
 	workplace.worker_count += 1
 	if workplace is GatheringPlace:
 		# A full cooldown means moving workers around gains nothing.
-		workplace.cooldowns.append(
-				get_harvest_seconds() if farmsteads.has(hex) else get_chop_seconds())
+		workplace.cooldowns.append(get_harvest_seconds() if farmsteads.has(hex)
+				else balance.hunt_seconds if hunting_cabins.has(hex) else get_chop_seconds())
 	changed.emit()
 	return true
 
@@ -1072,6 +1086,9 @@ func get_made_per_minute(hex: Vector2i) -> float:
 			fields_grown += 1.0 / get_field_grow_seconds(field)
 		var fields_gathered := workers * get_fields_per_trip(hex) / get_harvest_seconds()
 		return 0.0 if fields.is_empty() else food_grown * minf(fields_gathered / fields_grown, 1.0)
+	if hunting_cabins.has(hex):
+		return minf(get_game_growth_per_second(hex), workers / balance.hunt_seconds) \
+				* balance.food_per_animal * 60.0
 	var trees_grown := 0.0
 	for forest in get_forests_in_camp_reach(hex):
 		trees_grown += 1.0 / get_forest_regrow_seconds(forest)
@@ -1087,6 +1104,9 @@ func get_useful_worker_count(hex: Vector2i) -> int:
 		for field in get_fields_in_farmstead_reach(hex):
 			ripening_per_second += 1.0 / get_field_grow_seconds(field)
 		return ceili(ripening_per_second * get_harvest_seconds() / get_fields_per_trip(hex)
+				/ get_upgrade_factor(hex))
+	if hunting_cabins.has(hex):
+		return ceili(get_game_growth_per_second(hex) * balance.hunt_seconds
 				/ get_upgrade_factor(hex))
 	var chops_per_second := 0.0
 	for forest in get_forests_in_camp_reach(hex):
@@ -1522,7 +1542,7 @@ func _get_available(hex: Vector2i, ingredient: Variant, reserved: Dictionary) ->
 ## Buildings whose goods are carried to the camp or to a craft building.
 func get_outposts() -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
-	for places: Dictionary in [farmsteads, lumber_camps, mines]:
+	for places: Dictionary in [farmsteads, lumber_camps, hunting_cabins, mines]:
 		result.append_array(places.keys())
 	return result
 
@@ -1542,7 +1562,7 @@ func is_routing_known() -> bool:
 
 ## What a gathering building makes: food, wood or its minerals.
 func get_made_ingredients(hex: Vector2i) -> Array:
-	if farmsteads.has(hex):
+	if farmsteads.has(hex) or hunting_cabins.has(hex):
 		return [&"food"]
 	if lumber_camps.has(hex):
 		return [&"wood"]
@@ -1779,6 +1799,7 @@ func _get_step_cost(hex: Vector2i) -> float:
 	if is_town(hex):
 		return 1.0 / balance.road_speed
 	if not _terrain.soil.has(hex) or farmsteads.has(hex) or lumber_camps.has(hex) \
+			or hunting_cabins.has(hex) \
 			or mines.has(hex) or craft_buildings.has(hex):
 		return INF
 	if transport.roads.has(hex):
@@ -2089,6 +2110,9 @@ func _get_upgrade_cost_at(level: int, hex: Vector2i) -> Dictionary:
 	elif lumber_camps.has(hex):
 		base = balance.lumber_camp_upgrade_wood
 		ingredient = &"wood"
+	elif hunting_cabins.has(hex):
+		base = balance.cabin_upgrade_food
+		ingredient = &"food"
 	elif mines.has(hex):
 		base = balance.mine_upgrade_pieces
 		ingredient = mines[hex].mineral
@@ -2157,8 +2181,8 @@ func demolish(hex: Vector2i) -> bool:
 	for ingredient: Variant in refund:
 		add_to_stock(ingredient, refund[ingredient])
 	_are_ways_old = true
-	for things: Dictionary in [farmland, farmsteads, lumber_camps, mines, huts, craft_buildings,
-			storehouses]:
+	for things: Dictionary in [farmland, farmsteads, lumber_camps, hunting_cabins, mines, huts,
+			craft_buildings, storehouses]:
 		things.erase(hex)
 	_spent.erase(hex)
 	changed.emit()
@@ -2315,6 +2339,94 @@ func get_wood_per_chop() -> int:
 func get_home_housing(level: int) -> int:
 	var basic_room := balance.hut_housing if level == 0 else balance.homes[level - 1].housing
 	return basic_room + roundi(_get_bonus(ResearchDefinition.Effect.HUT_HOUSING))
+
+
+# --- Hunting ---
+
+## How many animals a forest holds now.
+func get_game(forest: Vector2i) -> float:
+	return game.get(forest, float(balance.game_per_forest))
+
+
+## Forests a cabin on [param cabin_hex] hunts, or would hunt if built there.
+func get_hunting_grounds(cabin_hex: Vector2i) -> Array[Vector2i]:
+	return HexMath.hexes_in_range(cabin_hex, balance.hunting_reach).filter(
+			func(hex: Vector2i) -> bool: return forests.has(hex))
+
+
+## How many animals per second the forests around a cabin get back, the most it
+## can hunt for good. Forests shared with other cabins are shared.
+func get_game_growth_per_second(cabin_hex: Vector2i) -> float:
+	var growth := 0.0
+	for forest in get_hunting_grounds(cabin_hex):
+		var sharing := hunting_cabins.keys().filter(func(other: Vector2i) -> bool:
+			return HexMath.distance(other, forest) <= balance.hunting_reach).size()
+		growth += 1.0 / balance.game_regrow_seconds / maxi(sharing, 1)
+	return growth
+
+
+func get_cabin_cost() -> int:
+	return _scaled_cost(balance.cabin_base_cost, balance.cabin_cost_growth, hunting_cabins.size())
+
+
+## Unlike the first lumber camp, even the first cabin needs wood: it comes later.
+func get_cabin_wood_cost() -> int:
+	return _scaled_cost(balance.cabin_base_wood_cost, balance.cabin_cost_growth,
+			hunting_cabins.size())
+
+
+## Cabins come with huts, after the first lumber camp.
+func are_cabins_unlocked() -> bool:
+	return are_huts_unlocked()
+
+
+func can_afford_cabin() -> bool:
+	return are_cabins_unlocked() and food >= get_cabin_cost() and wood >= get_cabin_wood_cost()
+
+
+## On open ground anywhere, near at least one forest.
+func can_place_cabin(hex: Vector2i) -> bool:
+	return _is_free(hex) and not forests.has(hex) and not get_hunting_grounds(hex).is_empty()
+
+
+func get_cabin_sites() -> Array[Vector2i]:
+	return _terrain.soil.keys().filter(can_place_cabin)
+
+
+func buy_cabin_at(hex: Vector2i) -> bool:
+	if not can_afford_cabin() or not can_place_cabin(hex):
+		return false
+	_pay_for(hex, get_cabin_cost(), get_cabin_wood_cost(), {})
+	hunting_cabins[hex] = GatheringPlace.new()
+	reveal_around(hex, balance.outpost_sight)
+	_are_ways_old = true
+	changed.emit()
+	return true
+
+
+# Hunters go round the forests in reach in turn, like woodcutters.
+func _hunt_into(forest: Vector2i, cabin: Vector2i) -> bool:
+	if get_game(forest) < 1.0 or not _has_room(cabin):
+		return false
+	game[forest] = get_game(forest) - 1.0
+	_store(cabin, &"food", balance.food_per_animal)
+	return true
+
+
+## Also used for time away.
+func regrow_game(delta: float) -> void:
+	_regrow_game(delta)
+
+
+func _regrow_game(delta: float) -> void:
+	for forest: Vector2i in game.keys():
+		# Game leaves a cleared forest for good.
+		if not forests.has(forest):
+			game.erase(forest)
+			continue
+		game[forest] += delta / balance.game_regrow_seconds
+		if game[forest] >= balance.game_per_forest:
+			game.erase(forest)
 
 
 # --- Lumber camps ---
@@ -2547,7 +2659,7 @@ func _is_free(hex: Vector2i) -> bool:
 	return revealed.has(hex) and _terrain.soil.has(hex) \
 			and hex != settlement_hex and not farmland.has(hex) \
 			and not farmsteads.has(hex) and not lumber_camps.has(hex) and not huts.has(hex) \
-			and not craft_buildings.has(hex) and not ruins.has(hex) and not storehouses.has(hex) \
+			and not hunting_cabins.has(hex) and not craft_buildings.has(hex) and not ruins.has(hex) and not storehouses.has(hex) \
 			and not landmarks.has(hex) and not is_protected_forest(hex) \
 			and not is_ice(hex)
 

@@ -1525,6 +1525,126 @@ func test_carriers_while_away_match_playing() -> void:
 	_check_equal(results[1][1], results[0][1], "the same roads")
 
 
+## A farm with a patch of forest east of the farmstead and huts unlocked.
+func _new_hunting_sim() -> FarmSim:
+	var forest: Array[Vector2i] = [Vector2i(4, -1), Vector2i(4, 0), Vector2i(5, -1), Vector2i(5, -2),
+			Vector2i(3, 1), Vector2i(4, -2)]
+	var sim := _new_farm(_new_flat_terrain(forest))
+	sim.balance.hunting_reach = 2
+	sim.balance.hunt_seconds = 10.0
+	sim.balance.food_per_animal = 12
+	sim.balance.game_per_forest = 3
+	sim.balance.game_regrow_seconds = 120.0
+	sim.balance.cabin_base_cost = 300
+	sim.balance.cabin_base_wood_cost = 40
+	sim.balance.cabin_cost_growth = 3.0
+	sim.balance.carrier_load = 30
+	return sim
+
+
+func test_hunters_cabins_need_huts_and_a_forest_nearby() -> void:
+	var sim := _new_hunting_sim()
+	sim.food = 100_000
+	sim.wood = 100_000
+	var cabin := Vector2i(3, -1)
+	_check_equal(sim.buy_cabin_at(cabin), false, "not before the first lumber camp")
+	sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.GatheringPlace.new()
+	_check_equal(sim.can_place_cabin(Vector2i(-3, -1)), false, "not without forest in reach")
+	_check_equal(sim.can_place_cabin(Vector2i(4, 0)), false, "not on a forest")
+	var cost := [sim.get_cabin_cost(), sim.get_cabin_wood_cost()]
+	_check_equal(sim.buy_cabin_at(cabin), true, "built")
+	_check_equal([sim.get_cabin_cost(), sim.get_cabin_wood_cost()], [cost[0] * 3, cost[1] * 3],
+			"the next one 3 times pricier")
+	_check_equal(sim.get_outposts().has(cabin), true, "its carrier brings the food")
+
+
+func test_hunting_thins_out_the_game_which_comes_back() -> void:
+	var sim := _new_hunting_sim()
+	sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.GatheringPlace.new()
+	sim.food = 100_000
+	sim.wood = 100_000
+	var cabin := Vector2i(3, -1)
+	sim.buy_cabin_at(cabin)
+	var grounds := sim.get_hunting_grounds(cabin)
+	_check_equal(grounds.size(), 6, "all six forests in reach")
+	_staff(sim, cabin)
+	_staff(sim, cabin)
+	sim.food = 0
+	_advance(sim, 60.0)
+	var hunted := 0.0
+	for forest in grounds:
+		hunted += sim.balance.game_per_forest - sim.get_game(forest)
+	# Hunters start with a full wait, like other workers: 5 hunts each.
+	_check_equal(hunted >= 9.9, true, "two hunters took 10 animals in a minute: %f" % hunted)
+	_advance(sim, 600.0)
+	var made := sim.get_made_per_minute(cabin)
+	_check_near(made, sim.get_game_growth_per_second(cabin) * 60.0 * 12.0,
+			"in the long run as much as the game comes back")
+	_check_near(sim.get_game_growth_per_second(cabin), 6.0 / 120.0, "six forests, 120 s each")
+	_check_equal(sim.get_useful_worker_count(cabin), 1, "one hunter is enough for that")
+	sim.unassign_worker(cabin)
+	sim.unassign_worker(cabin)
+	_advance(sim, 120.0 * 3.0 + 1.0)
+	for forest in grounds:
+		_check_near(sim.get_game(forest), 3.0, "the game came back at %s" % forest)
+	sim.game[grounds[0]] = 0.0
+	sim.forests.erase(grounds[0])
+	sim.tick(1.0)
+	_check_equal(sim.game.has(grounds[0]), false, "a cleared forest keeps no game")
+
+
+func test_cabins_sharing_a_forest_share_its_game() -> void:
+	var sim := _new_hunting_sim()
+	sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.GatheringPlace.new()
+	sim.food = 100_000
+	sim.wood = 100_000
+	sim.buy_cabin_at(Vector2i(3, -1))
+	var alone := sim.get_game_growth_per_second(Vector2i(3, -1))
+	sim.food = 100_000
+	sim.wood = 100_000
+	_check_equal(sim.buy_cabin_at(Vector2i(5, 0)), true, "a second cabin")
+	_check_equal(sim.get_game_growth_per_second(Vector2i(3, -1)) < alone, true, "less for each")
+
+
+func test_hunting_while_away_matches_playing() -> void:
+	var results: Array[float] = []
+	for is_away: bool in [false, true]:
+		var sim := _new_hunting_sim()
+		sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.GatheringPlace.new()
+		sim.food = 100_000
+		sim.wood = 100_000
+		sim.buy_cabin_at(Vector2i(3, -1))
+		sim.unassign_worker(Vector2i.ZERO)
+		_staff(sim, Vector2i(3, -1))
+		_staff(sim, Vector2i(3, -1))
+		_advance(sim, 600.0)
+		sim.food = 0
+		if is_away:
+			OfflineProgress.apply(sim, 1800.0)
+		else:
+			_advance(sim, 1800.0)
+		results.append(float(sim.food))
+	_check_close(results[1], results[0], "hunted food", 0.1)
+
+
+func test_hunting_cabins_and_game_survive_saving() -> void:
+	var sim := _new_hunting_sim()
+	sim.lumber_camps[Vector2i(-5, 5)] = FarmSim.GatheringPlace.new()
+	sim.food = 100_000
+	sim.wood = 100_000
+	sim.buy_cabin_at(Vector2i(3, -1))
+	_staff(sim, Vector2i(3, -1))
+	_advance(sim, 30.0)
+	var layout := StartingLayout.new()
+	layout.settlement_hex = SETTLEMENT
+	layout.field_hex = FIELD
+	var loaded := FarmSim.from_save_data(JSON.to_native(JSON.from_native(sim.to_save_data())),
+			sim._terrain, layout, sim.balance)
+	_check_equal(loaded.hunting_cabins.keys(), sim.hunting_cabins.keys(), "the cabin")
+	_check_equal(loaded.hunting_cabins[Vector2i(3, -1)].worker_count, 1, "its hunter")
+	_check_equal(_find_difference(loaded.game, sim.game, "game"), "", "the game left")
+
+
 func _new_capped_sim() -> FarmSim:
 	var sim := _new_farm()
 	sim.balance.food_storage = 100

@@ -59,6 +59,23 @@ extends Resource
 ## Wood from clearing a fully grown forest for farmland. Happens only once.
 @export_range(0, 100, 1, "or_greater") var wood_from_clearing := 4
 
+@export_group("Hunting")
+## How many hexes away a hunter's cabin hunts.
+@export_range(1, 5) var hunting_reach := 2
+## Seconds a hunter needs between two animals.
+@export_range(0.1, 120.0, 0.1, "or_greater") var hunt_seconds := 10.0
+@export_range(1, 1000, 1, "or_greater") var food_per_animal := 12
+## How many animals a forest holds when nobody hunts there.
+@export_range(1, 20, 1, "or_greater") var game_per_forest := 3
+## Seconds for a forest to get one animal back.
+@export_range(1.0, 3600.0, 1.0, "or_greater") var game_regrow_seconds := 120.0
+@export_range(0, 10000, 1, "or_greater") var cabin_base_cost := 300
+@export_range(0, 1000, 1, "or_greater") var cabin_base_wood_cost := 40
+## Applies to both the food and the wood cost.
+@export_range(1.0, 10.0, 0.05) var cabin_cost_growth := 3.0
+## Food for a cabin's first upgrade.
+@export_range(1, 100000, 1, "or_greater") var cabin_upgrade_food := 100
+
 @export_group("Lumber camps")
 ## How many hexes away a camp can chop.
 @export_range(1, 5) var camp_reach := 1

@@ -7,6 +7,7 @@ extends Node2D
 
 enum Placing {
 	NOTHING, FARMSTEAD, FARMLAND, LUMBER_CAMP, HUT, CRAFT_BUILDING, BETTER_BUILDING, STOREHOUSE,
+	HUNTING_CABIN,
 }
 
 const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
@@ -74,6 +75,7 @@ var _craft_sections: Dictionary[CraftBuildingDefinition, CraftSection] = {}
 @onready var _farmland_button: Button = %FarmlandButton
 @onready var _worker_button: Button = %WorkerButton
 @onready var _camp_button: Button = %CampButton
+@onready var _cabin_button: Button = %CabinButton
 @onready var _hut_button: Button = %HutButton
 @onready var _storehouse_button: Button = %StorehouseButton
 @onready var _improve_button: Button = %ImproveButton
@@ -119,6 +121,7 @@ func _ready() -> void:
 	_farmstead_button.pressed.connect(_toggle_placing.bind(Placing.FARMSTEAD))
 	_farmland_button.pressed.connect(_toggle_placing.bind(Placing.FARMLAND))
 	_camp_button.pressed.connect(_toggle_placing.bind(Placing.LUMBER_CAMP))
+	_cabin_button.pressed.connect(_toggle_placing.bind(Placing.HUNTING_CABIN))
 	_hut_button.pressed.connect(_toggle_placing.bind(Placing.HUT))
 	_storehouse_button.pressed.connect(_toggle_placing.bind(Placing.STOREHOUSE))
 	_improve_button.pressed.connect(_toggle_placing.bind(Placing.BETTER_BUILDING))
@@ -299,6 +302,9 @@ func _refresh() -> void:
 			CostText.cost(_sim.get_lumber_camp_cost(), _sim.get_lumber_camp_wood_cost(),
 					_sim.get_materials(ResearchDefinition.Place.LUMBER_CAMPS)),
 			_sim.can_afford_lumber_camp())
+	_refresh_placing_button(_cabin_button, Placing.HUNTING_CABIN, "Hunter's cabin",
+			CostText.cost(_sim.get_cabin_cost(), _sim.get_cabin_wood_cost(), {}),
+			_sim.can_afford_cabin())
 	_refresh_placing_button(_hut_button, Placing.HUT, "Hut",
 			CostText.cost(_sim.get_hut_cost(), _sim.get_hut_wood_cost(),
 					_sim.get_materials(ResearchDefinition.Place.HOMES)),
@@ -313,6 +319,7 @@ func _refresh() -> void:
 	_farmland_button.visible = has_farmstead
 	_worker_button.visible = has_farmstead
 	_camp_button.visible = _sim.are_lumber_camps_unlocked
+	_cabin_button.visible = _sim.are_cabins_unlocked()
 	_hut_button.visible = _sim.are_huts_unlocked()
 	_storehouse_button.visible = not _sim.huts.is_empty()
 	_improve_button.visible = _sim.are_tiers_unlocked()
@@ -474,6 +481,8 @@ func _get_placeable_hexes() -> Array[Vector2i]:
 			return _sim.get_expansion_hexes()
 		Placing.LUMBER_CAMP:
 			return _sim.get_lumber_camp_sites()
+		Placing.HUNTING_CABIN:
+			return _sim.get_cabin_sites()
 		Placing.HUT, Placing.STOREHOUSE:
 			return _sim.get_village_sites()
 		Placing.CRAFT_BUILDING:
@@ -494,11 +503,18 @@ func _refresh_hover() -> void:
 				func(hex: Vector2i) -> bool: return _sim.revealed.has(hex) and hex != _hovered_hex)
 	elif _is_camp_or_site(_hovered_hex):
 		_board.reached_hexes = _sim.get_forests_in_camp_reach(_hovered_hex)
+	elif _is_cabin_or_site(_hovered_hex):
+		_board.reached_hexes = _sim.get_hunting_grounds(_hovered_hex)
 
 
 func _is_farmstead_or_site(hex: Vector2i) -> bool:
 	return _sim.farmsteads.has(hex) \
 			or (_placing == Placing.FARMSTEAD and _sim.can_place_farmstead(hex))
+
+
+func _is_cabin_or_site(hex: Vector2i) -> bool:
+	return _sim.hunting_cabins.has(hex) \
+			or (_placing == Placing.HUNTING_CABIN and _sim.can_place_cabin(hex))
 
 
 func _is_camp_or_site(hex: Vector2i) -> bool:
@@ -620,6 +636,8 @@ func _get_hint() -> String:
 			return "Pick a green-edged hex. Trees there are cleared for good. Right-click cancels."
 		Placing.LUMBER_CAMP:
 			return "Pick a green-edged hex. Orange marks the trees its workers will chop. Right-click cancels."
+		Placing.HUNTING_CABIN:
+			return "Pick a green-edged hex. Orange marks the forests its hunters will hunt in. Right-click cancels."
 		Placing.HUT:
 			return "Pick a green-edged hex. Point at it to see what a hut would use there."
 		Placing.CRAFT_BUILDING:
@@ -688,6 +706,8 @@ func _describe_hex(hex: Variant) -> String:
 	var lines := PackedStringArray()
 	if _is_camp_or_site(hex):
 		lines.append(_describe_camp(hex))
+	if _is_cabin_or_site(hex):
+		lines.append(_describe_cabin(hex))
 	lines.append("%s, %s: %d food per harvest" % [_describe_climate(hex),
 			SOIL_NAMES[_terrain.soil[hex]].to_lower(), _sim.get_food_per_harvest(hex)])
 	if _placing == Placing.HUT and _sim.can_place_in_village(hex):
@@ -695,6 +715,7 @@ func _describe_hex(hex: Variant) -> String:
 	if _sim.forests.has(hex):
 		lines.append("Forest: %d wood per chop" % _sim.get_wood_per_chop() if _sim.can_reach_forest(hex)
 				else "Forest: needs a lumber camp nearby")
+		lines.append("Game: %d of %d animals" % [floori(_sim.get_game(hex)), balance.game_per_forest])
 		lines.append("Kept by the ancient grove: regrows fast, can't be cleared"
 				if _sim.is_protected_forest(hex)
 				else "Clearing it gives up to %d wood once" % balance.wood_from_clearing)
@@ -791,6 +812,10 @@ func _describe_building_itself(hex: Vector2i) -> String:
 				_get_building_name(hex, "Farmstead"),
 				_sim.get_fields_in_farmstead_reach(hex).size(), workers,
 				_sim.get_output_per_minute(hex)]
+	if _sim.hunting_cabins.has(hex):
+		return "%s\nHunters: %d, %.1f food/min, at most %.1f/min for good" % [
+				_describe_cabin(hex), workers, _sim.get_output_per_minute(hex),
+				_sim.get_game_growth_per_second(hex) * 60.0 * balance.food_per_animal]
 	return "%s\nWorkers: %d, %.1f wood/min" % [
 			_describe_camp(hex), workers, _sim.get_output_per_minute(hex)]
 
@@ -939,6 +964,15 @@ func _describe_stocks() -> String:
 	return ", ".join(parts).replace(" ", "\u00a0").replace(",\u00a0", ", ")
 
 
+func _describe_cabin(hex: Vector2i) -> String:
+	var grounds := _sim.get_hunting_grounds(hex)
+	var animals := 0.0
+	for forest in grounds:
+		animals += _sim.get_game(forest)
+	return "%s, forests in reach: %d, %d animals" % [
+			_get_building_name(hex, "Hunter's cabin"), grounds.size(), floori(animals)]
+
+
 func _describe_camp(hex: Vector2i) -> String:
 	var reached := _sim.get_forests_in_camp_reach(hex)
 	var shared := reached.filter(func(forest: Vector2i) -> bool:
@@ -989,6 +1023,8 @@ func _try_place(hex: Vector2i) -> bool:
 			return _sim.buy_farmland_at(hex)
 		Placing.LUMBER_CAMP:
 			return _sim.buy_lumber_camp_at(hex)
+		Placing.HUNTING_CABIN:
+			return _sim.buy_cabin_at(hex)
 		Placing.HUT:
 			return _sim.buy_hut_at(hex)
 		Placing.STOREHOUSE:

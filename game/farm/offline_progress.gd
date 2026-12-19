@@ -138,6 +138,17 @@ func _get_food_per_second(speed: float) -> float:
 		for field in taken:
 			made += taken[field] * _sim.get_food_per_harvest(field)
 		food += minf(made, _get_carried_per_second(hex))
+	# Game gets back at a fixed rate and hunters hunt at a fixed rate.
+	var game_growth: Dictionary[Vector2i, float] = {}
+	for hex in _sim.forests:
+		game_growth[hex] = 1.0 / _sim.balance.game_regrow_seconds
+	for hex in _sim.hunting_cabins:
+		var hunts := speed * _sim.get_upgrade_factor(hex) * _sim.hunting_cabins[hex].worker_count \
+				/ _sim.balance.hunt_seconds
+		var animals := 0.0
+		for taken in _take(game_growth, _sim.get_hunting_grounds(hex), hunts).values():
+			animals += taken
+		food += minf(animals * _sim.balance.food_per_animal, _get_carried_per_second(hex))
 	return food
 
 
@@ -231,3 +242,4 @@ func _grow_land(seconds: float) -> void:
 	for hex in _sim.forests:
 		_sim.forests[hex] = minf(
 				_sim.forests[hex] + seconds / _sim.get_forest_regrow_seconds(hex), 1.0)
+	_sim.regrow_game(seconds)
