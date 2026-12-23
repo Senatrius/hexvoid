@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://ddquuoxtej6ng"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_d2ylb"]
+
+[resource]
+script = ExtResource("1_d2ylb")
+id = &"glass"
+display_name = "Glass"
+description = "Clear, solid materials. Used to make tankards, windows, lenses, and more"
+gain_method = 1
+storage_scale = 1.0
+tags = Array[int]([2])
+metadata/_custom_type_script = "uid://byabai1exl6mu"

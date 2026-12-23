@@ -1,24 +1,15 @@
-class_name HexMath
-extends RefCounted
-## Pure maths for a pointy-top hex grid.
-##
-## Hexes are axial coordinates stored in a Vector2i, where x is q and y is r.
-## Nothing here knows about the scene tree, so simulation and rendering share it.
+class_name HexMath extends RefCounted
 
 const NEIGHBOR_OFFSETS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(1, -1), Vector2i(0, -1),
 	Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(0, 1),
 ]
 
-const SQRT_3 := 1.7320508075688772
-
-
 static func neighbors(hex: Vector2i) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for offset in NEIGHBOR_OFFSETS:
 		result.append(hex + offset)
 	return result
-
 
 ## Number of steps between two hexes.
 static func distance(a: Vector2i, b: Vector2i) -> int:
@@ -54,13 +45,13 @@ static func nearest_hexes(center: Vector2i, count: int) -> Array[Vector2i]:
 
 ## Center of a hex. [param size] is the distance from the center to a corner.
 static func to_pixel(hex: Vector2i, size: float) -> Vector2:
-	return Vector2(size * SQRT_3 * (hex.x + hex.y * 0.5), size * 1.5 * hex.y)
+	return Vector2(size * sqrt(3) * (hex.x + hex.y * 0.5), size * 1.5 * hex.y)
 
 
 ## The hex that contains a point. Inverse of [method to_pixel].
 static func from_pixel(point: Vector2, size: float) -> Vector2i:
 	var r := (2.0 / 3.0) * point.y / size
-	var q := point.x / (SQRT_3 * size) - r * 0.5
+	var q := point.x / (sqrt(3) * size) - r * 0.5
 	return _round_axial(q, r)
 
 

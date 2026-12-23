@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://bx3rxyqjh3c0e"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_iguto"]
+
+[resource]
+script = ExtResource("1_iguto")
+gain_method = 1
+storage_scale = 1.0
+id = &"knowledge"
+display_name = "Knowledge"
+metadata/_custom_type_script = "uid://byabai1exl6mu"

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://qsxdxoh2et7h"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_7gbu6"]
+
+[resource]
+script = ExtResource("1_7gbu6")
+storage_scale = 1.0
+tags = Array[int]([5, 3])
+id = &"iron_ore"
+display_name = "Iron Ore"
+description = "Can be smelted into usable iron bars"
+metadata/_custom_type_script = "uid://byabai1exl6mu"

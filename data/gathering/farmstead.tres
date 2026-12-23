@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://b1w3vgm8ngt0g"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_tuvh2"]
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/tile_def.gd" id="2_bn7ac"]
+[ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/gathering_spec.gd" id="2_fij2y"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/discovery_def.gd" id="2_isuo6"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="2_th7g5"]
+[ext_resource type="Resource" uid="uid://cvmivk3pdbnnb" path="res://data/discoveries/cultivation.tres" id="3_isuo6"]
+
+[sub_resource type="Resource" id="Resource_bn7ac"]
+script = ExtResource("2_fij2y")
+tile_range = 2
+metadata/_custom_type_script = "uid://bxmvjnxoemxup"
+
+[resource]
+script = ExtResource("2_th7g5")
+tier = 1
+reveal_radius = 2
+placement_rules = Array[int]([1])
+gathering = SubResource("Resource_bn7ac")
+id = &"farmstead"
+display_name = "Farmstead"
+description = "Works nearby farm lands and allows assigned workers to gather them."
+map_color = Color(0.6249225, 0.26594928, 0.077602096, 1)
+map_symbol = "Fs"
+discovery_req = Array[ExtResource("2_isuo6")]([ExtResource("3_isuo6")])
+metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

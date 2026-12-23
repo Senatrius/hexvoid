@@ -21,6 +21,7 @@ const CARRIER := Color("fffbe8")
 const TRAVELLER := Color("c58cff")
 const CARRIER_EDGE := Color("3a2f22")
 const ROUTE := Color(1.0, 1.0, 1.0, 0.45)
+const CAMP_BORDER := Color("d89cb1ff")
 ## Laid over the land, so the soil colours still show.
 const CLIMATE_TINTS: Dictionary[TerrainMap.Climate, Color] = {
 	TerrainMap.Climate.FREEZING: Color(0.82, 0.93, 1.0, 0.36),
@@ -152,6 +153,7 @@ func _draw() -> void:
 			_draw_forest(hex, _sim.forests[hex])
 	for hex in reached_hexes:
 		_draw_hex(hex, 0.86, IN_REACH, false)
+	_draw_camp_boundary()
 	_draw_roads()
 	_draw_building(_sim.settlement_hex, SETTLEMENT, "C")
 	for hex in _sim.huts:
@@ -354,6 +356,22 @@ func _draw_roads() -> void:
 			if _sim.transport.roads.has(neighbor) or _is_road_end(neighbor):
 				draw_line(center, (center + HexMath.to_pixel(neighbor, hex_size)) * 0.5, ROAD, width)
 
+
+func _draw_camp_boundary() -> void:
+	var town_hexes: Dictionary[Vector2i, bool] = {}
+	for hex in _sim.revealed:
+		if _sim.is_town(hex):
+			town_hexes[hex] = true
+
+	var width := maxf(hex_size * 0.11, 2.0)
+	for hex in town_hexes:
+		var corners := HexMath.corners(HexMath.to_pixel(hex, hex_size), hex_size)
+		var neighbors := HexMath.neighbors(hex)
+		for direction in 6:
+			if town_hexes.has(neighbors[direction]):
+				continue
+			var edge := (6 - direction) % 6
+			draw_line(corners[edge], corners[(edge + 1) % 6], CAMP_BORDER, width, true)
 
 func _is_road_end(hex: Vector2i) -> bool:
 	return _sim.is_town(hex) or _sim.get_workplace(hex) != null

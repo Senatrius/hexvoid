@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://do551x3vnim7a"]
 
-[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://game/world/landmark_definition.gd" id="1_land"]
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/landmark_definition.gd" id="1_land"]
 
 [resource]
 script = ExtResource("1_land")

@@ -8,27 +8,27 @@ extends Resource
 @export_range(0.1, 60.0, 0.1, "or_greater") var grow_seconds := 4.0
 ## Clicks to take farmland from bare to harvested with no waiting at all.
 @export_range(1, 1000, 1, "or_greater") var farmland_clicks := 8
-## Food per harvest on each soil, by hand or by a worker.
-@export_range(1, 100, 1, "or_greater") var poor_soil_food := 1
-@export_range(1, 100, 1, "or_greater") var normal_soil_food := 2
-@export_range(1, 100, 1, "or_greater") var rich_soil_food := 3
+## Harvest speed multiplier
+@export_range(1, 100, 1, "or_greater") var poor_soil_food := 1.0
+@export_range(1, 100, 1, "or_greater") var normal_soil_food := 1.5
+@export_range(1, 100, 1, "or_greater") var rich_soil_food := 2.0
 ## Cost of the first farmland the player adds to the starting field.
 @export_range(1, 1000, 1, "or_greater") var farmland_base_cost := 64
 ## Price increase for each extra field per farmstead.
 @export_range(1.0, 3.0, 0.01) var farmland_cost_growth := 1.6
 ## Price increase of all further farmland for each extra farmstead. Without it,
 ## every new farmstead would make fields cheap again.
-@export_range(1.0, 10.0, 0.01) var farmland_cost_per_farmstead := 10.0
+@export_range(1.0, 10.0, 0.01) var farmland_cost_per_farmstead := 2.0
 
 @export_group("Farmsteads")
 ## How many hexes away a farmstead makes farmland grow on its own.
 @export_range(1, 5) var farmstead_reach := 2
-@export_range(0, 1000, 1, "or_greater") var first_farmstead_cost := 120
+@export_range(0, 1000, 1, "or_greater") var first_farmstead_cost := 80
 ## Cost of the second farmstead.
-@export_range(0, 1000, 1, "or_greater") var farmstead_base_cost := 240
+@export_range(0, 1000, 1, "or_greater") var farmstead_base_cost := 120
 @export_range(0, 1000, 1, "or_greater") var farmstead_base_wood_cost := 40
 ## Applies to both the food and the wood cost.
-@export_range(1.0, 10.0, 0.01) var farmstead_cost_growth := 4.0
+@export_range(1.0, 10.0, 0.01) var farmstead_cost_growth := 3.0
 
 ## What farmsteads can be rebuilt into, one after the other.
 @export var farmstead_tiers: Array[WorkplaceTier] = []

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://dy06d7qjum5cg"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_a7h3l"]
+
+[resource]
+script = ExtResource("1_a7h3l")
+storage_scale = 1.0
+tags = Array[int]([4])
+id = &"wood"
+display_name = "Wood"
+description = "Freshly chopped tree chunks"
+metadata/_custom_type_script = "uid://byabai1exl6mu"

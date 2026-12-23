@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="WorkplaceTier" format=3 uid="uid://c2ycwl0fv0f5n"]
 
-[ext_resource type="Resource" uid="uid://dax7hrubmqrmu" path="res://game/farm/craft/sawmill.tres" id="1_vq2uk"]
+[ext_resource type="Resource" path="res://game/farm/craft/sawmill.tres" id="1_vq2uk"]
 [ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="2_8syfg"]
-[ext_resource type="Resource" uid="uid://chdg6rvvq8r05" path="res://game/farm/discoveries/carpentry.tres" id="2_paa3s"]
-[ext_resource type="Resource" uid="uid://drsgm1mjvef3e" path="res://game/farm/craft/smelter.tres" id="3_paa3s"]
+[ext_resource type="Resource" uid="uid://chdg6rvvq8r05" path="res://data/discoveries/carpentry.tres" id="2_paa3s"]
+[ext_resource type="Resource" path="res://game/farm/craft/smelter.tres" id="3_paa3s"]
 [ext_resource type="Script" uid="uid://ulff5kcnbu0d" path="res://game/farm/workplace_tier.gd" id="4_2002v"]
 
 [resource]

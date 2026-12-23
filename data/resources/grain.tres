@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://bvsfes760m0fq"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_t0mhv"]
+
+[resource]
+script = ExtResource("1_t0mhv")
+storage_scale = 1.0
+tags = Array[int]([0, 1])
+id = &"grain"
+display_name = "Grain"
+description = "Fast growing grain. Can be turned to flour in &granary or malt in &brewery"
+metadata/_custom_type_script = "uid://byabai1exl6mu"

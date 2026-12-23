@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://be4632hguyxjh"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_68uqy"]
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/tile_def.gd" id="2_i3s5n"]
+[ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/gathering_spec.gd" id="2_swcyx"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="3_i3s5n"]
+
+[sub_resource type="Resource" id="Resource_bn7ac"]
+script = ExtResource("2_swcyx")
+metadata/_custom_type_script = "uid://bxmvjnxoemxup"
+
+[resource]
+script = ExtResource("3_i3s5n")
+tier = 1
+reveal_radius = 2
+placement_rules = Array[int]([1])
+gathering = SubResource("Resource_bn7ac")
+id = &"mines"
+display_name = "Mineshaft"
+description = "An open mineshaft. Who knows what can be extracted here."
+metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

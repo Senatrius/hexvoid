@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://c0068sud1ldak"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_kco8k"]
+
+[resource]
+script = ExtResource("1_kco8k")
+storage_scale = 1.0
+tags = Array[int]([5])
+id = &"gold_ore"
+display_name = "Gold Ore"
+description = "Can be smelted into valuable gold bars"
+metadata/_custom_type_script = "uid://byabai1exl6mu"

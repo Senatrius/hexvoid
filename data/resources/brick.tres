@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://db7iryciwx4y1"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_1nmk0"]
+
+[resource]
+script = ExtResource("1_1nmk0")
+gain_method = 1
+storage_scale = 1.0
+tags = Array[int]([2])
+id = &"brick"
+display_name = "Brick"
+description = "Solid, sturdy material for advancecd building construction"
+metadata/_custom_type_script = "uid://byabai1exl6mu"

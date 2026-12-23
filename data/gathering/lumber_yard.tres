@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://ldurmdnqpj3k"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_5d8yj"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/discovery_def.gd" id="2_mk8gx"]
+[ext_resource type="Resource" uid="uid://bw4rulakf0ew1" path="res://data/discoveries/logging.tres" id="3_5d8yj"]
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/tile_def.gd" id="4_n505d"]
+[ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/gathering_spec.gd" id="5_nw4c7"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="6_yn0s4"]
+
+[sub_resource type="Resource" id="Resource_bn7ac"]
+script = ExtResource("5_nw4c7")
+tile_range = 2
+metadata/_custom_type_script = "uid://bxmvjnxoemxup"
+
+[resource]
+script = ExtResource("6_yn0s4")
+tier = 1
+reveal_radius = 2
+placement_rules = Array[int]([1])
+gathering = SubResource("Resource_bn7ac")
+id = &"lumber_yard"
+display_name = "Lumber Yard"
+description = "Harvests and replants nearby forest tiles"
+map_color = Color(0.28237912, 0.44300154, 0.11576075, 1)
+map_symbol = "LY"
+discovery_req = Array[ExtResource("2_mk8gx")]([ExtResource("3_5d8yj")])
+metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

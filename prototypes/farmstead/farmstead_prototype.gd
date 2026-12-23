@@ -23,7 +23,7 @@ const MIN_AWAY_MESSAGE_SECONDS := 60.0
 
 @export var balance: FarmBalance
 ## Number of hexes on a new map.
-@export_range(61, 2000) var map_size := 1024
+@export_range(61, 2000) var map_size := 2000
 
 ## How long the news of a found landmark stays in the hint.
 const NOTICE_SECONDS := 20.0

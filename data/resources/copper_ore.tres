@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://dlmu21cn1v6op"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_ctbur"]
+
+[resource]
+script = ExtResource("1_ctbur")
+id = &"copper_ore"
+display_name = "Copper Ore"
+description = "Can be smelted into usable copper bars"
+tags = Array[int]([5, 3])
+metadata/_custom_type_script = "uid://byabai1exl6mu"

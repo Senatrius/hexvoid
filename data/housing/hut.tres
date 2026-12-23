@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://cmlao43c5ro7y"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_og46y"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_jbbrg"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="2_m22ec"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_laesn"]
+[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/housing_spec.gd" id="4_hht1s"]
+[ext_resource type="Resource" uid="uid://sdoug2f21agi" path="res://data/housing/house.tres" id="6_umgns"]
+
+[sub_resource type="Resource" id="Resource_3wuwn"]
+script = ExtResource("4_hht1s")
+metadata/_custom_type_script = "uid://p38v7317f1x6"
+
+[resource]
+script = ExtResource("2_m22ec")
+tier = 1
+pop_capacity = 2
+cost = Dictionary[ExtResource("1_og46y"), float]({
+ExtResource("2_jbbrg"): 20.0,
+ExtResource("3_laesn"): 140.0
+})
+reveal_radius = 1
+placement_rules = Array[int]([0])
+upkeep = Dictionary[ExtResource("1_og46y"), float]({
+ExtResource("3_laesn"): 40.0,
+ExtResource("2_jbbrg"): 2.0
+})
+tier_upgrade = ExtResource("6_umgns")
+housing = SubResource("Resource_3wuwn")
+id = &"hut"
+display_name = "Hut"
+description = "Modest living space for a couple workers"
+map_color = Color(0.746271, 0.6255666, 0.95869344, 1)
+map_symbol = "H"
+metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

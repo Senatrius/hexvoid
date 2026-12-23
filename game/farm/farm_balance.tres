@@ -1,34 +1,53 @@
 [gd_resource type="Resource" script_class="FarmBalance" format=3 uid="uid://dai2tku4mxt12"]
 
-[ext_resource type="Script" uid="uid://k0i417ju1ju6" path="res://game/farm/craft_building_definition.gd" id="1_g84bl"]
-[ext_resource type="Script" uid="uid://ulff5kcnbu0d" path="res://game/farm/workplace_tier.gd" id="1_ladcr"]
 [ext_resource type="Script" uid="uid://dbnj7dcce40j6" path="res://game/farm/farm_balance.gd" id="1_script"]
 [ext_resource type="Resource" uid="uid://c2ycwl0fv0f5n" path="res://game/farm/tiers/timber_yard.tres" id="2_ot71k"]
-[ext_resource type="Resource" uid="uid://bw3rglns3gsbe" path="res://game/farm/craft/seed_house.tres" id="2_siisb"]
-[ext_resource type="Resource" uid="uid://c0m141abcbfkd" path="res://game/farm/craft/workshop.tres" id="3_7n7h2"]
-[ext_resource type="Resource" uid="uid://drsgm1mjvef3e" path="res://game/farm/craft/smelter.tres" id="4_nrqk6"]
-[ext_resource type="Resource" uid="uid://c0yoryabkuw5e" path="res://game/farm/craft/goldsmith.tres" id="5_h7psi"]
-[ext_resource type="Script" uid="uid://dd1jt5lnwrfeb" path="res://game/farm/mineral_definition.gd" id="6_0cjfd"]
-[ext_resource type="Resource" uid="uid://dax7hrubmqrmu" path="res://game/farm/craft/sawmill.tres" id="6_34xry"]
-[ext_resource type="Script" uid="uid://c6fgl8cydi0un" path="res://game/farm/home_definition.gd" id="6_qctgt"]
-[ext_resource type="Resource" uid="uid://dcy1h0pkxys8g" path="res://game/farm/homes/house.tres" id="7_1yj2x"]
-[ext_resource type="Resource" uid="uid://b8o3qitysbpyu" path="res://game/farm/minerals/coal.tres" id="7_qctgt"]
-[ext_resource type="Resource" uid="uid://cbxwwjmcj3ri1" path="res://game/farm/minerals/iron_ore.tres" id="8_1yj2x"]
-[ext_resource type="Resource" uid="uid://ce6tu8mpc7er6" path="res://game/farm/homes/manor.tres" id="8_xb7cs"]
 [ext_resource type="Resource" uid="uid://4u74631knlat" path="res://game/farm/tiers/estate.tres" id="9_5cb6t"]
-[ext_resource type="Resource" uid="uid://c0pbywimq0ssl" path="res://game/farm/minerals/gold_ore.tres" id="9_xb7cs"]
-[ext_resource type="Resource" uid="uid://bwaaam6l2dddv" path="res://game/farm/minerals/star_iron.tres" id="23_star"]
-[ext_resource type="Resource" uid="uid://illw87sgonr4" path="res://game/farm/minerals/salt.tres" id="30_salt"]
+[ext_resource type="Resource" uid="uid://chdg6rvvq8r05" path="res://data/discoveries/carpentry.tres" id="12_ldcrk"]
+[ext_resource type="Resource" uid="uid://dwpid45sbq1cs" path="res://game/farm/tiers/foresters_lodge.tres" id="13_1sd1d"]
+[ext_resource type="Resource" uid="uid://cvv8ik33cqp72" path="res://data/discoveries/smelting.tres" id="13_yb3sc"]
+[ext_resource type="Resource" uid="uid://bd6lsuf1wot5x" path="res://game/farm/tiers/deep_mine.tres" id="14_pcy2u"]
+[ext_resource type="Resource" uid="uid://tei4r1fv6bwn" path="res://data/discoveries/forestry.tres" id="14_sdw0n"]
+[ext_resource type="Resource" uid="uid://bh7wgnb8xpj6d" path="res://data/discoveries/land_management.tres" id="15_4j4fy"]
+[ext_resource type="Resource" uid="uid://b48i64olhcqwu" path="res://data/discoveries/deep_mining.tres" id="16_oc0sp"]
+[ext_resource type="Resource" uid="uid://dem3amqkdqd3x" path="res://data/discoveries/goldsmithing.tres" id="17_4vlap"]
+[ext_resource type="Resource" uid="uid://cj42wvcijj63b" path="res://data/discoveries/architecture.tres" id="18_4lkxm"]
+[ext_resource type="Resource" uid="uid://fx8keiwv3ytm" path="res://data/discoveries/routing.tres" id="19_route"]
+[ext_resource type="Resource" uid="uid://cuiqr6rrtipy0" path="res://data/discoveries/insulation.tres" id="20_insul"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/research_definition.gd" id="20_upgrade"]
+[ext_resource type="Resource" uid="uid://btjsch4uu3kq1" path="res://data/discoveries/dry_farming.tres" id="21_dry"]
+[ext_resource type="Resource" uid="uid://c5lqp2plededg" path="res://game/farm/research/faster_growth.tres" id="21_faster_growth"]
+[ext_resource type="Resource" uid="uid://cwkkdwx4rbu2" path="res://game/farm/research/better_seed.tres" id="22_better_seed"]
+[ext_resource type="Resource" uid="uid://btq4bil8b2uxx" path="res://data/discoveries/terraces.tres" id="22_terr"]
+[ext_resource type="Resource" uid="uid://bvkpfsdh84yw7" path="res://game/farm/research/longer_reach.tres" id="23_longer_reach"]
+[ext_resource type="Resource" uid="uid://nqjl420pi4db" path="res://game/farm/research/sickles.tres" id="24_sickles"]
+[ext_resource type="Resource" uid="uid://cxcyhjl1bt40b" path="res://game/farm/research/sharper_axes.tres" id="25_sharper_axes"]
+[ext_resource type="Resource" uid="uid://u2wr0t7pq56k" path="res://game/farm/landmarks/hot_spring.tres" id="25_spring"]
+[ext_resource type="Resource" uid="uid://dv51e8r4hxqh1" path="res://game/farm/landmarks/ancient_grove.tres" id="26_grove"]
+[ext_resource type="Resource" uid="uid://bdn21pj8poblx" path="res://game/farm/research/iron_axes.tres" id="26_iron_axes"]
+[ext_resource type="Resource" uid="uid://rg82p0jtlw7u" path="res://game/farm/research/iron_picks.tres" id="27_iron_picks"]
+[ext_resource type="Resource" uid="uid://1iv32conughh" path="res://game/farm/landmarks/oasis.tres" id="27_oasis"]
+[ext_resource type="Resource" uid="uid://tx14uy0vouu5" path="res://game/farm/research/bunk_beds.tres" id="28_bunk_beds"]
+[ext_resource type="Resource" uid="uid://c33lbvtm5ciiy" path="res://game/farm/landmarks/meteor_crater.tres" id="28_crater"]
+[ext_resource type="Resource" uid="uid://dlhmljxafcl0l" path="res://game/farm/research/fine_wages.tres" id="29_fine_wages"]
+[ext_resource type="Resource" uid="uid://bx1spg5uq54t" path="res://data/discoveries/star_metal.tres" id="29_starmetal"]
+[ext_resource type="Resource" uid="uid://dp2kxt8nug3bl" path="res://game/farm/research/heavy_hammers.tres" id="30_heavy_hammers"]
 [ext_resource type="Resource" uid="uid://do551x3vnim7a" path="res://game/farm/landmarks/ice_cave.tres" id="31_ice"]
+[ext_resource type="Resource" uid="uid://cqht14kmd3ql8" path="res://game/farm/research/masterwork.tres" id="31_masterwork"]
+[ext_resource type="Resource" uid="uid://cwrk5v41vas22" path="res://game/farm/research/finer_saws.tres" id="32_finer_saws"]
 [ext_resource type="Resource" uid="uid://caqidfo88ajyg" path="res://game/farm/landmarks/wild_orchard.tres" id="32_orchard"]
 [ext_resource type="Resource" uid="uid://cgebvkl5mhdhb" path="res://game/farm/landmarks/salt_flats.tres" id="33_flats"]
+[ext_resource type="Resource" uid="uid://cxcn2vsikvu20" path="res://game/farm/research/timber_frames.tres" id="33_timber_frames"]
 [ext_resource type="Resource" uid="uid://b8rpphifoc80b" path="res://game/farm/landmarks/old_road.tres" id="34_road"]
-[ext_resource type="Resource" uid="uid://ddyhupaihpvo5" path="res://game/farm/discoveries/salting.tres" id="35_salting"]
+[ext_resource type="Resource" uid="uid://d07jndeuhegui" path="res://game/farm/research/handcarts.tres" id="35_cdtpc"]
+[ext_resource type="Resource" uid="uid://ddyhupaihpvo5" path="res://data/discoveries/salting.tres" id="35_salting"]
 [ext_resource type="Resource" uid="uid://bhts3uiqn5g6d" path="res://game/farm/landmarks/frozen_lake.tres" id="36_lake"]
+[ext_resource type="Resource" uid="uid://b8dbgtjlw7j56" path="res://game/farm/research/packed_roads.tres" id="36_lar7a"]
 [ext_resource type="Resource" uid="uid://dbfm3iqtlow6y" path="res://game/farm/landmarks/great_oak.tres" id="37_oak"]
 [ext_resource type="Resource" uid="uid://bssotv4x1pc0v" path="res://game/farm/landmarks/petrified_forest.tres" id="38_petrified"]
 [ext_resource type="Resource" uid="uid://djejluodxajik" path="res://game/farm/landmarks/bird_cliffs.tres" id="39_cliffs"]
 [ext_resource type="Resource" uid="uid://dwura7vcwncr6" path="res://game/farm/landmarks/old_delve.tres" id="40_delve"]
+[ext_resource type="Script" uid="uid://cwugtd78w8xvf" path="res://game/farm/building_material.gd" id="40_material"]
 [ext_resource type="Resource" uid="uid://bk5bcx8p3sbsw" path="res://game/farm/landmarks/standing_stones.tres" id="41_stones"]
 [ext_resource type="Resource" uid="uid://0mu1qn4uvetf" path="res://game/farm/landmarks/clay_banks.tres" id="42_clay"]
 [ext_resource type="Resource" uid="uid://biwuqkif066qb" path="res://game/farm/landmarks/watchtower_ruin.tres" id="43_tower"]
@@ -38,148 +57,191 @@
 [ext_resource type="Resource" uid="uid://1qvuotgmlkk8" path="res://game/farm/travellers/peddler.tres" id="47_peddler"]
 [ext_resource type="Resource" uid="uid://c5f0tisvg768o" path="res://game/farm/travellers/merchant.tres" id="48_merchant"]
 [ext_resource type="Resource" uid="uid://ce2mtdrl7gead" path="res://game/farm/travellers/cartographer.tres" id="49_carto"]
+[ext_resource type="Script" uid="uid://b018mwci556vh" path="res://game/farm/home_needs.gd" id="50_needs"]
 [ext_resource type="Resource" uid="uid://y6lxva8nfnih" path="res://game/farm/travellers/scholar.tres" id="50_scholar"]
 [ext_resource type="Resource" uid="uid://bhhcf3stdr632" path="res://game/farm/travellers/collector.tres" id="51_collector"]
 [ext_resource type="Resource" uid="uid://cuna1wxnyi8ts" path="res://game/farm/travellers/pilgrim.tres" id="52_pilgrim"]
 [ext_resource type="Resource" uid="uid://cda4ponit47js" path="res://game/farm/travellers/prospector.tres" id="53_prospector"]
-[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://game/world/landmark_definition.gd" id="24_landdef"]
-[ext_resource type="Resource" uid="uid://u2wr0t7pq56k" path="res://game/farm/landmarks/hot_spring.tres" id="25_spring"]
-[ext_resource type="Resource" uid="uid://dv51e8r4hxqh1" path="res://game/farm/landmarks/ancient_grove.tres" id="26_grove"]
-[ext_resource type="Resource" uid="uid://1iv32conughh" path="res://game/farm/landmarks/oasis.tres" id="27_oasis"]
-[ext_resource type="Resource" uid="uid://c33lbvtm5ciiy" path="res://game/farm/landmarks/meteor_crater.tres" id="28_crater"]
-[ext_resource type="Resource" uid="uid://bx1spg5uq54t" path="res://game/farm/discoveries/star_metal.tres" id="29_starmetal"]
-[ext_resource type="Resource" uid="uid://bpy4v88if4e76" path="res://game/farm/craft/library.tres" id="10_qs33e"]
-[ext_resource type="Script" uid="uid://c5sqxdn6wbx3g" path="res://game/farm/discovery_definition.gd" id="11_1lqn5"]
-[ext_resource type="Resource" uid="uid://chdg6rvvq8r05" path="res://game/farm/discoveries/carpentry.tres" id="12_ldcrk"]
-[ext_resource type="Resource" uid="uid://dwpid45sbq1cs" path="res://game/farm/tiers/foresters_lodge.tres" id="13_1sd1d"]
-[ext_resource type="Resource" uid="uid://cvv8ik33cqp72" path="res://game/farm/discoveries/smelting.tres" id="13_yb3sc"]
-[ext_resource type="Resource" uid="uid://bd6lsuf1wot5x" path="res://game/farm/tiers/deep_mine.tres" id="14_pcy2u"]
-[ext_resource type="Resource" uid="uid://tei4r1fv6bwn" path="res://game/farm/discoveries/forestry.tres" id="14_sdw0n"]
-[ext_resource type="Resource" uid="uid://bh7wgnb8xpj6d" path="res://game/farm/discoveries/land_management.tres" id="15_4j4fy"]
-[ext_resource type="Resource" uid="uid://b48i64olhcqwu" path="res://game/farm/discoveries/deep_mining.tres" id="16_oc0sp"]
-[ext_resource type="Resource" uid="uid://dem3amqkdqd3x" path="res://game/farm/discoveries/goldsmithing.tres" id="17_4vlap"]
-[ext_resource type="Resource" uid="uid://cj42wvcijj63b" path="res://game/farm/discoveries/architecture.tres" id="18_4lkxm"]
-[ext_resource type="Resource" uid="uid://fx8keiwv3ytm" path="res://game/farm/discoveries/routing.tres" id="19_route"]
-[ext_resource type="Resource" uid="uid://cuiqr6rrtipy0" path="res://game/farm/discoveries/insulation.tres" id="20_insul"]
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://game/farm/research_definition.gd" id="20_upgrade"]
-[ext_resource type="Resource" uid="uid://btjsch4uu3kq1" path="res://game/farm/discoveries/dry_farming.tres" id="21_dry"]
-[ext_resource type="Resource" uid="uid://c5lqp2plededg" path="res://game/farm/research/faster_growth.tres" id="21_faster_growth"]
-[ext_resource type="Resource" uid="uid://cwkkdwx4rbu2" path="res://game/farm/research/better_seed.tres" id="22_better_seed"]
-[ext_resource type="Resource" uid="uid://btq4bil8b2uxx" path="res://game/farm/discoveries/terraces.tres" id="22_terr"]
-[ext_resource type="Resource" uid="uid://bvkpfsdh84yw7" path="res://game/farm/research/longer_reach.tres" id="23_longer_reach"]
-[ext_resource type="Resource" uid="uid://nqjl420pi4db" path="res://game/farm/research/sickles.tres" id="24_sickles"]
-[ext_resource type="Resource" uid="uid://cxcyhjl1bt40b" path="res://game/farm/research/sharper_axes.tres" id="25_sharper_axes"]
-[ext_resource type="Resource" uid="uid://bdn21pj8poblx" path="res://game/farm/research/iron_axes.tres" id="26_iron_axes"]
-[ext_resource type="Resource" uid="uid://rg82p0jtlw7u" path="res://game/farm/research/iron_picks.tres" id="27_iron_picks"]
-[ext_resource type="Resource" uid="uid://tx14uy0vouu5" path="res://game/farm/research/bunk_beds.tres" id="28_bunk_beds"]
-[ext_resource type="Resource" uid="uid://dlhmljxafcl0l" path="res://game/farm/research/fine_wages.tres" id="29_fine_wages"]
-[ext_resource type="Resource" uid="uid://dp2kxt8nug3bl" path="res://game/farm/research/heavy_hammers.tres" id="30_heavy_hammers"]
-[ext_resource type="Resource" uid="uid://cqht14kmd3ql8" path="res://game/farm/research/masterwork.tres" id="31_masterwork"]
-[ext_resource type="Resource" uid="uid://cwrk5v41vas22" path="res://game/farm/research/finer_saws.tres" id="32_finer_saws"]
-[ext_resource type="Resource" uid="uid://cxcn2vsikvu20" path="res://game/farm/research/timber_frames.tres" id="33_timber_frames"]
-[ext_resource type="Resource" uid="uid://d07jndeuhegui" path="res://game/farm/research/handcarts.tres" id="35_cdtpc"]
-[ext_resource type="Resource" uid="uid://b8dbgtjlw7j56" path="res://game/farm/research/packed_roads.tres" id="36_lar7a"]
-[ext_resource type="Script" uid="uid://cwugtd78w8xvf" path="res://game/farm/building_material.gd" id="40_material"]
-[ext_resource type="Script" uid="uid://b018mwci556vh" path="res://game/farm/home_needs.gd" id="50_needs"]
+
+[sub_resource type="Resource" id="Resource_dervl"]
+metadata/__load_path__ = "res://game/farm/craft/workshop.tres"
 
 [sub_resource type="Resource" id="farmstead_workshop"]
 script = ExtResource("40_material")
-made_by = ExtResource("3_7n7h2")
+made_by = SubResource("Resource_dervl")
 amount = 20
+
+[sub_resource type="Resource" id="Resource_t4dtm"]
+metadata/__load_path__ = "res://game/farm/craft/sawmill.tres"
 
 [sub_resource type="Resource" id="farmstead_sawmill"]
 script = ExtResource("40_material")
-made_by = ExtResource("6_34xry")
+made_by = SubResource("Resource_t4dtm")
 first_at = 4
 amount = 30
 
+[sub_resource type="Resource" id="Resource_gyirr"]
+metadata/__load_path__ = "res://game/farm/craft/smelter.tres"
+
 [sub_resource type="Resource" id="farmstead_smelter"]
 script = ExtResource("40_material")
-made_by = ExtResource("4_nrqk6")
+made_by = SubResource("Resource_gyirr")
 first_at = 6
 amount = 40
 
+[sub_resource type="Resource" id="Resource_fl5yk"]
+metadata/__load_path__ = "res://game/farm/craft/goldsmith.tres"
+
 [sub_resource type="Resource" id="farmstead_goldsmith"]
 script = ExtResource("40_material")
-made_by = ExtResource("5_h7psi")
+made_by = SubResource("Resource_fl5yk")
 first_at = 8
 amount = 15
+
+[sub_resource type="Resource" id="Resource_2kcsh"]
+metadata/__load_path__ = "res://game/farm/craft/workshop.tres"
 
 [sub_resource type="Resource" id="lumber_camp_workshop"]
 script = ExtResource("40_material")
 place = 1
-made_by = ExtResource("3_7n7h2")
+made_by = SubResource("Resource_2kcsh")
 amount = 20
+
+[sub_resource type="Resource" id="Resource_2a7bc"]
+metadata/__load_path__ = "res://game/farm/craft/smelter.tres"
 
 [sub_resource type="Resource" id="lumber_camp_smelter"]
 script = ExtResource("40_material")
 place = 1
-made_by = ExtResource("4_nrqk6")
+made_by = SubResource("Resource_2a7bc")
 first_at = 5
 amount = 40
+
+[sub_resource type="Resource" id="Resource_lbkpm"]
+metadata/__load_path__ = "res://game/farm/craft/sawmill.tres"
 
 [sub_resource type="Resource" id="mine_sawmill"]
 script = ExtResource("40_material")
 place = 2
-made_by = ExtResource("6_34xry")
+made_by = SubResource("Resource_lbkpm")
 first_at = 2
 amount = 20
+
+[sub_resource type="Resource" id="Resource_d7wks"]
+metadata/__load_path__ = "res://game/farm/craft/smelter.tres"
 
 [sub_resource type="Resource" id="mine_smelter"]
 script = ExtResource("40_material")
 place = 2
-made_by = ExtResource("4_nrqk6")
+made_by = SubResource("Resource_d7wks")
 amount = 30
+
+[sub_resource type="Resource" id="Resource_sbn4t"]
+metadata/__load_path__ = "res://game/farm/craft/sawmill.tres"
 
 [sub_resource type="Resource" id="home_sawmill"]
 script = ExtResource("40_material")
 place = 3
-made_by = ExtResource("6_34xry")
+made_by = SubResource("Resource_sbn4t")
 first_at = 4
 amount = 20
 growth = 2.0
 
+[sub_resource type="Resource" id="Resource_ec4kq"]
+metadata/__load_path__ = "res://game/farm/craft/smelter.tres"
+
 [sub_resource type="Resource" id="home_smelter"]
 script = ExtResource("40_material")
 place = 3
-made_by = ExtResource("4_nrqk6")
+made_by = SubResource("Resource_ec4kq")
 first_at = 7
 amount = 40
 growth = 2.0
 
+[sub_resource type="Resource" id="Resource_lyp6m"]
+metadata/__load_path__ = "res://game/farm/craft/sawmill.tres"
+
 [sub_resource type="Resource" id="craft_sawmill"]
 script = ExtResource("40_material")
 place = 4
-made_by = ExtResource("6_34xry")
+made_by = SubResource("Resource_lyp6m")
 first_at = 2
 amount = 40
+
+[sub_resource type="Resource" id="Resource_keoum"]
+metadata/__load_path__ = "res://game/farm/craft/smelter.tres"
 
 [sub_resource type="Resource" id="craft_smelter"]
 script = ExtResource("40_material")
 place = 4
-made_by = ExtResource("4_nrqk6")
+made_by = SubResource("Resource_keoum")
 amount = 40
+
+[sub_resource type="Resource" id="Resource_nl81s"]
+metadata/__load_path__ = "res://game/farm/craft/seed_house.tres"
+
+[sub_resource type="Resource" id="Resource_ge380"]
+metadata/__load_path__ = "res://game/farm/craft/workshop.tres"
+
+[sub_resource type="Resource" id="Resource_4rn2l"]
+metadata/__load_path__ = "res://game/farm/craft/sawmill.tres"
+
+[sub_resource type="Resource" id="Resource_6l5fi"]
+metadata/__load_path__ = "res://game/farm/craft/smelter.tres"
+
+[sub_resource type="Resource" id="Resource_xs4e5"]
+metadata/__load_path__ = "res://game/farm/craft/goldsmith.tres"
+
+[sub_resource type="Resource" id="Resource_kef56"]
+metadata/__load_path__ = "res://game/farm/craft/library.tres"
+
+[sub_resource type="Resource" id="Resource_a8aoq"]
+metadata/__load_path__ = "res://game/farm/homes/house.tres"
+
+[sub_resource type="Resource" id="Resource_jxy81"]
+metadata/__load_path__ = "res://game/farm/homes/manor.tres"
 
 [sub_resource type="Resource" id="hut_needs"]
 script = ExtResource("50_needs")
 food = 40.0
 wood = 2.0
 
+[sub_resource type="Resource" id="Resource_3wuwn"]
+metadata/__load_path__ = "res://game/farm/craft/library.tres"
+
+[sub_resource type="Resource" id="Resource_ohtv5"]
+metadata/__load_path__ = "res://game/farm/minerals/coal.tres"
+
+[sub_resource type="Resource" id="Resource_i5vrj"]
+metadata/__load_path__ = "res://game/farm/minerals/iron_ore.tres"
+
+[sub_resource type="Resource" id="Resource_x8oa7"]
+metadata/__load_path__ = "res://game/farm/minerals/gold_ore.tres"
+
+[sub_resource type="Resource" id="Resource_hl7cx"]
+metadata/__load_path__ = "res://game/farm/minerals/star_iron.tres"
+
+[sub_resource type="Resource" id="Resource_240yh"]
+metadata/__load_path__ = "res://game/farm/minerals/salt.tres"
+
+[sub_resource type="Resource" id="Resource_q4lur"]
+metadata/__load_path__ = "res://game/farm/craft/workshop.tres"
+
 [resource]
 script = ExtResource("1_script")
-farmstead_tiers = Array[ExtResource("1_ladcr")]([ExtResource("9_5cb6t")])
-lumber_camp_tiers = Array[ExtResource("1_ladcr")]([ExtResource("13_1sd1d")])
+farmstead_tiers = [ExtResource("9_5cb6t")]
+lumber_camp_tiers = [ExtResource("13_1sd1d")]
 hut_needs = SubResource("hut_needs")
-homes = Array[ExtResource("6_qctgt")]([ExtResource("7_1yj2x"), ExtResource("8_xb7cs")])
-knowledge_source = ExtResource("10_qs33e")
-discoveries = Array[ExtResource("11_1lqn5")]([ExtResource("12_ldcrk"), ExtResource("13_yb3sc"), ExtResource("14_sdw0n"), ExtResource("15_4j4fy"), ExtResource("16_oc0sp"), ExtResource("17_4vlap"), ExtResource("18_4lkxm"), ExtResource("19_route"), ExtResource("20_insul"), ExtResource("21_dry"), ExtResource("22_terr"), ExtResource("29_starmetal"), ExtResource("35_salting")])
+homes = [SubResource("Resource_a8aoq"), SubResource("Resource_jxy81")]
+knowledge_source = SubResource("Resource_3wuwn")
+discoveries = [ExtResource("12_ldcrk"), ExtResource("13_yb3sc"), ExtResource("14_sdw0n"), ExtResource("15_4j4fy"), ExtResource("16_oc0sp"), ExtResource("17_4vlap"), ExtResource("18_4lkxm"), ExtResource("19_route"), ExtResource("20_insul"), ExtResource("21_dry"), ExtResource("22_terr"), ExtResource("29_starmetal"), ExtResource("35_salting")]
 routing = ExtResource("19_route")
-minerals = Array[ExtResource("6_0cjfd")]([ExtResource("7_qctgt"), ExtResource("8_1yj2x"), ExtResource("9_xb7cs"), ExtResource("23_star"), ExtResource("30_salt")])
-landmarks = Array[ExtResource("24_landdef")]([ExtResource("25_spring"), ExtResource("26_grove"), ExtResource("27_oasis"), ExtResource("28_crater"), ExtResource("31_ice"), ExtResource("32_orchard"), ExtResource("33_flats"), ExtResource("34_road"), ExtResource("36_lake"), ExtResource("37_oak"), ExtResource("38_petrified"), ExtResource("39_cliffs"), ExtResource("40_delve"), ExtResource("41_stones"), ExtResource("42_clay"), ExtResource("43_tower"), ExtResource("44_meadow")])
+landmarks = [ExtResource("25_spring"), ExtResource("26_grove"), ExtResource("27_oasis"), ExtResource("28_crater"), ExtResource("31_ice"), ExtResource("32_orchard"), ExtResource("33_flats"), ExtResource("34_road"), ExtResource("36_lake"), ExtResource("37_oak"), ExtResource("38_petrified"), ExtResource("39_cliffs"), ExtResource("40_delve"), ExtResource("41_stones"), ExtResource("42_clay"), ExtResource("43_tower"), ExtResource("44_meadow")]
 travellers = Array[ExtResource("45_travdef")]([ExtResource("46_wanderer"), ExtResource("47_peddler"), ExtResource("48_merchant"), ExtResource("49_carto"), ExtResource("50_scholar"), ExtResource("51_collector"), ExtResource("52_pilgrim"), ExtResource("53_prospector")])
-mining_equipment = ExtResource("3_7n7h2")
-mine_tiers = Array[ExtResource("1_ladcr")]([ExtResource("14_pcy2u")])
-craft_buildings = Array[ExtResource("1_g84bl")]([ExtResource("2_siisb"), ExtResource("3_7n7h2"), ExtResource("6_34xry"), ExtResource("4_nrqk6"), ExtResource("5_h7psi"), ExtResource("10_qs33e")])
-craft_building_tiers = Array[ExtResource("1_ladcr")]([ExtResource("2_ot71k")])
+minerals = [SubResource("Resource_ohtv5"), SubResource("Resource_i5vrj"), SubResource("Resource_x8oa7"), SubResource("Resource_hl7cx"), SubResource("Resource_240yh")]
+mining_equipment = SubResource("Resource_q4lur")
+mine_tiers = [ExtResource("14_pcy2u")]
+craft_buildings = [SubResource("Resource_nl81s"), SubResource("Resource_ge380"), SubResource("Resource_4rn2l"), SubResource("Resource_6l5fi"), SubResource("Resource_xs4e5"), SubResource("Resource_kef56")]
+craft_building_tiers = [ExtResource("2_ot71k")]
 building_materials = Array[ExtResource("40_material")]([SubResource("farmstead_workshop"), SubResource("farmstead_sawmill"), SubResource("farmstead_smelter"), SubResource("farmstead_goldsmith"), SubResource("lumber_camp_workshop"), SubResource("lumber_camp_smelter"), SubResource("mine_sawmill"), SubResource("mine_smelter"), SubResource("home_sawmill"), SubResource("home_smelter"), SubResource("craft_sawmill"), SubResource("craft_smelter")])
 research = Array[ExtResource("20_upgrade")]([ExtResource("21_faster_growth"), ExtResource("22_better_seed"), ExtResource("23_longer_reach"), ExtResource("24_sickles"), ExtResource("25_sharper_axes"), ExtResource("26_iron_axes"), ExtResource("27_iron_picks"), ExtResource("28_bunk_beds"), ExtResource("29_fine_wages"), ExtResource("30_heavy_hammers"), ExtResource("31_masterwork"), ExtResource("32_finer_saws"), ExtResource("33_timber_frames"), ExtResource("35_cdtpc"), ExtResource("36_lar7a")])

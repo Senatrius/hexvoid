@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://hkf5uvdcscwl"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_u2trq"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/discovery_def.gd" id="2_qcosc"]
+
+[resource]
+script = ExtResource("2_qcosc")
+hex = Vector2(-1, 1)
+id = &"metalworking"
+display_name = "Metalworking"
+description = "Learn how to use metal to produce things"
+metadata/_custom_type_script = "uid://cd17nwy288k42"

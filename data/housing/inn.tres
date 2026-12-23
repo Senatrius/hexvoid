@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://dxofcsejt662l"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_5oip6"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_kjfyu"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_f57cs"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="3_qakkc"]
+[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/housing_spec.gd" id="4_qakkc"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="5_mjfrj"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="7_mjfrj"]
+
+[sub_resource type="Resource" id="Resource_e0rn5"]
+script = ExtResource("4_qakkc")
+accept_travellers = true
+metadata/_custom_type_script = "uid://p38v7317f1x6"
+
+[resource]
+script = ExtResource("5_mjfrj")
+tier = 1
+pop_capacity = 10
+cost = Dictionary[ExtResource("1_5oip6"), float]({
+ExtResource("2_kjfyu"): 1000.0,
+ExtResource("3_qakkc"): 300.0
+})
+reveal_radius = 1
+placement_rules = Array[int]([0])
+upkeep = Dictionary[ExtResource("1_5oip6"), float]({
+ExtResource("3_f57cs"): 60.0,
+ExtResource("7_mjfrj"): 10.0,
+ExtResource("2_kjfyu"): 25.0
+})
+housing = SubResource("Resource_e0rn5")
+metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

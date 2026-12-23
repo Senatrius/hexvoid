@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://d3toml2gsg08v"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_2nijh"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="2_ox6ar"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="3_v8gc1"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/recipe_def.gd" id="4_a35ob"]
+[ext_resource type="Resource" uid="uid://dfnkjjnwfp30j" path="res://data/recipes/gold_bar.tres" id="5_odmls"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/production_spec.gd" id="6_p2eaw"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="7_8iim6"]
+[ext_resource type="Resource" uid="uid://qsxdxoh2et7h" path="res://data/resources/iron_ore.tres" id="8_28331"]
+[ext_resource type="Resource" uid="uid://dlmu21cn1v6op" path="res://data/resources/copper_ore.tres" id="9_1a2l1"]
+[ext_resource type="Resource" uid="uid://vnmev72qtbva" path="res://data/resources/silver_ore.tres" id="10_gupeu"]
+[ext_resource type="Resource" uid="uid://c0068sud1ldak" path="res://data/resources/gold_ore.tres" id="11_ovvce"]
+[ext_resource type="Script" uid="uid://cays5dv5rf5" path="res://data/storage_spec.gd" id="12_mkbqv"]
+
+[sub_resource type="Resource" id="Resource_s3qqf"]
+script = ExtResource("6_p2eaw")
+recipes = Array[ExtResource("4_a35ob")]([ExtResource("5_odmls")])
+metadata/_custom_type_script = "uid://lvuuce1c4q47"
+
+[sub_resource type="Resource" id="Resource_cxklj"]
+script = ExtResource("12_mkbqv")
+capacity = Dictionary[ExtResource("1_2nijh"), float]({
+ExtResource("8_28331"): 2000.0,
+ExtResource("9_1a2l1"): 2000.0,
+ExtResource("10_gupeu"): 2000.0,
+ExtResource("11_ovvce"): 2000.0,
+ExtResource("3_v8gc1"): 5000.0
+})
+metadata/_custom_type_script = "uid://cays5dv5rf5"
+
+[resource]
+script = ExtResource("7_8iim6")
+tier = 1
+cost = Dictionary[ExtResource("1_2nijh"), float]({
+ExtResource("2_ox6ar"): 150.0,
+ExtResource("3_v8gc1"): 300.0
+})
+reveal_radius = 1
+placement_rules = Array[int]([1])
+upkeep = Dictionary[ExtResource("1_2nijh"), float]({
+ExtResource("3_v8gc1"): 20.0
+})
+production = SubResource("Resource_s3qqf")
+storage = SubResource("Resource_cxklj")
+id = &"forge"
+display_name = "Forge"
+description = "Smelts ore into usable pieces of metal"
+map_color = Color(0.7715863, 0.40077612, 0.2790875, 1)
+map_symbol = "F"
+metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

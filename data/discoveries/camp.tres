@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://b7bqgwg1md4p3"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_def4x"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/discovery_def.gd" id="2_ek5qn"]
+
+[resource]
+script = ExtResource("2_ek5qn")
+id = &"camp"
+display_name = "Camp"
+description = "Fire and some basic tools. Everyone has to start somewhere"
+metadata/_custom_type_script = "uid://cd17nwy288k42"

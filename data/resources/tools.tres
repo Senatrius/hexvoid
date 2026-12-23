@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://dj08l1yditlr1"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_eme3p"]
+
+[resource]
+script = ExtResource("1_eme3p")
+gain_method = 1
+storage_scale = 1.0
+id = &"manufacture_tools"
+display_name = "Manufacture Tools"
+metadata/_custom_type_script = "uid://byabai1exl6mu"

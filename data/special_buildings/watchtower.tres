@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://bha0fmgjw5vm5"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_etlhn"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="2_lxmcx"]
+[ext_resource type="Resource" uid="uid://bdh8hyxvvy6f0" path="res://data/special_buildings/lighthouse.tres" id="3_lxmcx"]
+
+[resource]
+script = ExtResource("2_lxmcx")
+tier = 2
+reveal_radius = 4
+placement_rules = Array[int]([4, 1])
+tier_upgrade = ExtResource("3_lxmcx")
+id = &"watchtower"
+display_name = "Watchtower"
+map_color = Color(0.4084535, 0.74191254, 0.6425885, 1)
+map_symbol = "Wt"
+metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"
