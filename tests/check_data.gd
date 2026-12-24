@@ -1,0 +1,113 @@
+extends SceneTree
+## Loads every file in data/ and reports mistakes that Godot itself keeps quiet
+## about: files that don't load, missing or doubled ids, properties the script no
+## longer has, empty recipes and costs in resources that don't exist.
+##
+## Names none of the game's classes, so it works even while some don't compile:
+## godot --headless -s res://tests/check_data.gd
+
+const DATA_FOLDER := "res://data"
+
+var _problems := 0
+# By kind and id, the file that has it.
+var _ids: Dictionary[String, String] = {}
+
+
+func _init() -> void:
+	var paths := _find_files(DATA_FOLDER)
+	for path in paths:
+		_check_file(path)
+	print("%d data files, %d problems" % [paths.size(), _problems])
+	quit(1 if _problems > 0 else 0)
+
+
+func _find_files(folder: String) -> PackedStringArray:
+	var result := PackedStringArray()
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".tres"):
+			result.append(folder.path_join(file))
+	for child in DirAccess.get_directories_at(folder):
+		result.append_array(_find_files(folder.path_join(child)))
+	return result
+
+
+func _check_file(path: String) -> void:
+	var missing := _get_missing_links(path)
+	if not missing.is_empty():
+		_report(path, "links to missing files: " + ", ".join(missing))
+		return
+	var resource := load(path)
+	if resource == null or resource.get_script() == null:
+		_report(path, "doesn't load; its script has an error")
+		return
+	_check_unknown_properties(path, resource)
+	_check_names(path, resource)
+	match _get_kind(resource):
+		&"RecipeDef":
+			_check_recipe(path, resource)
+		&"BuildingDef":
+			_check_building(path, resource)
+
+
+func _get_kind(resource: Resource) -> StringName:
+	return resource.get_script().get_global_name()
+
+
+func _get_missing_links(path: String) -> PackedStringArray:
+	var missing := PackedStringArray()
+	for link in ResourceLoader.get_dependencies(path):
+		# "uid::type::path", or just a path.
+		var target := link.get_slice("::", link.get_slice_count("::") - 1)
+		if not FileAccess.file_exists(target):
+			missing.append(target)
+	return missing
+
+
+## Godot drops a property the script doesn't have without a word, and the next
+## save in the editor deletes it from the file.
+func _check_unknown_properties(path: String, resource: Resource) -> void:
+	var known: Dictionary[String, bool] = {}
+	for property in resource.get_property_list():
+		known[property.name] = true
+	var text := FileAccess.get_file_as_string(path)
+	for line in text.get_slice("[resource]", 1).split("\n"):
+		var name := line.get_slice(" = ", 0)
+		if line.contains(" = ") and name.is_valid_ascii_identifier() and not known.has(name):
+			_report(path, "'%s' isn't in %s and gets lost" % [
+					name, resource.get_script().resource_path.get_file()])
+
+
+func _check_names(path: String, def: Resource) -> void:
+	var id: StringName = def.get(&"id")
+	if id.is_empty():
+		_report(path, "has no id")
+		return
+	if String(def.get(&"display_name")).is_empty():
+		_report(path, "has no display name")
+	var key := "%s/%s" % [_get_kind(def), id]
+	if _ids.has(key):
+		_report(path, "has the same id as %s" % _ids[key])
+	else:
+		_ids[key] = path
+
+
+func _check_recipe(path: String, recipe: Resource) -> void:
+	if recipe.get(&"input").is_empty():
+		_report(path, "uses nothing")
+	if recipe.get(&"output").is_empty():
+		_report(path, "makes nothing")
+
+
+func _check_building(path: String, building: Resource) -> void:
+	var tier: int = building.get(&"tier")
+	var next: Resource = building.get(&"tier_upgrade")
+	if next != null and next.get(&"tier") <= tier:
+		_report(path, "is tier %d but upgrades to %s, tier %d" % [
+				tier, next.get(&"id"), next.get(&"tier")])
+	if building.get(&"housing") != null and building.get(&"pop_capacity") <= 0:
+		_report(path, "is a home without room for anyone")
+
+
+func _report(path: String, problem: String) -> void:
+	_problems += 1
+	print("%s: %s" % [path.trim_prefix(DATA_FOLDER + "/"), problem])

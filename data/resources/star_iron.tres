@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://b6qrwp0at8303"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_res"]
+
+[resource]
+script = ExtResource("1_res")
+storage_scale = 1.0
+tags = Array[int]([5])
+id = &"star_iron"
+display_name = "Star Iron"
+description = "Metal from a fallen star, found only in a meteor crater"

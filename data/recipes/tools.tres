@@ -1,11 +1,18 @@
 [gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://82iknpmvsglg"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_tuo1m"]
-[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="3_05p46"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_res"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_recipe"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_wood"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="4_tools"]
 
 [resource]
-script = ExtResource("3_05p46")
-production_speed = 12.0
-id = &"harvest_seeds"
-display_name = "Harvest Seeds"
-metadata/_custom_type_script = "uid://15cbxl8ol2ih"
+script = ExtResource("2_recipe")
+input = Dictionary[ExtResource("1_res"), float]({
+ExtResource("3_wood"): 2.0
+})
+output = Dictionary[ExtResource("1_res"), float]({
+ExtResource("4_tools"): 1.0
+})
+seconds = 12.0
+id = &"make_tools"
+display_name = "Make Tools"

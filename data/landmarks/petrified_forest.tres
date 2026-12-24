@@ -1,14 +1,14 @@
-[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://bssotv4x1pc0v"]
+[gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://bssotv4x1pc0v"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
-[ext_resource type="Resource" path="res://game/farm/minerals/coal.tres" id="2_mineral"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="2_mineral"]
 
 [resource]
 script = ExtResource("1_land")
 id = &"petrified_forest"
 display_name = "Petrified forest"
 description = "Trees turned to stone: explore it like a cave to mine coal, even in the heat"
-map_letter = "Pf"
+map_symbol = "Pf"
 map_color = Color(0.75, 0.6, 0.45, 1)
 any_climate = false
 climate = 2

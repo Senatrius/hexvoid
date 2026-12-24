@@ -5,7 +5,6 @@ enum Placement {SETTLEMENT, ANY, DEPOSIT, FOREST, MOUNTAIN, WATER}
 @export var tier := 0
 @export var max_level := 0
 @export var pop_capacity := 0
-@export var
 @export var cost: Dictionary[ResourceDef, float] = {}
 @export var reveal_radius := 0
 @export var placement_rules: Array[Placement] = []

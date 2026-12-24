@@ -5,8 +5,9 @@
 [resource]
 script = ExtResource("1_4146l")
 storage_scale = 1.0
-tags = Array[int]([5])
-id = &"gold_ore"
-display_name = "Gold Ore"
-description = "Can be smelted into valuable gold bars"
+gain_method = 1
+tags = Array[int]([3])
+id = &"gold_bar"
+display_name = "Gold Bar"
+description = "Valuable metal"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

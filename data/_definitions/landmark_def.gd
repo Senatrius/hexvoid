@@ -66,7 +66,7 @@ enum Effect {
 @export_range(0, 6) var reach := 2
 @export var amount := 1.0
 ## What a deposit holds.
-@export var mineral: MineralDefinition
+@export var mineral: ResourceDef
 
 
 ## Whether [param hex] is a fitting spot on this land.

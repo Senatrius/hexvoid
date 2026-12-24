@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="ResearchDefinition" format=3 uid="uid://d07jndeuhegui"]
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://d07jndeuhegui"]
 
-[ext_resource type="Resource" path="res://game/farm/craft/workshop.tres" id="1_bylcb"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="1_bylcb"]
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="2_3weyb"]
 
 [resource]
@@ -8,10 +9,10 @@ script = ExtResource("2_3weyb")
 id = &"handcarts"
 display_name = "Handcarts"
 description = "Carriers take 50% more"
-place = 5
 effect = 13
 amount_per_level = 0.5
 max_level = 0
-paid_with = ExtResource("1_bylcb")
-base_cost = 10
+cost = Dictionary[ExtResource("3_res"), float]({
+ExtResource("1_bylcb"): 10.0
+})
 cost_growth = 1.8

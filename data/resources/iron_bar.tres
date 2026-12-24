@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://c7u7s0uuwctq3"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_res"]
+
+[resource]
+script = ExtResource("1_res")
+gain_method = 1
+storage_scale = 1.0
+tags = Array[int]([3])
+id = &"iron_bar"
+display_name = "Iron Bar"
+description = "Strong metal for tools and buildings"

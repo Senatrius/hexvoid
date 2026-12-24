@@ -1,18 +1,20 @@
-[gd_resource type="Resource" script_class="ResearchDefinition" format=3 uid="uid://cxcn2vsikvu20"]
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://cxcn2vsikvu20"]
 
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_n81ed"]
-[ext_resource type="Resource" path="res://game/farm/craft/sawmill.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="2_paid"]
+[ext_resource type="Resource" uid="uid://drrhcahsgmoyq" path="res://data/production/sawmill.tres" id="4_building"]
 
 [resource]
 script = ExtResource("1_n81ed")
 id = &"timber_frames"
 display_name = "Timber frames"
 description = "Building takes less wood"
-place = 4
-craft_building = ExtResource("2_paid")
+building = ExtResource("4_building")
 effect = 12
 amount_per_level = 0.1
 max_level = 0
-paid_with = ExtResource("2_paid")
-base_cost = 8
+cost = Dictionary[ExtResource("3_res"), float]({
+ExtResource("2_paid"): 8.0
+})
 cost_growth = 1.8

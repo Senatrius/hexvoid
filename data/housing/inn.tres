@@ -29,4 +29,6 @@ ExtResource("7_mjfrj"): 10.0,
 ExtResource("2_kjfyu"): 25.0
 })
 housing = SubResource("Resource_e0rn5")
+id = &"inn"
+display_name = "Inn"
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

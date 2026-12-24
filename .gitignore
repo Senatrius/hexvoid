@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# What "git apply" and "patch" leave behind
+*.rej
+*.orig

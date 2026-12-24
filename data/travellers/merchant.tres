@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TravellerDefinition" format=3 uid="uid://c5f0tisvg768o"]
+[gd_resource type="Resource" script_class="TravellerDef" format=3 uid="uid://c5f0tisvg768o"]
 
 [ext_resource type="Script" uid="uid://b6nkex0ri7apl" path="res://data/_definitions/traveller_def.gd" id="1_trav"]
 

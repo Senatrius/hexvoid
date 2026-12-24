@@ -5,6 +5,7 @@
 [ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="3_v8gc1"]
 [ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="4_a35ob"]
 [ext_resource type="Resource" uid="uid://dfnkjjnwfp30j" path="res://data/recipes/gold_bar.tres" id="5_odmls"]
+[ext_resource type="Resource" uid="uid://bktgwe73yfi76" path="res://data/recipes/iron_bar.tres" id="13_iron"]
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="6_p2eaw"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="7_8iim6"]
 [ext_resource type="Resource" uid="uid://qsxdxoh2et7h" path="res://data/resources/iron_ore.tres" id="8_28331"]
@@ -15,7 +16,7 @@
 
 [sub_resource type="Resource" id="Resource_s3qqf"]
 script = ExtResource("6_p2eaw")
-recipes = Array[ExtResource("4_a35ob")]([ExtResource("5_odmls")])
+recipes = Array[ExtResource("4_a35ob")]([ExtResource("13_iron"), ExtResource("5_odmls")])
 metadata/_custom_type_script = "uid://lvuuce1c4q47"
 
 [sub_resource type="Resource" id="Resource_cxklj"]

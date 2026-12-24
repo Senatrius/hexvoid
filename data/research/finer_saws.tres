@@ -1,17 +1,20 @@
-[gd_resource type="Resource" script_class="ResearchDefinition" format=3 uid="uid://cwrk5v41vas22"]
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://cwrk5v41vas22"]
 
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_22i6a"]
-[ext_resource type="Resource" path="res://game/farm/craft/sawmill.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="2_paid"]
+[ext_resource type="Resource" uid="uid://drrhcahsgmoyq" path="res://data/production/sawmill.tres" id="4_building"]
 
 [resource]
 script = ExtResource("1_22i6a")
 id = &"finer_saws"
 display_name = "Finer saws"
 description = "Sawmills work 25% faster"
-place = 4
-craft_building = ExtResource("2_paid")
+building = ExtResource("4_building")
 effect = 11
 amount_per_level = 0.25
 max_level = 0
-paid_with = ExtResource("2_paid")
+cost = Dictionary[ExtResource("3_res"), float]({
+ExtResource("2_paid"): 5.0
+})
 cost_growth = 1.8

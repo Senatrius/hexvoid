@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://biwuqkif066qb"]
+[gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://biwuqkif066qb"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
 
@@ -7,7 +7,7 @@ script = ExtResource("1_land")
 id = &"watchtower_ruin"
 display_name = "Watchtower ruin"
 description = "A tower on the heights: finding it shows the land within 6 hexes and teaches 50 knowledge"
-map_letter = "Wt"
+map_symbol = "Wt"
 map_color = Color(0.95, 0.85, 0.5, 1)
 any_climate = true
 climate = 1

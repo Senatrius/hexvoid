@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="ResearchDefinition" format=3 uid="uid://bvkpfsdh84yw7"]
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://bvkpfsdh84yw7"]
 
 [ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_3vdmk"]
-[ext_resource type="Resource" path="res://game/farm/craft/seed_house.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="2_paid"]
 
 [resource]
 script = ExtResource("1_3vdmk")
@@ -9,5 +10,6 @@ id = &"longer_reach"
 display_name = "Wide farms"
 description = "Farmsteads reach 1 hex further"
 effect = 2
-paid_with = ExtResource("2_paid")
-base_cost = 30
+cost = Dictionary[ExtResource("3_res"), float]({
+ExtResource("2_paid"): 30.0
+})

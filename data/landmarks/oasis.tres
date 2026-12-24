@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://1iv32conughh"]
+[gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://1iv32conughh"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
 
@@ -7,7 +7,7 @@ script = ExtResource("1_land")
 id = &"oasis"
 display_name = "Oasis"
 description = "Water in the heat: the land within 2 hexes is rich soil"
-map_letter = "Oa"
+map_symbol = "Oa"
 map_color = Color(0.35, 0.75, 0.85, 1)
 any_climate = false
 climate = 2

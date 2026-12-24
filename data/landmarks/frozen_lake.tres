@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://bhts3uiqn5g6d"]
+[gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://bhts3uiqn5g6d"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
 
@@ -7,7 +7,7 @@ script = ExtResource("1_land")
 id = &"frozen_lake"
 display_name = "Frozen lake"
 description = "Ice that never thaws: nothing can be built on it, but carriers cross it as fast as on road"
-map_letter = "Fl"
+map_symbol = "Fl"
 map_color = Color(0.8, 0.92, 1, 1)
 any_climate = false
 climate = 3

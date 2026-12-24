@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("2_qcosc")
-hex = Vector2(-1, 1)
+hex = Vector2i(-1, 1)
 id = &"metalworking"
 display_name = "Metalworking"
 description = "Learn how to use metal to produce things"

@@ -9,5 +9,5 @@ storage_scale = 1.0
 tags = Array[int]([2])
 id = &"brick"
 display_name = "Brick"
-description = "Solid, sturdy material for advancecd building construction"
+description = "Solid, sturdy material for advanced building construction"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

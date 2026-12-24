@@ -1,14 +1,14 @@
-[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://c33lbvtm5ciiy"]
+[gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://c33lbvtm5ciiy"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
-[ext_resource type="Resource" path="res://game/farm/minerals/star_iron.tres" id="2_star"]
+[ext_resource type="Resource" uid="uid://b6qrwp0at8303" path="res://data/resources/star_iron.tres" id="2_star"]
 
 [resource]
 script = ExtResource("1_land")
 id = &"meteor_crater"
 display_name = "Meteor crater"
 description = "A fallen star: explore it like a cave to mine star iron, found nowhere else"
-map_letter = "Mc"
+map_symbol = "Mc"
 map_color = Color(0.72, 0.82, 0.95, 1)
 any_climate = true
 climate = 1

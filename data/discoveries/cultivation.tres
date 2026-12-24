@@ -5,8 +5,8 @@
 
 [resource]
 script = ExtResource("2_h610a")
-hex = Vector2(0, 1)
+hex = Vector2i(0, 1)
 id = &"cultivation"
-display_name = "ultivation"
+display_name = "Cultivation"
 description = "Discover the means of planting and harvesting grain"
 metadata/_custom_type_script = "uid://cd17nwy288k42"

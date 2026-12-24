@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://0mu1qn4uvetf"]
+[gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://0mu1qn4uvetf"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
 
@@ -7,7 +7,7 @@ script = ExtResource("1_land")
 id = &"clay_banks"
 display_name = "Clay banks"
 description = "Good clay for bricks and mortar: anything built within 2 hexes costs 30% less"
-map_letter = "Cb"
+map_symbol = "Cb"
 map_color = Color(0.85, 0.5, 0.35, 1)
 any_climate = false
 climate = 2

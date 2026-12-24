@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("2_2tv42")
-hex = Vector2(-1, 0)
+hex = Vector2i(-1, 0)
 id = &"hunting"
 display_name = "Hunting"
 description = "Learn how to track and kill wild animals"

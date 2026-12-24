@@ -1,19 +1,20 @@
 [gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://dfnkjjnwfp30j"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_7hdh8"]
-[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_sac1w"]
-[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="3_vi3if"]
-[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="4_dgbvk"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_res"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_recipe"]
+[ext_resource type="Resource" uid="uid://c0068sud1ldak" path="res://data/resources/gold_ore.tres" id="3_gold_ore"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="4_coal"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="5_gold_bar"]
 
 [resource]
-script = ExtResource("4_dgbvk")
-input = Dictionary[ExtResource("1_7hdh8"), float]({
-ExtResource("2_sac1w"): 3.0
+script = ExtResource("2_recipe")
+input = Dictionary[ExtResource("1_res"), float]({
+ExtResource("3_gold_ore"): 1.0,
+ExtResource("4_coal"): 1.0
 })
-output = Dictionary[ExtResource("1_7hdh8"), float]({
-ExtResource("3_vi3if"): 1.0
+output = Dictionary[ExtResource("1_res"), float]({
+ExtResource("5_gold_bar"): 1.0
 })
-production_speed = 12.0
-id = &"make_planks"
-display_name = "Make Planks"
-metadata/_custom_type_script = "uid://15cbxl8ol2ih"
+seconds = 12.0
+id = &"smelt_gold"
+display_name = "Smelt Gold"

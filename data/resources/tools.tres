@@ -6,6 +6,6 @@
 script = ExtResource("1_eme3p")
 gain_method = 1
 storage_scale = 1.0
-id = &"manufacture_tools"
-display_name = "Manufacture Tools"
+id = &"tools"
+display_name = "Tools"
 metadata/_custom_type_script = "uid://byabai1exl6mu"
