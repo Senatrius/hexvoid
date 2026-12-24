@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://dxofcsejt662l"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_5oip6"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_5oip6"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_kjfyu"]
 [ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_f57cs"]
 [ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="3_qakkc"]
-[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/housing_spec.gd" id="4_qakkc"]
-[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="5_mjfrj"]
+[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/_definitions/housing_spec.gd" id="4_qakkc"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="5_mjfrj"]
 [ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="7_mjfrj"]
 
 [sub_resource type="Resource" id="Resource_e0rn5"]

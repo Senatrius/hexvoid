@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://bdh8hyxvvy6f0"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_4fkl8"]
-[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="2_u4jd2"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_4fkl8"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="2_u4jd2"]
 
 [resource]
 script = ExtResource("2_u4jd2")

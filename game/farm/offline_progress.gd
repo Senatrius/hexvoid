@@ -1,5 +1,4 @@
-class_name OfflineProgress
-extends RefCounted
+class_name OfflineProgress extends RefCounted
 ## Works out what a settlement did while the game was closed. Replaying hours
 ## tick by tick would take far too long, so this uses average production
 ## instead. That is exact enough because nothing gets built while away.

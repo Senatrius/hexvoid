@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://cgebvkl5mhdhb"]
+
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+[ext_resource type="Resource" path="res://game/farm/minerals/salt.tres" id="2_mineral"]
+
+[resource]
+script = ExtResource("1_land")
+id = &"salt_flats"
+display_name = "Salt flats"
+description = "A crust of salt in the heat: explore it like a cave to mine salt, found nowhere else"
+map_letter = "Sf"
+map_color = Color(0.95, 0.95, 0.9, 1)
+any_climate = false
+climate = 2
+spot = 0
+weight = 1.0
+effect = 3
+reach = 0
+amount = 1.0
+mineral = ExtResource("2_mineral")

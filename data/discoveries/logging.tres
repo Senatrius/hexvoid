@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://bw4rulakf0ew1"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_7n8ow"]
-[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/discovery_def.gd" id="2_kxo3i"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_7n8ow"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_kxo3i"]
 
 [resource]
 script = ExtResource("2_kxo3i")

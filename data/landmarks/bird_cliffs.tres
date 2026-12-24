@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://djejluodxajik"]
+
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+
+[resource]
+script = ExtResource("1_land")
+id = &"bird_cliffs"
+display_name = "Bird cliffs"
+description = "Seabirds nest on the rock: fields within 2 hexes give 1 more food per harvest"
+map_letter = "Bc"
+map_color = Color(0.9, 0.9, 0.95, 1)
+any_climate = true
+spot = 1
+effect = 5

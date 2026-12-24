@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://c1n8fxo3ue1ti"]
+
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+
+[resource]
+script = ExtResource("1_land")
+id = &"clover_meadow"
+display_name = "Clover meadow"
+description = "Clover feeds the ground: every 10 minutes the nearest soil within 2 hexes that isn't rich gets better"
+map_letter = "Cm"
+map_color = Color(0.6, 0.9, 0.55, 1)
+climate = 1
+spot = 4
+effect = 13
+reach = 2
+amount = 10.0

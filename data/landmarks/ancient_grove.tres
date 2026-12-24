@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://dv51e8r4hxqh1"]
+
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+
+[resource]
+script = ExtResource("1_land")
+id = &"ancient_grove"
+display_name = "Ancient grove"
+description = "Old trees that keep the forest alive: trees within 2 hexes regrow 4 times faster, but can't be cleared"
+map_letter = "Ag"
+map_color = Color(0.3, 0.75, 0.35, 1)
+any_climate = false
+climate = 1
+spot = 2
+weight = 1.0
+effect = 1
+reach = 2
+amount = 4.0

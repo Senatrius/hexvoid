@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ResearchDefinition" format=3 uid="uid://dlhmljxafcl0l"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_vxyao"]
+[ext_resource type="Resource" path="res://game/farm/craft/goldsmith.tres" id="2_paid"]
+
+[resource]
+script = ExtResource("1_vxyao")
+id = &"fine_wages"
+display_name = "Fine wages"
+description = "Workers get cheaper"
+place = 3
+effect = 10
+amount_per_level = 0.25
+max_level = 0
+paid_with = ExtResource("2_paid")

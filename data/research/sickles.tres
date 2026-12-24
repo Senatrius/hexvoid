@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ResearchDefinition" format=3 uid="uid://nqjl420pi4db"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_raslb"]
+[ext_resource type="Resource" path="res://game/farm/craft/workshop.tres" id="2_paid"]
+
+[resource]
+script = ExtResource("1_raslb")
+id = &"sickles"
+display_name = "Sickles"
+description = "Farm workers harvest 25% faster"
+effect = 3
+amount_per_level = 0.25
+max_level = 0
+paid_with = ExtResource("2_paid")
+cost_growth = 1.8

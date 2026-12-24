@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://bha0fmgjw5vm5"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_etlhn"]
-[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="2_lxmcx"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_etlhn"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="2_lxmcx"]
 [ext_resource type="Resource" uid="uid://bdh8hyxvvy6f0" path="res://data/special_buildings/lighthouse.tres" id="3_lxmcx"]
 
 [resource]

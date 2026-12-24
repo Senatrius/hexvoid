@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://bp60ubysfmlk1"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_j0qoy"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_j0qoy"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_vybx5"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="3_ayy4m"]
-[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/recipe_def.gd" id="3_fyvlr"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="3_fyvlr"]
 
 [resource]
 script = ExtResource("3_fyvlr")

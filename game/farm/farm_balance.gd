@@ -18,7 +18,6 @@ extends Resource
 @export_range(1.0, 3.0, 0.01) var farmland_cost_growth := 1.6
 ## Price increase of all further farmland for each extra farmstead. Without it,
 ## every new farmstead would make fields cheap again.
-@export_range(1.0, 10.0, 0.01) var farmland_cost_per_farmstead := 2.0
 
 @export_group("Farmsteads")
 ## How many hexes away a farmstead makes farmland grow on its own.

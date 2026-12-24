@@ -1,13 +1,18 @@
 [gd_resource type="Resource" script_class="TileDef" format=3 uid="uid://ckb7bfx4i8x5d"]
 
-[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/tile_def.gd" id="1_5jwrw"]
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_bp20s"]
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="1_5jwrw"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_bp20s"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_q234v"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_fepyh"]
 
 [resource]
 script = ExtResource("1_5jwrw")
 allowed_ground = Array[int]([1])
 allowed_soil = Array[int]([0, 1, 2])
 allowed_climate = Array[int]([3, 0, 1, 2, 4])
+cost = Dictionary[ExtResource("1_bp20s"), float]({
+ExtResource("2_q234v"): 64.0
+})
 id = &"grain_field"
 display_name = "Grain field"
 map_color = Color(0.9476389, 0.714242, 0.26702145, 1)

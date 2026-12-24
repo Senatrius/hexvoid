@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://u2wr0t7pq56k"]
+
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+
+[resource]
+script = ExtResource("1_land")
+id = &"hot_spring"
+display_name = "Hot spring"
+description = "Warm water from the mountain: the cold land within 2 hexes is as mild as temperate land, so fields grow at full speed and homes burn no extra fuel"
+map_letter = "Hs"
+map_color = Color(0.95, 0.55, 0.45, 1)
+any_climate = false
+climate = 0
+spot = 1
+weight = 1.0
+effect = 0
+reach = 2
+amount = 1.0

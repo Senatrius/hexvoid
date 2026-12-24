@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://drrhcahsgmoyq"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_y2pt3"]
-[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/recipe_def.gd" id="2_6f7ro"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_y2pt3"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_6f7ro"]
 [ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_303ai"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_fexko"]
-[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/discovery_def.gd" id="4_4u53m"]
-[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/production_spec.gd" id="4_fexko"]
-[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="5_4u53m"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="4_4u53m"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="4_fexko"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="5_4u53m"]
 [ext_resource type="Resource" uid="uid://bw4rulakf0ew1" path="res://data/discoveries/logging.tres" id="5_o80c8"]
 [ext_resource type="Resource" uid="uid://bp60ubysfmlk1" path="res://data/recipes/planks.tres" id="5_x5a5w"]
 

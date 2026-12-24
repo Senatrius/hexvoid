@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LandmarkDefinition" format=3 uid="uid://do551x3vnim7a"]
+
+[ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+
+[resource]
+script = ExtResource("1_land")
+id = &"ice_cave"
+display_name = "Ice cave"
+description = "Natural cold storage: storehouses within 2 hexes raise the food cap twice as much"
+map_letter = "Ic"
+map_color = Color(0.7, 0.9, 1, 1)
+any_climate = false
+climate = 3
+spot = 1
+weight = 1.0
+effect = 4
+reach = 2
+amount = 1.0

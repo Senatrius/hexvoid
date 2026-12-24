@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://da8ti1nn8ttr5"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_eojot"]
-[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/recipe_def.gd" id="2_2qsca"]
-[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="2_aq85r"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_eojot"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_2qsca"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="2_aq85r"]
 [ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_s3qqf"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_5fg66"]
-[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/production_spec.gd" id="3_cbjf0"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="3_cbjf0"]
 [ext_resource type="Resource" uid="uid://cb4ujday8spf" path="res://data/recipes/seed.tres" id="3_wbs18"]
 
 [sub_resource type="Resource" id="Resource_s3qqf"]

@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://sdoug2f21agi"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_j1ids"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_j1ids"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_wvt6a"]
 [ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_ti82r"]
-[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="4_4nmjt"]
-[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/housing_spec.gd" id="4_e0rn5"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="4_4nmjt"]
+[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/_definitions/housing_spec.gd" id="4_e0rn5"]
 [ext_resource type="Resource" uid="uid://bsrb3daugwh1e" path="res://data/housing/manor.tres" id="6_md7r0"]
 
 [sub_resource type="Resource" id="Resource_e0rn5"]

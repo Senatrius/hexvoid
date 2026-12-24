@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TravellerDefinition" format=3 uid="uid://y6lxva8nfnih"]
+
+[ext_resource type="Script" uid="uid://b6nkex0ri7apl" path="res://data/_definitions/traveller_def.gd" id="1_trav"]
+
+[resource]
+script = ExtResource("1_trav")
+id = &"scholar"
+display_name = "Scholar"
+names = PackedStringArray("Master Orrin", "Lidia", "Brother Cal")
+greeting = "%s, a wandering scholar, offers to teach for a meal"
+return_greeting = "%s returns with more to teach"
+kind = 4
+weight = 0.8
+price_factor = 1.5
+amount_share = 0.15

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TravellerDefinition" format=3 uid="uid://cuna1wxnyi8ts"]
+
+[ext_resource type="Script" uid="uid://b6nkex0ri7apl" path="res://data/_definitions/traveller_def.gd" id="1_trav"]
+
+[resource]
+script = ExtResource("1_trav")
+id = &"pilgrim"
+display_name = "Pilgrim"
+names = PackedStringArray("Sister Amaia", "Tobin")
+greeting = "%s, a pilgrim, offers a blessing for some food"
+return_greeting = "%s stops again on the way to the shrine"
+kind = 6
+weight = 0.6
+price_factor = 1.0
+amount_share = 0.05
+amount = 0.1
+duration_minutes = 5.0

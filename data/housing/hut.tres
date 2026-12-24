@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://cmlao43c5ro7y"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_og46y"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_og46y"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_jbbrg"]
-[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/building_def.gd" id="2_m22ec"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="2_m22ec"]
 [ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_laesn"]
-[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/housing_spec.gd" id="4_hht1s"]
+[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/_definitions/housing_spec.gd" id="4_hht1s"]
 [ext_resource type="Resource" uid="uid://sdoug2f21agi" path="res://data/housing/house.tres" id="6_umgns"]
 
 [sub_resource type="Resource" id="Resource_3wuwn"]

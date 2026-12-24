@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://cb4ujday8spf"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/resource_def.gd" id="1_d2v4i"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_d2v4i"]
 [ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="2_l7nqv"]
-[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/recipe_def.gd" id="2_wxipu"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_wxipu"]
 
 [resource]
 script = ExtResource("2_wxipu")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TravellerDefinition" format=3 uid="uid://ce2mtdrl7gead"]
+
+[ext_resource type="Script" uid="uid://b6nkex0ri7apl" path="res://data/_definitions/traveller_def.gd" id="1_trav"]
+
+[resource]
+script = ExtResource("1_trav")
+id = &"cartographer"
+display_name = "Cartographer"
+names = PackedStringArray("Ysolde", "Kester")
+greeting = "%s, a cartographer, knows the land beyond your sight, for a price"
+return_greeting = "%s has new maps to sell"
+kind = 3
+weight = 0.8
+price_factor = 1.0
+amount_share = 0.15
