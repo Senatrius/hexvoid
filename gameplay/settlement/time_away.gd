@@ -109,7 +109,8 @@ func _get_gathered_per_second(speed: float) -> Dictionary[ResourceDef, float]:
 		var taken := _take(growth, spots, harvests)
 		for i in spots.size():
 			Amounts.add_all(made, Amounts.times(
-					_settlement.land.get_yield(spots[i].tile, spots[i].hex), taken[i]))
+					_settlement.land.get_yield(spots[i].tile, spots[i].hex),
+					taken[i] * _settlement.work_speed.get_output_factor(building)))
 		var carried := _get_carried_per_second(building)
 		Amounts.add_all(result, Amounts.times(made,
 				minf(1.0, carried / maxf(Amounts.total(made), 0.000001))))

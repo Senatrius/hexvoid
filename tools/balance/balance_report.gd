@@ -5,6 +5,7 @@ class_name BalanceReport extends RefCounted
 const STATE_MINUTES: Array[int] = [5, 10, 20, 30, 45, 60, 90, 120]
 
 var hours := 0.0
+var played := 0.0
 ## For tests, which only care about the result.
 var is_quiet := false
 
@@ -17,8 +18,9 @@ func _init(world: World) -> void:
 	_world = world
 
 
-func note_time(now: float) -> void:
+func note_time(now: float, now_played: float) -> void:
 	hours = now
+	played = now_played
 	if _next_state < STATE_MINUTES.size() and hours * 60.0 >= STATE_MINUTES[_next_state]:
 		_next_state += 1
 		print_state("playing")
@@ -66,7 +68,11 @@ func print_summary() -> void:
 
 
 func _get_time() -> String:
-	var minutes := floori(hours * 60.0)
+	return "%s (%s played)" % [_to_clock(hours), _to_clock(played)]
+
+
+static func _to_clock(time: float) -> String:
+	var minutes := floori(time * 60.0)
 	return "%02d:%02d" % [floori(minutes / 60.0), minutes % 60]
 
 

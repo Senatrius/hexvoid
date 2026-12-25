@@ -17,8 +17,8 @@ climates = Array[int]([3, 0])
 script = ExtResource("4_dtvw5")
 hex = Vector2i(1, -3)
 cost = Dictionary[ExtResource("1_s2usj"), float]({
-ExtResource("2_8q4wl"): 450.0,
-ExtResource("3_hju36"): 250.0
+ExtResource("2_8q4wl"): 1800.0,
+ExtResource("3_hju36"): 900.0
 })
 needs_place = 1
 modifiers = Array[ExtResource("6_kj408")]([SubResource("Resource_fbu56")])

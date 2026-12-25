@@ -13,6 +13,8 @@ const DAY: Array[Vector2] = [Vector2(2.0, 0.75), Vector2(4.0, 1.0), Vector2(8.0,
 
 ## Since the start, breaks included.
 var hours := 0.0
+## Only the time spent playing.
+var played := 0.0
 var world: World
 var player: SimulatedPlayer
 var report: BalanceReport
@@ -44,7 +46,8 @@ func _play_session(length: float) -> void:
 		world.tick(TICK)
 		player.play(TICK)
 		hours += TICK / 3600.0
-		report.note_time(hours)
+		played += TICK / 3600.0
+		report.note_time(hours, played)
 		ticked.emit()
 
 
@@ -52,5 +55,5 @@ func _take_break(length: float) -> void:
 	report.note_break(length)
 	world.pass_time(length * 3600.0)
 	hours += length
-	report.note_time(hours)
+	report.note_time(hours, played)
 	report.print_state("back")

@@ -43,9 +43,10 @@ func get_output_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef
 	var output: Dictionary[ResourceDef, float] = {}
 	var share := minf(1.0, building.worker_count * _speed.get_speed(building)
 			/ maxf(_get_work_per_second(building), 0.000001))
+	var per_minute := share * 60.0 * _speed.get_output_factor(building)
 	for spot in _land.get_spots_of(building):
 		Amounts.add_all(output, Amounts.times(_land.get_yield(spot.tile, spot.hex),
-				share * 60.0 * _land.get_growth_per_second(spot.tile, spot.hex)))
+				per_minute * _land.get_growth_per_second(spot.tile, spot.hex)))
 	return output
 
 
@@ -115,7 +116,8 @@ func _gather_next(building: BuildingInstance, crew: Crew, spots: Array[Land.Spot
 		var index := (crew.next + step) % spots.size()
 		var spot := spots[index]
 		if _land.is_ready(spot.tile, spot.hex):
-			_stores.add(building.position, _land.gather(spot.tile, spot.hex))
+			_stores.add(building.position, Amounts.times(_land.gather(spot.tile, spot.hex),
+					_speed.get_output_factor(building)))
 			crew.next = (index + 1) % spots.size()
 			return spot
 	return null

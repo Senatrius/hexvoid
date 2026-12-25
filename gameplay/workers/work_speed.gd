@@ -1,5 +1,6 @@
 class_name WorkSpeed extends RefCounted
-## How fast the workers of one building work, everything included.
+## How fast the workers of one building work, everything included, and how much
+## they get done each time.
 
 var _upkeep: Upkeep
 var _modifiers: Modifiers
@@ -20,5 +21,10 @@ func get_speed(building: BuildingInstance) -> float:
 
 ## Without shortages: only upgrades and bonuses.
 func get_skill(building: BuildingInstance) -> float:
-	return (1.0 + building.level * _rules.speed_per_level) * _modifiers.get_factor(
+	return _rules.get_speed_factor(building.level) * _modifiers.get_factor(
 			ModifierDef.Stat.WORK_SPEED, building.definition, building.position)
+
+
+## Times more that every harvest, piece or batch gives here.
+func get_output_factor(building: BuildingInstance) -> float:
+	return _rules.get_output_factor(building.level)

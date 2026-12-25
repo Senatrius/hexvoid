@@ -130,6 +130,8 @@ func _start_busy_settlement() -> void:
 	game.put(&"hut", Vector2i(-1, 0))
 	# More than the mines can supply, so its share of the ore matters.
 	game.put(&"smith", Vector2i(0, 1), 3)
+	for building in game.settlement.buildings.get_workplaces():
+		building.level = 10
 
 
 func _compare(loaded: World, when: String, tolerance: float) -> void:

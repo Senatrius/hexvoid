@@ -12,10 +12,10 @@ var _possible: Dictionary[ResourceDef, float] = {}
 func _init(settlement: Settlement) -> void:
 	for building in settlement.buildings.get_workplaces():
 		Amounts.add_all(per_minute, get_output(settlement, building))
-		var by_one := get_output_of_one(settlement, building)
-		for resource in by_one:
-			_possible[resource] = maxf(_possible.get(resource, 0.0), by_one[resource])
+		_note_possible(get_output_of_one(settlement, building))
 		if building.definition.production != null:
+			for other in settlement.production.get_recipes(building):
+				_note_possible(_get_output_of_recipe(settlement, building, other))
 			var recipe := settlement.production.get_recipe(building)
 			var batches := building.worker_count * 60.0 / recipe.seconds \
 					* settlement.work_speed.get_speed(building)
@@ -42,11 +42,27 @@ static func get_output_of_one(settlement: Settlement,
 	return output
 
 
+## [constant NEVER] for what the camp can't even hold.
 func get_minutes_until(cost: Dictionary[ResourceDef, float], storage: CampStorage) -> float:
 	var minutes := 0.0
 	for resource in cost:
+		if cost[resource] > storage.get_capacity(resource):
+			return NEVER
 		var missing := cost[resource] - storage.get_amount(resource.id)
 		if missing > Stockpile.CLOSE_ENOUGH:
 			var gain := maxf(per_minute.get(resource, 0.0), _possible.get(resource, 0.0))
 			minutes = maxf(minutes, NEVER if gain <= 0.0 else missing / gain)
 	return minutes
+
+
+func _note_possible(output: Dictionary[ResourceDef, float]) -> void:
+	for resource in output:
+		_possible[resource] = maxf(_possible.get(resource, 0.0), output[resource])
+
+
+# A single worker's, also for a recipe that isn't picked now.
+static func _get_output_of_recipe(settlement: Settlement, building: BuildingInstance,
+		recipe: RecipeDef) -> Dictionary[ResourceDef, float]:
+	return Amounts.times(recipe.output, building.definition.production.output_factor
+			* settlement.work_speed.get_output_factor(building)
+			* settlement.work_speed.get_speed(building) * 60.0 / recipe.seconds)

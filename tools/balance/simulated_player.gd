@@ -17,6 +17,8 @@ const NEW := 12.0
 ## Things that cost less than this share of the stock are bought on the side, even
 ## while saving for something big.
 const SMALL_CHANGE := 0.1
+## Wishes of at least this value, such as room or workers, may delay the next unlock.
+const WORTH_A_DELAY := 3.0
 
 var _world: World
 var _settlement: Settlement
@@ -29,6 +31,8 @@ var _played := 0.0
 var _clicks := 0.0
 var _next_purchase := 0.0
 var _next_plan := 0.0
+# Something new costs more than the camp can hold, so it needs storehouses first.
+var _is_kept_from_something_new := false
 # Wishes that turned out to be impossible, such as no site, with when to try again.
 var _given_up: Dictionary[String, float] = {}
 ## Things it doesn't look at, by wish id. Used while their price is being decided.
@@ -67,6 +71,9 @@ func get_wishes() -> Array[Wish]:
 	_wish_for_better_buildings(wishes)
 	wishes = wishes.filter(func(wish: Wish) -> bool:
 		return not held_back.has(wish.id) and _given_up.get(wish.id, 0.0) <= _played)
+	_is_kept_from_something_new = wishes.any(func(wish: Wish) -> bool:
+		return wish.value >= NEW and wish.cost.keys().any(func(resource: ResourceDef) -> bool:
+			return wish.cost[resource] > _settlement.storage.get_capacity(resource)))
 	var income := Income.new(_settlement)
 	var scores: Dictionary[Wish, float] = {}
 	for wish in wishes:
@@ -106,14 +113,26 @@ func _do_free_things() -> void:
 
 func _buy_something() -> void:
 	var wishes := get_wishes()
+	var unlocks := _get_next_unlocks(wishes)
+	wishes = wishes.filter(func(wish: Wish) -> bool:
+		return wish.value >= WORTH_A_DELAY or unlocks.all(_is_small_change.bind(wish)))
 	if wishes.is_empty():
 		return
 	if _try(wishes[0]):
 		return
 	# Saving for that one, but small things that don't delay it are fine.
 	for wish in wishes.slice(1):
-		if _is_small_change(wish, wishes[0]) and _try(wish):
+		if _is_small_change(wishes[0], wish) and _try(wish):
 			return
+
+
+## Everything new that fits in the camp, the closest first. Levels and research must
+## not eat up what is saved for it.
+func _get_next_unlocks(wishes: Array[Wish]) -> Array[Wish]:
+	var income := Income.new(_settlement)
+	return wishes.filter(func(wish: Wish) -> bool:
+		return wish.value >= NEW \
+				and income.get_minutes_until(wish.cost, _settlement.storage) < Income.NEVER)
 
 
 func _try(wish: Wish) -> bool:
@@ -126,7 +145,7 @@ func _try(wish: Wish) -> bool:
 	return true
 
 
-func _is_small_change(wish: Wish, goal: Wish) -> bool:
+func _is_small_change(goal: Wish, wish: Wish) -> bool:
 	return wish.cost.keys().all(func(resource: ResourceDef) -> bool:
 		var stock := _settlement.storage.get_amount(resource.id)
 		var spare: float = stock - goal.cost.get(resource, 0.0)
@@ -140,7 +159,18 @@ func _plan_workers() -> void:
 			for recipe in _settlement.production.get_recipes(building):
 				if not recipes.has(recipe):
 					recipes.append(recipe)
-	_planner.assign(get_wishes().slice(0, 5), recipes)
+	var wishes := get_wishes()
+	var goals := wishes.slice(0, 5)
+	for unlock: Wish in _get_next_unlocks(wishes).slice(0, 2):
+		if not goals.has(unlock):
+			goals.push_front(unlock)
+	# Something never made before is worth a try, if only to see what it is for.
+	for recipe in recipes:
+		if not _settlement.storage.is_known(recipe.output) \
+				and _settlement.storage.is_known(recipe.input):
+			goals.push_front(Wish.new("try " + recipe.id, Amounts.times(recipe.output, 100.0),
+					NEW, Callable()))
+	_planner.assign(goals, recipes)
 
 
 # --- Wishes ---
@@ -180,7 +210,7 @@ func _get_building_value(building: BuildingDef) -> float:
 	if building.housing != null:
 		return 4.0 if not _settlement.workforce.has_room() and not _is_short_of_food() else 0.0
 	if building.storage != null and building.production == null:
-		return 4.0 if _is_storage_too_small() else 0.0
+		return NEW if _is_kept_from_something_new else (4.0 if _is_storage_too_small() else 0.0)
 	if building.reveal_radius >= 4:
 		return 4.0 if _needs_to_explore() else 0.0
 	if building.gathering != null:
@@ -231,9 +261,15 @@ func _wish_for_better_buildings(wishes: Array[Wish]) -> void:
 					_settlement.construction.rebuild.bind(hex)))
 		if _settlement.upgrades.can_have_levels(building):
 			wishes.append(Wish.new("upgrade " + building.definition.id,
-					_settlement.upgrades.get_cost(building.level, building), 0.5,
+					_settlement.upgrades.get_cost(building.level, building),
+					_get_level_value(building.level),
 					func() -> bool:
 						return _settlement.upgrades.buy(building, BuyAmount.levels(1)) > 0))
+
+
+# The closer the next milestone, the more one wants to get there.
+func _get_level_value(level: int) -> float:
+	return 0.5 if _catalog.rules.buildings.get_next_milestone(level) - level > 3 else 1.0
 
 
 func _build(building: BuildingDef) -> bool:

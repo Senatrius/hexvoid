@@ -37,6 +37,30 @@ func assign(wishes: Array[Wish], recipes: Array[RecipeDef]) -> void:
 		if best == null:
 			break
 		best.add_worker()
+	_use_the_rest(workplaces)
+
+
+# Nobody leaves people standing around, least of all before a break. Workshops come
+# first, because what they make is always short sooner or later.
+func _use_the_rest(workplaces: Array[BuildingInstance]) -> void:
+	var by_kind := workplaces.duplicate()
+	by_kind.sort_custom(func(a: BuildingInstance, b: BuildingInstance) -> bool:
+		return a.definition.production != null and b.definition.production == null)
+	for building: BuildingInstance in by_kind:
+		var has_room := _settlement.goods.get_products(building).any(
+				func(resource: ResourceDef) -> bool:
+					return _settlement.storage.get_room(resource) > 0.0)
+		while has_room and not _is_full(building) and _settlement.workforce.get_idle_count() > 0:
+			building.add_worker()
+
+
+# Whether an ingredient is running out already.
+func _is_using_up(building: BuildingInstance) -> bool:
+	var income := Income.new(_settlement)
+	return _settlement.goods.get_ingredients(building).any(
+			func(resource: ResourceDef) -> bool:
+				return income.per_minute.get(resource, 0.0) <= 0.0 and _settlement.storage \
+						.get_amount(resource.id) < 0.2 * _settlement.storage.get_capacity(resource))
 
 
 # How much more of everything it takes, ingredients of ingredients included.
@@ -128,11 +152,11 @@ func _get_minutes_of_work(building: BuildingInstance,
 	return minutes
 
 
-# More workers would only stand around: nothing left to gather, or the carrier
-# can't take more.
+# More workers would only stand around: nothing left to gather or to work with, or
+# the carrier can't take more.
 func _is_full(building: BuildingInstance) -> bool:
 	if building.definition.production != null:
-		return building.worker_count >= 8
+		return building.worker_count >= 8 or _is_using_up(building)
 	if building.definition.is_mine():
 		return building.worker_count > 0 and Amounts.total(Income.get_output(
 				_settlement, building)) >= _settlement.carriers.get_carried_per_minute(

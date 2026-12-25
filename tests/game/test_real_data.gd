@@ -55,6 +55,21 @@ func test_full_storage_always_pays_for_the_next_storehouse() -> void:
 		game.current.buildings.build(storehouse, Vector2i(100 + x, 0))
 
 
+## A player who happens to find iron last has to get there without any. Full storage
+## always pays for more of it, so the amounts don't matter, only what it takes.
+func test_the_way_to_iron_never_needs_iron() -> void:
+	var iron := catalog.resources[&"iron_bar"]
+	var way: Array[DataDef] = [catalog.discoveries[&"metalworking"],
+			catalog.buildings[&"forge"], catalog.buildings[&"mines"],
+			catalog.buildings[&"watchtower"], catalog.buildings[&"storehouse"]]
+	for def in way:
+		check(not def.cost.has(iron), "price of %s" % def.id)
+	for building: BuildingDef in [catalog.buildings[&"mines"], catalog.buildings[&"watchtower"],
+			catalog.buildings[&"storehouse"]]:
+		check(building.later_costs.all(func(later: LaterCost) -> bool:
+			return later.resource != iron), "later ones of %s" % building.id)
+
+
 func test_new_maps_are_playable() -> void:
 	for map_seed in 12:
 		var world := _start_game(map_seed)

@@ -15,9 +15,9 @@ tier = 2
 reveal_radius = 5
 placement_rules = Array[int]([4, 1])
 cost = Dictionary[ExtResource("1_4fkl8"), float]({
-ExtResource("2_nm63k"): 14000.0,
-ExtResource("3_1fyn0"): 1000.0,
-ExtResource("4_iqxee"): 800.0
+ExtResource("2_nm63k"): 900000.0,
+ExtResource("3_1fyn0"): 80000.0,
+ExtResource("4_iqxee"): 80000.0
 })
 cost_growth = 2.0
 id = &"lighthouse"

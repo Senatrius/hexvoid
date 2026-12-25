@@ -85,7 +85,7 @@ func set_recipe(building: BuildingInstance, recipe: RecipeDef) -> bool:
 ## What one batch makes in this building.
 func get_batch(building: BuildingInstance) -> Dictionary[ResourceDef, float]:
 	return Amounts.times(get_recipe(building).output,
-			building.definition.production.output_factor)
+			building.definition.production.output_factor * _speed.get_output_factor(building))
 
 
 # --- Working ---

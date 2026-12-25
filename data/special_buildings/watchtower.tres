@@ -18,9 +18,9 @@ placement_rules = Array[int]([4, 1])
 tier_upgrade = ExtResource("3_lxmcx")
 built_after = ExtResource("1_egsvw")
 cost = Dictionary[ExtResource("1_etlhn"), float]({
-ExtResource("3_idtvg"): 500.0,
-ExtResource("4_0jc3i"): 50.0,
-ExtResource("5_5rpjj"): 10.0
+ExtResource("3_idtvg"): 800.0,
+ExtResource("4_0jc3i"): 80.0,
+ExtResource("5_5rpjj"): 30.0
 })
 cost_growth = 1.5
 id = &"watchtower"

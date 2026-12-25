@@ -66,10 +66,11 @@ func get_output_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef
 
 ## What comes up on average with every piece of the main kind.
 func get_output_per_piece(building: BuildingInstance) -> Dictionary[ResourceDef, float]:
-	var output: Dictionary[ResourceDef, float] = {get_deposit(building): 1.0}
+	var factor := _speed.get_output_factor(building)
+	var output: Dictionary[ResourceDef, float] = {get_deposit(building): factor}
 	var second := get_second_deposit(building)
 	if second != null:
-		output[second] = building.definition.gathering.second_deposit_share
+		output[second] = building.definition.gathering.second_deposit_share * factor
 	return output
 
 
@@ -90,7 +91,7 @@ func _dig(building: BuildingInstance, pieces: float) -> void:
 	building.progress += pieces
 	while building.progress >= DONE:
 		building.progress = maxf(building.progress - 1.0, 0.0)
-		_stores.add(hex, {get_deposit(building): 1.0})
+		_stores.add(hex, {get_deposit(building): _speed.get_output_factor(building)})
 		_dig_second(building)
 		produced.emit(hex)
 
@@ -101,7 +102,7 @@ func _dig_second(building: BuildingInstance) -> void:
 		return
 	var hex := building.position
 	var progress: float = _second_progress.get(hex, 0.0) \
-			+ building.definition.gathering.second_deposit_share
+			+ get_output_per_piece(building)[second]
 	while progress >= DONE:
 		progress = maxf(progress - 1.0, 0.0)
 		_stores.add(hex, {second: 1.0})

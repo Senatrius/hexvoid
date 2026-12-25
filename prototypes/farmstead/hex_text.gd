@@ -94,11 +94,16 @@ func describe_upgrade(hex: Vector2i, amount: BuyAmount) -> String:
 	var cost := plan.cost if plan.levels > 0 \
 			else _settlement.upgrades.get_cost(building.level, building)
 	var levels := maxi(plan.levels, 1)
-	return "Upgrade to level %d: workers here +%s%% faster (%s)\nNow: +%s%%" % [
+	var rules := _world.catalog.rules.buildings
+	return ("Upgrade to level %d: workers here +%s%% faster (%s)\n"
+			+ "Now: +%s%% speed, +%s%% output\nLevel %d: +%s%% output") % [
 			building.level + levels,
-			CostText.percent(_world.catalog.rules.buildings.speed_per_level * levels),
+			CostText.percent(rules.speed_per_level * levels),
 			CostText.cost(cost),
-			CostText.percent(_settlement.work_speed.get_skill(building) - 1.0)]
+			CostText.percent(_settlement.work_speed.get_skill(building) - 1.0),
+			CostText.percent(rules.get_output_factor(building.level) - 1.0),
+			rules.get_next_milestone(building.level),
+			CostText.percent(rules.output_per_milestone)]
 
 
 func describe_demolition(hex: Vector2i) -> String:

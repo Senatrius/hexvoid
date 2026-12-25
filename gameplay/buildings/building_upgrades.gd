@@ -1,6 +1,7 @@
 class_name BuildingUpgrades extends RefCounted
-## Levels of one single building, each making its workers a little faster. Paid
-## with what the building itself makes.
+## Levels of one single building, each making its workers a little faster. Now
+## and then one is a milestone and adds to what they make. Paid with what the
+## building itself makes.
 
 var _storage: CampStorage
 var _spending: Spending

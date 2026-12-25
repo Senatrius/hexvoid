@@ -59,8 +59,11 @@ func print_prices() -> void:
 	print("Never came within reach: ", ", ".join(open))
 
 
-## Hours count breaks as well, so most later stages begin with full stores after one.
-## Meant for a first zone of about 50 hours.
+## Hours played, for a first settlement of 20 to 25 of them. Most stages begin right
+## after a break, when stocks are full.
+##
+## A staircase: something that opens a stage costs more than the camp can hold (above
+## 1.0), so it takes a new storehouse or two. What it opens up then comes quickly.
 static func _make_stages() -> Array[Stage]:
 	return [
 		Stage.new(5.0 / 60.0, {"lumber_yard": 0.3}),
@@ -69,15 +72,18 @@ static func _make_stages() -> Array[Stage]:
 		Stage.new(45.0 / 60.0, {"library": 0.3, "sawmill": 0.3}),
 		Stage.new(1.25, {"hunting": 0.4, "hunting_cabin": 0.3, "carpentry": 0.5}),
 		Stage.new(1.75, {"house": 0.4, "watchtower": 0.3}),
-		Stage.new(4.0, {"metalworking": 0.5, "forestry": 0.4, "mines": 0.3}),
-		Stage.new(8.75, {"forge": 0.6, "land_management": 0.4, "dry_farming": 0.3,
-				"terraces": 0.3}),
-		Stage.new(17.75, {"foresters_lodge": 0.4, "deep_mining": 0.4, "goldsmithing": 0.5,
-				"insulation": 0.3}),
-		Stage.new(21.5, {"estate": 0.5, "supply_routes": 0.4, "salting": 0.4}),
-		Stage.new(28.5, {"timber_yard": 0.5, "deep_mine": 0.5, "architecture": 0.6}),
-		Stage.new(37.5, {"manor": 0.6, "star_metal": 0.6}),
-		Stage.new(41.5, {"lighthouse": 0.8}),
+		Stage.new(2.75, {"metalworking": 1.4}),
+		Stage.new(3.75, {"mines": 0.3, "forestry": 0.5}),
+		Stage.new(5.0, {"forge": 1.3}),
+		Stage.new(5.75, {"foresters_lodge": 0.5, "insulation": 0.4}),
+		Stage.new(8.0, {"land_management": 1.4}),
+		Stage.new(8.75, {"estate": 0.6, "dry_farming": 0.4, "terraces": 0.4}),
+		Stage.new(11.0, {"deep_mining": 1.4}),
+		Stage.new(11.75, {"deep_mine": 0.6, "supply_routes": 0.4, "salting": 0.4}),
+		Stage.new(14.0, {"goldsmithing": 1.4}),
+		Stage.new(14.75, {"timber_yard": 0.6, "star_metal": 0.8}),
+		Stage.new(17.0, {"architecture": 1.8}),
+		Stage.new(20.0, {"lighthouse": 1.4}),
 	]
 
 
@@ -87,7 +93,7 @@ func _on_bought(wish: Wish) -> void:
 
 
 func _check() -> void:
-	while not _stages.is_empty() and _run.hours >= _stages[0].hour:
+	while not _stages.is_empty() and _run.played >= _stages[0].hour:
 		var stage: Stage = _stages.pop_front()
 		var storage := _run.world.current.storage
 		for resource: ResourceDef in _run.world.catalog.resources.values():
