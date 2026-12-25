@@ -1,12 +1,18 @@
 [gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://bwxt5cy8mkar3"]
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_eqa3k"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_rovjl"]
 
 [resource]
 script = ExtResource("1_eqa3k")
 storage_scale = 1.0
 tags = Array[int]([6, 1])
+trade_value = 6.0
+dig_seconds = 15.0
+occurance = 0.0
 id = &"salt"
 display_name = "Salt"
+map_color = Color(0.95, 0.95, 0.9, 1)
+map_symbol = "Sa"
 description = "Tasty"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

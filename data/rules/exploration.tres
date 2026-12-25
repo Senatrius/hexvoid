@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ExplorationRules" format=3 uid="uid://d0773mi3dncbl"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_bd5ig"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_dcfiy"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="3_q08ei"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="4_ck3rm"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="5_g5fkj"]
+[ext_resource type="Script" uid="uid://8561sgpoljn2" path="res://data/_definitions/rules/exploration_rules.gd" id="6_ga7ku"]
+[ext_resource type="Resource" uid="uid://ckb7bfx4i8x5d" path="res://data/tiles/field.tres" id="7_dpt4o"]
+
+[resource]
+script = ExtResource("6_ga7ku")
+starting_tile = ExtResource("7_dpt4o")
+ruins_reward = Dictionary[ExtResource("1_bd5ig"), float]({
+ExtResource("2_dcfiy"): 40.0,
+ExtResource("5_g5fkj"): 10.0,
+ExtResource("4_ck3rm"): 10.0
+})
+cave_cost = Dictionary[ExtResource("1_bd5ig"), float]({
+ExtResource("2_dcfiy"): 200.0,
+ExtResource("3_q08ei"): 8.0
+})
+cave_reward = Dictionary[ExtResource("1_bd5ig"), float]({
+ExtResource("4_ck3rm"): 15.0
+})
+new_climate_reward = Dictionary[ExtResource("1_bd5ig"), float]({
+ExtResource("4_ck3rm"): 60.0
+})
+lookout_reward = Dictionary[ExtResource("1_bd5ig"), float]({
+ExtResource("4_ck3rm"): 1.0
+})

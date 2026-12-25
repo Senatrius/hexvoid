@@ -1,5 +1,4 @@
-class_name CostText
-extends RefCounted
+class_name CostText extends RefCounted
 ## Writes amounts and prices the way every panel shows them.
 
 const SUFFIXES: Array[String] = ["", "K", "M", "B", "T"]
@@ -7,28 +6,45 @@ const SUFFIXES: Array[String] = ["", "K", "M", "B", "T"]
 
 ## 9999 stays as it is, 12345 becomes 12.3K. Rounds down, so a stock never looks
 ## larger than it is.
-static func amount(value: int) -> String:
-	if value < 10_000:
-		return str(value)
-	var scaled := float(value)
+static func amount(value: float) -> String:
+	value = floorf(value + Stockpile.CLOSE_ENOUGH)
+	if value < 10_000.0:
+		return str(int(value))
 	var step := 0
-	while scaled >= 1000.0 and step < SUFFIXES.size() - 1:
-		scaled /= 1000.0
+	while value >= 1000.0 and step < SUFFIXES.size() - 1:
+		value /= 1000.0
 		step += 1
-	var decimals := 2 if scaled < 10.0 else 1 if scaled < 100.0 else 0
+	var decimals := 2 if value < 10.0 else 1 if value < 100.0 else 0
 	var factor := pow(10.0, decimals)
-	return "%.*f" % [decimals, floorf(scaled * factor) / factor] + SUFFIXES[step]
+	return "%.*f" % [decimals, floorf(value * factor) / factor] + SUFFIXES[step]
 
 
-## Leaves out whatever is not needed. Amounts stay on the same line as names.
-static func cost(food: int, wood: int,
-		products: Dictionary[CraftBuildingDefinition, int] = {}) -> String:
+## "120 grain, 40 wood". An amount stays on the same line as its name.
+static func cost(amounts: Dictionary[ResourceDef, float]) -> String:
+	return _join(amounts, amount)
+
+
+## Like a cost, but small amounts keep a decimal: "0.5 meat per minute".
+static func per_minute(amounts: Dictionary[ResourceDef, float]) -> String:
+	if amounts.is_empty():
+		return "nothing"
+	return _join(amounts, func(value: float) -> String:
+		return amount(roundf(value)) if value >= 10.0 \
+				else str(snappedf(value, 0.1)).trim_suffix(".0")) + " per minute"
+
+
+static func resource_name(resource: ResourceDef) -> String:
+	return resource.display_name.to_lower()
+
+
+## 0.125 becomes "12.5".
+static func percent(share: float) -> String:
+	return str(snappedf(share * 100.0, 0.1)).trim_suffix(".0")
+
+
+static func _join(amounts: Dictionary[ResourceDef, float], write: Callable) -> String:
 	var parts := PackedStringArray()
-	if food > 0:
-		parts.append("%s\u00a0food" % amount(food))
-	if wood > 0:
-		parts.append("%s\u00a0wood" % amount(wood))
-	for definition in products:
-		parts.append("%s\u00a0%s" % [amount(products[definition]),
-				definition.product_name.to_lower().replace(" ", "\u00a0")])
+	for resource in amounts:
+		parts.append(("%s %s" % [write.call(amounts[resource]), resource_name(resource)])
+				.replace(" ", "\u00a0"))
 	return ", ".join(parts)

@@ -1,14 +1,22 @@
 [gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://djejluodxajik"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_v0yv6"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_45tss"]
+
+[sub_resource type="Resource" id="Resource_pv26b"]
+script = ExtResource("2_45tss")
+stat = 2
+amount = 1.0
+targets = Array[StringName]([&"grain_field"])
 
 [resource]
 script = ExtResource("1_land")
+any_climate = true
+spot = 1
+modifiers = Array[ExtResource("2_45tss")]([SubResource("Resource_pv26b")])
 id = &"bird_cliffs"
 display_name = "Bird cliffs"
 description = "Seabirds nest on the rock: fields within 2 hexes give 1 more food per harvest"
-map_symbol = "Bc"
 map_color = Color(0.9, 0.9, 0.95, 1)
-any_climate = true
-spot = 1
-effect = 5
+map_symbol = "Bc"

@@ -2,9 +2,11 @@
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_def4x"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_ek5qn"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="3_ek5qn"]
 
 [resource]
 script = ExtResource("2_ek5qn")
+is_given = true
 id = &"camp"
 display_name = "Camp"
 description = "Fire and some basic tools. Everyone has to start somewhere"

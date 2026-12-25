@@ -3,28 +3,23 @@
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_xx1x3"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_1ltdd"]
 [ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_2jhtp"]
-[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="4_1ltdd"]
 [ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/_definitions/housing_spec.gd" id="4_ethti"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="4_lwwag"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="5_6tv00"]
-[ext_resource type="Script" uid="uid://cays5dv5rf5" path="res://data/_definitions/storage_spec.gd" id="7_2jhtp"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="5_y4x8i"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_o7xko"]
+[ext_resource type="Resource" uid="uid://dinbfjxy3a0w5" path="res://data/discoveries/architecture.tres" id="7_rdhov"]
 [ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="8_ethti"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="9_jcqw8"]
 
 [sub_resource type="Resource" id="Resource_e0rn5"]
 script = ExtResource("4_ethti")
 metadata/_custom_type_script = "uid://p38v7317f1x6"
 
-[sub_resource type="Resource" id="Resource_vnr4p"]
-script = ExtResource("7_2jhtp")
-metadata/_custom_type_script = "uid://cays5dv5rf5"
-
 [resource]
 script = ExtResource("5_6tv00")
 tier = 3
-cost = Dictionary[ExtResource("1_xx1x3"), float]({
-ExtResource("2_1ltdd"): 450.0,
-ExtResource("3_2jhtp"): 5000.0,
-ExtResource("4_1ltdd"): 200.0
-})
+pop_capacity = 15
 reveal_radius = 1
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_xx1x3"), float]({
@@ -32,11 +27,19 @@ ExtResource("3_2jhtp"): 1000.0,
 ExtResource("2_1ltdd"): 100.0,
 ExtResource("8_ethti"): 50.0
 })
+warmth = 0.1
+cost = Dictionary[ExtResource("1_xx1x3"), float]({
+ExtResource("2_1ltdd"): 450.0,
+ExtResource("3_2jhtp"): 5000.0,
+ExtResource("4_lwwag"): 40.0,
+ExtResource("5_y4x8i"): 10.0
+})
+cost_growth = 1.2
 housing = SubResource("Resource_e0rn5")
-storage = SubResource("Resource_vnr4p")
 id = &"manor"
 display_name = "Manor"
 description = "A rather lavish living accommodation capable of housing several families"
 map_color = Color(0.80687815, 0.29867333, 0.58549136, 1)
 map_symbol = "Ma"
+discovery_req = Array[ExtResource("6_o7xko")]([ExtResource("7_rdhov")])
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

@@ -1,17 +1,24 @@
 [gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://c5lqp2plededg"]
 
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_qi5ko"]
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_qi5ko"]
 [ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_6pwdf"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_7de0y"]
+
+[sub_resource type="Resource" id="Resource_717hn"]
+script = ExtResource("4_7de0y")
+amount = 0.25
+targets = Array[StringName]([&"grain_field"])
 
 [resource]
 script = ExtResource("1_qi5ko")
-id = &"faster_growth"
-display_name = "Faster growth"
-description = "Fields grow 25% faster"
-amount_per_level = 0.25
+modifiers = Array[ExtResource("4_7de0y")]([SubResource("Resource_717hn")])
 max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 5.0
 })
 cost_growth = 1.8
+id = &"faster_growth"
+display_name = "Faster growth"
+description = "Fields grow 25% faster"

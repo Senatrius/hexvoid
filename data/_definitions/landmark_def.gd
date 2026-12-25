@@ -1,7 +1,7 @@
 class_name LandmarkDef extends DataDef
-## A rare natural feature with a lasting effect on the land around it. A map has
-## only one or two, so finding one is an event. A new kind is a file like this,
-## listed in farm_balance.tres; a new kind of effect also needs code in FarmSim.
+## A rare natural feature with a lasting effect on the land around it, so finding
+## one is an event. Bonuses are [ModifierDef]s; a new kind of [enum Effect] also
+## needs code, mostly in [WorldMap].
 
 ## The kind of hex it needs.
 enum Spot {
@@ -17,40 +17,35 @@ enum Spot {
 	POOR_LAND,
 }
 
+## Things no bonus can describe. Data files keep the numbers, so those of removed
+## ones are never used again.
 enum Effect {
-	## Freezing and cold land within reach counts as temperate: fields grow at full speed and
-	## homes burn no extra fuel.
-	WARM_LAND,
-	## Forests within reach regrow amount times faster and can't be cleared.
-	FAST_FORESTS,
+	## Freezing and cold land within reach counts as temperate: fields grow at full
+	## speed and homes burn no extra fuel.
+	WARM_LAND = 0,
 	## Land within reach is rich soil from the start.
-	RICH_SOIL,
-	## The hex is a deposit of [member mineral], found nowhere else, explored
-	## and mined like a cave.
-	DEPOSIT,
-	## Storehouses within reach raise the food cap 1 + amount times as much.
-	FOOD_STORE,
-	## Fields within reach give amount more food per harvest.
-	FIELD_FOOD,
+	RICH_SOIL = 2,
+	## The hex is a deposit of [member mineral], explored and mined like a cave.
+	DEPOSIT = 3,
+	## Storehouses within reach raise the grain cap 1 + amount times as much.
+	FOOD_STORE = 4,
 	## A straight line of up to amount hexes of road that never fades, running
 	## out from the landmark.
-	OLD_ROAD,
+	OLD_ROAD = 6,
 	## Open land within reach is ice: nothing can be built there, but carriers
 	## cross it at road speed.
-	FROZEN_LAKE,
-	## Workers at buildings within reach work this share faster.
-	LOCAL_WORK_SPEED,
-	## Like DEPOSIT, and a mine built there starts as a deep mine.
-	OLD_DELVE,
-	## Libraries within reach work this share faster.
-	KNOWLEDGE_SPEED,
-	## Anything built within reach costs this share less.
-	BUILD_DISCOUNT,
+	FROZEN_LAKE = 7,
+	## Like DEPOSIT, and a mine built there starts one tier higher.
+	OLD_DELVE = 9,
 	## When found, reveals the land within reach and gives amount knowledge.
-	LOOKOUT,
+	LOOKOUT = 12,
 	## Every amount minutes the nearest soil within reach that isn't rich gets
 	## one step better, from the start of the map.
-	IMPROVE_SOIL,
+	IMPROVE_SOIL = 13,
+	## Only its modifiers.
+	NONE = 14,
+	## Forests within reach can't be cleared.
+	PROTECTED_FOREST = 15,
 }
 
 @export_group("Where")
@@ -62,11 +57,13 @@ enum Effect {
 @export_range(0.0, 100.0, 0.1) var weight := 1.0
 
 @export_group("Effect")
-@export var effect := Effect.WARM_LAND
+@export var effect := Effect.NONE
 @export_range(0, 6) var reach := 2
 @export var amount := 1.0
 ## What a deposit holds.
 @export var mineral: ResourceDef
+## Bonuses for everything within reach.
+@export var modifiers: Array[ModifierDef] = []
 
 
 ## Whether [param hex] is a fitting spot on this land.

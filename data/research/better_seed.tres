@@ -1,17 +1,25 @@
 [gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://cwkkdwx4rbu2"]
 
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_vxoyu"]
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_vxoyu"]
 [ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_4m7ol"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_21sj3"]
+
+[sub_resource type="Resource" id="Resource_c5vjb"]
+script = ExtResource("4_21sj3")
+stat = 1
+amount = 1.0
+targets = Array[StringName]([&"grain_field"])
 
 [resource]
 script = ExtResource("1_vxoyu")
-id = &"better_seed"
-display_name = "Better seed"
-description = "+100% of the soil's basic food"
-effect = 1
+modifiers = Array[ExtResource("4_21sj3")]([SubResource("Resource_c5vjb")])
 max_level = 5
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 15.0
 })
 cost_growth = 3.0
+id = &"better_seed"
+display_name = "Better seed"
+description = "+100% of the soil's basic food"

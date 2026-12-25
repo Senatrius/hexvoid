@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WorkerRules" format=3 uid="uid://dknce487h71wk"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_qmdky"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_vft4f"]
+[ext_resource type="Script" uid="uid://dynslexste4ps" path="res://data/_definitions/rules/worker_rules.gd" id="3_xawo3"]
+
+[resource]
+script = ExtResource("3_xawo3")
+cost = Dictionary[ExtResource("1_qmdky"), float]({
+ExtResource("2_vft4f"): 80.0
+})

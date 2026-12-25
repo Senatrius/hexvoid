@@ -1,12 +1,20 @@
 [gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://qsxdxoh2et7h"]
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_7gbu6"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_x5at0"]
 
 [resource]
 script = ExtResource("1_7gbu6")
 storage_scale = 1.0
 tags = Array[int]([5, 3])
+trade_value = 6.0
+dig_seconds = 8.0
+occurance = 3.0
+is_mandatory = true
+is_near_camp = true
 id = &"iron_ore"
 display_name = "Iron Ore"
+map_color = Color(0.627451, 0.34117648, 0.23529412, 1)
+map_symbol = "Ir"
 description = "Can be smelted into usable iron bars"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

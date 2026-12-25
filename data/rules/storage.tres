@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="StorageRules" format=3 uid="uid://b5e7cvg7pm88r"]
+
+[ext_resource type="Script" uid="uid://bi7pdigeyqax2" path="res://data/_definitions/rules/storage_rules.gd" id="1_4yre5"]
+
+[resource]
+script = ExtResource("1_4yre5")

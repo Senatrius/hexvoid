@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://df1npwrpdy2wj"]
+
+[ext_resource type="Resource" uid="uid://cmlao43c5ro7y" path="res://data/housing/hut.tres" id="1_8bx76"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_slvdj"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_mcw18"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="4_7a61w"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_uvoiq"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="6_pbupn"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_dlfrq"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="8_3r5qw"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="9_3tqgw"]
+[ext_resource type="Resource" uid="uid://6s25tci652aw" path="res://data/recipes/write_books.tres" id="10_0y8yi"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="11_glq5n"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="12_saegt"]
+
+[sub_resource type="Resource" id="Resource_isytb"]
+script = ExtResource("6_pbupn")
+resource = ExtResource("7_dlfrq")
+first_at = 2
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_oxp0i"]
+script = ExtResource("6_pbupn")
+resource = ExtResource("8_3r5qw")
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_ymy4v"]
+script = ExtResource("11_glq5n")
+recipes = Array[ExtResource("9_3tqgw")]([ExtResource("10_0y8yi")])
+
+[resource]
+script = ExtResource("12_saegt")
+tier = 1
+reveal_radius = 1
+placement_rules = Array[int]([0])
+built_after = ExtResource("1_8bx76")
+cost = Dictionary[ExtResource("2_slvdj"), float]({
+ExtResource("3_mcw18"): 400.0,
+ExtResource("4_7a61w"): 60.0
+})
+cost_growth = 4.0
+later_costs = Array[ExtResource("6_pbupn")]([SubResource("Resource_isytb"), SubResource("Resource_oxp0i")])
+level_price = 10.0
+production = SubResource("Resource_ymy4v")
+id = &"library"
+display_name = "Library"
+description = "Turns well-fed scribes into knowledge"
+map_color = Color(0.30980393, 0.43529412, 0.65882355, 1)
+map_symbol = "Li"

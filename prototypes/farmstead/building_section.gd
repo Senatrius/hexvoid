@@ -1,5 +1,4 @@
-class_name BuildingSection
-extends VBoxContainer
+class_name BuildingSection extends VBoxContainer
 ## Everything about the selected building in one place: what it makes, its
 ## workers, its better version, the research that improves it and a way to take
 ## it down. Also shows fields.
@@ -12,12 +11,14 @@ signal improve_pressed
 signal route_pressed
 signal upgrade_pressed
 signal demolish_confirmed
+signal recipe_picked(recipe: RecipeDef)
 
 var _description := Label.new()
 var _staff_row := HBoxContainer.new()
 var _worker_label := Label.new()
 var _remove_button := Button.new()
 var _add_button := Button.new()
+var _recipe_choice := OptionButton.new()
 var _improve_button := Button.new()
 var _route_button := Button.new()
 var _upgrade_button := Button.new()
@@ -25,10 +26,11 @@ var _demolish_button := Button.new()
 # The first press only asks, because there is no way back.
 var _is_asking := false
 var _shown_hex: Vector2i
-var _research_buttons: Dictionary[ResearchDefinition, ResearchButton] = {}
+var _recipes: Array[RecipeDef] = []
+var _research_buttons: Dictionary[ResearchDef, ResearchButton] = {}
 
 
-func setup(all_research: Array[ResearchDefinition], on_bought: Callable) -> void:
+func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_description)
 
@@ -44,73 +46,115 @@ func setup(all_research: Array[ResearchDefinition], on_bought: Callable) -> void
 		_staff_row.add_child(button)
 	add_child(_staff_row)
 
-	_route_button.focus_mode = Control.FOCUS_NONE
-	_route_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_route_button.add_theme_font_size_override("font_size", 13)
+	_recipe_choice.focus_mode = Control.FOCUS_NONE
+	_recipe_choice.item_selected.connect(
+			func(index: int) -> void: recipe_picked.emit(_recipes[index]))
+	add_child(_recipe_choice)
+
 	_route_button.pressed.connect(route_pressed.emit)
-	add_child(_route_button)
-
-	_upgrade_button.focus_mode = Control.FOCUS_NONE
-	_upgrade_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_upgrade_button.add_theme_font_size_override("font_size", 13)
 	_upgrade_button.pressed.connect(upgrade_pressed.emit)
-	add_child(_upgrade_button)
-
-	_improve_button.focus_mode = Control.FOCUS_NONE
-	_improve_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_improve_button.add_theme_font_size_override("font_size", 13)
 	_improve_button.pressed.connect(improve_pressed.emit)
-	add_child(_improve_button)
+	for button: Button in [_route_button, _upgrade_button, _improve_button]:
+		_add_wide_button(button)
 	for research in all_research:
 		var button := ResearchButton.new()
 		button.setup(research, on_bought)
 		add_child(button)
 		_research_buttons[research] = button
 
-	_demolish_button.focus_mode = Control.FOCUS_NONE
-	_demolish_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_demolish_button.add_theme_font_size_override("font_size", 13)
 	_demolish_button.add_theme_color_override("font_color", Color("ff9a8a"))
 	_demolish_button.pressed.connect(_on_demolish_pressed)
 	_demolish_button.mouse_exited.connect(_stop_asking)
-	add_child(_demolish_button)
+	_add_wide_button(_demolish_button)
 
 
-## [param next_tier_text] is empty if there is nothing better to rebuild into,
-## [param upgrade_text] if the building can't be upgraded, [param route_text] if
-## it has no supply route button. A route text starting with "-" is shown
-## without the dash and can't be pressed.
-func refresh(sim: FarmSim, hex: Vector2i, amount: BuyAmount, description: String,
-		upgrade_text: String, next_tier_text: String, demolish_text: String,
-		route_text := "") -> void:
-	_route_button.visible = not route_text.is_empty()
-	_route_button.disabled = route_text.begins_with("-")
-	_route_button.text = route_text.trim_prefix("-")
-	_upgrade_button.visible = not upgrade_text.is_empty()
-	_upgrade_button.text = upgrade_text
-	_upgrade_button.disabled = sim.plan_upgrades(hex, amount).levels == 0
+func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> void:
+	var settlement := world.current
+	var building := settlement.buildings.get_at(hex)
 	if hex != _shown_hex:
 		_shown_hex = hex
 		_is_asking = false
-	_demolish_button.text = ("Press again: " if _is_asking else "") + demolish_text
-	_demolish_button.disabled = \
-			sim.get_demolish_problem(hex) != FarmSim.DemolishProblem.NONE
-	_description.text = description
-	var workplace := sim.get_workplace(hex)
-	_staff_row.visible = workplace != null
-	if workplace != null:
-		_worker_label.text = "Workers: %d" % workplace.worker_count
-		if sim.farmsteads.has(hex) or sim.lumber_camps.has(hex):
-			_worker_label.text += " (can use %d)" % sim.get_useful_worker_count(hex)
-		_remove_button.disabled = workplace.worker_count == 0
-		_add_button.disabled = sim.idle_worker_count == 0
-	_improve_button.visible = not next_tier_text.is_empty()
-	_improve_button.text = "Rebuild: " + next_tier_text
-	_improve_button.disabled = not sim.can_improve(hex)
-	var available := sim.get_research_at(hex)
+	_description.text = text.describe_field(hex) if building == null \
+			else text.describe_building(hex)
+	_refresh_workers(settlement, building)
+	_refresh_recipes(settlement, building)
+	_refresh_route(world, building)
+
+	_upgrade_button.text = text.describe_upgrade(hex, amount)
+	_upgrade_button.visible = not _upgrade_button.text.is_empty()
+	_upgrade_button.disabled = building == null \
+			or settlement.upgrades.plan(building, amount).levels == 0
+	_improve_button.visible = settlement.construction.get_next_tier(hex) != null
+	_improve_button.text = "Rebuild: " + text.describe_next_tier(hex)
+	_improve_button.disabled = not settlement.construction.can_rebuild(hex)
 	for research in _research_buttons:
-		_research_buttons[research].visible = available.has(research)
-		_research_buttons[research].refresh(sim, amount)
+		var button := _research_buttons[research]
+		button.visible = building != null and research.is_for(building.definition) \
+				and world.research.is_known(research, settlement.storage)
+		if button.visible:
+			button.refresh(world, amount)
+	_demolish_button.text = ("Press again: " if _is_asking else "") \
+			+ text.describe_demolition(hex)
+	_demolish_button.disabled = \
+			settlement.construction.get_problem(hex) != Construction.Problem.NONE
+
+
+func _refresh_workers(settlement: Settlement, building: BuildingInstance) -> void:
+	_staff_row.visible = building != null and building.definition.has_workers()
+	if not _staff_row.visible:
+		return
+	_worker_label.text = "Workers: %d" % building.worker_count
+	if settlement.gathering.get_gatherers().has(building):
+		_worker_label.text += " (can use %d)" % \
+				settlement.gathering.get_useful_worker_count(building)
+	_remove_button.disabled = building.worker_count == 0
+	_add_button.disabled = settlement.workforce.get_idle_count() == 0
+
+
+func _refresh_recipes(settlement: Settlement, building: BuildingInstance) -> void:
+	var recipes: Array[RecipeDef] = []
+	if building != null and building.definition.production != null:
+		recipes = settlement.production.get_recipes(building)
+	_recipe_choice.visible = recipes.size() > 1
+	# Filling the list again would close it while the player is choosing.
+	if recipes != _recipes:
+		_recipes = recipes
+		_recipe_choice.clear()
+		for recipe in recipes:
+			_recipe_choice.add_item(recipe.display_name)
+	if _recipe_choice.visible:
+		_recipe_choice.select(recipes.find(settlement.production.get_recipe(building)))
+
+
+func _refresh_route(world: World, building: BuildingInstance) -> void:
+	var settlement := world.current
+	var is_known := world.discoveries.is_made(world.catalog.rules.transport.routing)
+	var is_user := building != null and building.definition.production != null
+	_route_button.visible = is_known \
+			and (is_user or settlement.ways.can_send_to_production(building))
+	if not _route_button.visible:
+		return
+	_route_button.disabled = false
+	if is_user:
+		var possible := settlement.ways.get_possible_suppliers(building).size()
+		_route_button.disabled = possible == 0
+		_route_button.text = "Supplied by %d. Route %d more within %d hexes here" % [
+				settlement.ways.get_suppliers(building).size(), possible,
+				world.catalog.rules.transport.route_reach]
+	elif not settlement.ways.sends_to_production(building.position):
+		_route_button.text = "Sends to the camp. Press: to the nearest building that uses it"
+	else:
+		var user := settlement.buildings.get_at(settlement.ways.get_target(building.position))
+		_route_button.text = "Sends to %s. Press: all to the camp" % (
+				"production, but nothing uses it, so to the camp" if user == null
+				else "the %s, the rest to the camp" % user.definition.display_name.to_lower())
+
+
+func _add_wide_button(button: Button) -> void:
+	button.focus_mode = Control.FOCUS_NONE
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.add_theme_font_size_override("font_size", 13)
+	add_child(button)
 
 
 func _on_demolish_pressed() -> void:

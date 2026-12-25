@@ -1,0 +1,36 @@
+class_name ModifierDef extends Resource
+## One bonus or penalty. Research, discoveries, landmarks and blessings all
+## describe what they do with these, so a new one needs a file and no code.
+## [Modifiers] adds them up.
+
+## Saved in data files as numbers, so only add new ones at the end.
+enum Stat {
+	GROWTH_SPEED, ## Share faster that a tile grows by itself. Clicks stay the same.
+	YIELD_SHARE, ## Share added to what a tile gives.
+	YIELD, ## Amount added to what a tile gives.
+	WORK_SPEED, ## Share faster that workers in a building work.
+	REACH, ## Hexes added to how far a building works.
+	HOUSING, ## Workers added to the room in a home.
+	CLICK_POWER, ## Share added to what a click on a building does.
+	WORKER_PRICE, ## How much cheaper workers get: 1.0 halves the price.
+	BUILDING_WOOD, ## How much less wood building takes: 1.0 halves it.
+	CARRIER_LOAD, ## Share added to what one carrier takes on a trip.
+	CARRIER_SPEED, ## Share added to how fast carriers walk.
+	HEATING, ## Share added to the fuel homes burn. Below zero saves fuel.
+	FOOD_NEEDS, ## Share added to the food homes use. Below zero saves food.
+	BUILD_PRICE, ## Share added to every price on a hex. Below zero is a discount.
+}
+
+@export var stat := Stat.GROWTH_SPEED
+@export var amount := 0.0
+## Ids of the tiles or buildings it is for, or a group: "home", "gathering" or
+## "production". Empty means all.
+@export var targets: Array[StringName] = []
+## Only on land in one of these climates. Empty means everywhere.
+@export var climates: Array[TerrainMap.Climate] = []
+@export var only_by_mountain := false
+
+
+func is_for(def: DataDef) -> bool:
+	return targets.is_empty() or (def != null and def.get_groups().any(
+			func(group: StringName) -> bool: return targets.has(group)))

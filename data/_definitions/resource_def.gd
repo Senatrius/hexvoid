@@ -4,7 +4,34 @@ enum Method {HARVEST, PRODUCE}
 enum Tags {FARM, FOOD, CONSTRUCTION, PRODUCTION, WOOD, ORE, STONE, FUEL}
 
 @export var gain_method := Method.HARVEST
+## The camp's basic room for it, compared to the usual amount.
 @export var storage_scale := 0.2
 @export var tags: Array[Tags]
+## Homes use this up before the other one, such as meat before grain.
+@export var replaces: ResourceDef
+## What one is worth in grain to travellers. 0 means it is worked out from the
+## recipe that makes it.
+@export var trade_value := 0.0
+
+@export_group("Deposits")
+## Seconds one miner needs for one. 0 means it is never found in caves.
+@export var dig_seconds := 0.0
+## How likely a cave holds it, compared to the others.
 @export var occurance := 1.0
+## Every map has a cave with it.
 @export var is_mandatory := false
+## That cave is among the ones nearest to the camp.
+@export var is_near_camp := false
+
+
+func is_deposit() -> bool:
+	return dig_seconds > 0.0
+
+
+## Burnt in homes, so the cold raises how much of it they use.
+func is_fuel() -> bool:
+	return tags.has(Tags.WOOD) or tags.has(Tags.FUEL)
+
+
+func is_food() -> bool:
+	return tags.has(Tags.FOOD)

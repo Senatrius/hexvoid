@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://n86nhbwjnvms"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_fu6gh"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_ucuyl"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="3_j3fyh"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="4_dxv5m"]
+[ext_resource type="Resource" uid="uid://hkf5uvdcscwl" path="res://data/discoveries/metalworking.tres" id="5_b66vm"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="6_1ma10"]
+
+[resource]
+script = ExtResource("4_dxv5m")
+hex = Vector2i(-2, 2)
+cost = Dictionary[ExtResource("1_fu6gh"), float]({
+ExtResource("2_ucuyl"): 120.0,
+ExtResource("3_j3fyh"): 20.0
+})
+id = &"deep_mining"
+display_name = "Deep mining"
+description = "Mines can become deep mines"
+discovery_req = Array[ExtResource("4_dxv5m")]([ExtResource("5_b66vm")])

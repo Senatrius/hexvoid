@@ -1,18 +1,24 @@
 [gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://b8dbgtjlw7j56"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="1_bbv2w"]
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="2_n5xnq"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="2_n5xnq"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_nl3ro"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_cfbdy"]
+
+[sub_resource type="Resource" id="Resource_yy610"]
+script = ExtResource("4_cfbdy")
+stat = 10
+amount = 0.25
 
 [resource]
 script = ExtResource("2_n5xnq")
-id = &"packed_roads"
-display_name = "Packed roads"
-description = "Carriers walk 25% faster"
-effect = 14
-amount_per_level = 0.25
+modifiers = Array[ExtResource("4_cfbdy")]([SubResource("Resource_yy610")])
 max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("1_bbv2w"): 8.0
 })
 cost_growth = 1.8
+id = &"packed_roads"
+display_name = "Packed roads"
+description = "Carriers walk 25% faster"

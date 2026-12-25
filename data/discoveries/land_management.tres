@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://025fqklbda4l"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_k2kl2"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_053o0"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="3_ck7xa"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="4_wlv2g"]
+[ext_resource type="Resource" uid="uid://cvmivk3pdbnnb" path="res://data/discoveries/cultivation.tres" id="5_77m71"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="6_l67c7"]
+
+[resource]
+script = ExtResource("4_wlv2g")
+hex = Vector2i(1, 1)
+cost = Dictionary[ExtResource("1_k2kl2"), float]({
+ExtResource("2_053o0"): 80.0,
+ExtResource("3_ck7xa"): 30.0
+})
+id = &"land_management"
+display_name = "Land management"
+description = "Farmsteads can become estates"
+discovery_req = Array[ExtResource("4_wlv2g")]([ExtResource("5_77m71")])

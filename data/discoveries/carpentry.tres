@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://ch6sbyc2og6nq"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_yj5e8"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_dq2nr"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="3_a2i5j"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="4_ac3ed"]
+[ext_resource type="Resource" uid="uid://bw4rulakf0ew1" path="res://data/discoveries/logging.tres" id="5_lq462"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="6_jrf5y"]
+
+[resource]
+script = ExtResource("4_ac3ed")
+hex = Vector2i(0, -2)
+cost = Dictionary[ExtResource("1_yj5e8"), float]({
+ExtResource("2_dq2nr"): 40.0,
+ExtResource("3_a2i5j"): 20.0
+})
+id = &"carpentry"
+display_name = "Carpentry"
+description = "Huts can become houses, and sawmills timber yards"
+discovery_req = Array[ExtResource("4_ac3ed")]([ExtResource("5_lq462")])

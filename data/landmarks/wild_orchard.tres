@@ -1,18 +1,21 @@
 [gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://caqidfo88ajyg"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_x4whg"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_igewp"]
+
+[sub_resource type="Resource" id="Resource_2sg7d"]
+script = ExtResource("2_igewp")
+stat = 2
+amount = 2.0
+targets = Array[StringName]([&"grain_field"])
 
 [resource]
 script = ExtResource("1_land")
+reach = 1
+modifiers = Array[ExtResource("2_igewp")]([SubResource("Resource_2sg7d")])
 id = &"wild_orchard"
 display_name = "Wild orchard"
 description = "Old fruit trees: fields within 1 hex give 2 more food per harvest"
-map_symbol = "Wo"
 map_color = Color(0.95, 0.6, 0.75, 1)
-any_climate = false
-climate = 1
-spot = 0
-weight = 1.0
-effect = 5
-reach = 1
-amount = 2.0
+map_symbol = "Wo"

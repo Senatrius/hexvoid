@@ -7,16 +7,23 @@ extends SceneTree
 ## godot --headless -s res://tests/check_data.gd
 
 const DATA_FOLDER := "res://data"
+## What bonuses can be for besides ids, see BuildingDef.get_groups.
+const GROUPS: Array[StringName] = [&"home", &"gathering", &"production"]
 
 var _problems := 0
 # By kind and id, the file that has it.
 var _ids: Dictionary[String, String] = {}
+# By file, the ids that its bonuses are for.
+var _targets: Dictionary[String, Array] = {}
+# By spot on the discovery grid, the file that has it.
+var _grid: Dictionary[Vector2i, String] = {}
 
 
 func _init() -> void:
 	var paths := _find_files(DATA_FOLDER)
 	for path in paths:
 		_check_file(path)
+	_check_targets()
 	print("%d data files, %d problems" % [paths.size(), _problems])
 	quit(1 if _problems > 0 else 0)
 
@@ -41,12 +48,18 @@ func _check_file(path: String) -> void:
 		_report(path, "doesn't load; its script has an error")
 		return
 	_check_unknown_properties(path, resource)
-	_check_names(path, resource)
+	# Rules have no id: each kind exists only once.
+	if &"id" in resource:
+		_check_names(path, resource)
+	if &"modifiers" in resource:
+		_check_modifiers(path, resource)
 	match _get_kind(resource):
 		&"RecipeDef":
 			_check_recipe(path, resource)
 		&"BuildingDef":
 			_check_building(path, resource)
+		&"DiscoveryDef":
+			_check_discovery(path, resource)
 
 
 func _get_kind(resource: Resource) -> StringName:
@@ -96,6 +109,29 @@ func _check_recipe(path: String, recipe: Resource) -> void:
 		_report(path, "uses nothing")
 	if recipe.get(&"output").is_empty():
 		_report(path, "makes nothing")
+
+
+func _check_modifiers(path: String, def: Resource) -> void:
+	for modifier: Resource in def.get(&"modifiers"):
+		if modifier.get(&"amount") == 0.0:
+			_report(path, "has a bonus of nothing")
+		_targets.get_or_add(path, []).append_array(modifier.get(&"targets"))
+
+
+## Bonuses name things by id, so a typing mistake would just do nothing.
+func _check_targets() -> void:
+	for path in _targets:
+		for target: StringName in _targets[path]:
+			if not GROUPS.has(target) and not _ids.has("BuildingDef/%s" % target) \
+					and not _ids.has("TileDef/%s" % target):
+				_report(path, "has a bonus for '%s', which doesn't exist" % target)
+
+
+func _check_discovery(path: String, discovery: Resource) -> void:
+	var hex: Vector2i = discovery.get(&"hex")
+	if _grid.has(hex):
+		_report(path, "is on the same spot as %s" % _grid[hex])
+	_grid[hex] = path
 
 
 func _check_building(path: String, building: Resource) -> void:

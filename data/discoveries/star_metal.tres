@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://cv8fu4lo7difx"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_ebydt"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_yinq7"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="3_ql3sa"]
+[ext_resource type="Resource" uid="uid://b6qrwp0at8303" path="res://data/resources/star_iron.tres" id="4_iale2"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_j0y8d"]
+[ext_resource type="Resource" uid="uid://n86nhbwjnvms" path="res://data/discoveries/deep_mining.tres" id="6_p5hjr"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="7_43mem"]
+
+[sub_resource type="Resource" id="Resource_x62bc"]
+script = ExtResource("7_43mem")
+stat = 3
+amount = 0.25
+
+[resource]
+script = ExtResource("5_j0y8d")
+hex = Vector2i(-3, 3)
+cost = Dictionary[ExtResource("1_ebydt"), float]({
+ExtResource("2_yinq7"): 300.0,
+ExtResource("3_ql3sa"): 50.0,
+ExtResource("4_iale2"): 40.0
+})
+needs_place = 4
+landmark_id = &"meteor_crater"
+modifiers = Array[ExtResource("7_43mem")]([SubResource("Resource_x62bc")])
+id = &"star_metal"
+display_name = "Star metal"
+description = "Tools of star iron: every worker works 25% faster"
+discovery_req = Array[ExtResource("5_j0y8d")]([ExtResource("6_p5hjr")])

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://dexya25e1olqm"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_2dela"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_vegp1"]
+[ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="3_p2ahl"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="4_8iger"]
+[ext_resource type="Resource" uid="uid://025fqklbda4l" path="res://data/discoveries/land_management.tres" id="5_upymq"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="6_7mxjn"]
+
+[sub_resource type="Resource" id="Resource_ubvgk"]
+script = ExtResource("6_7mxjn")
+amount = 0.3
+targets = Array[StringName]([&"grain_field"])
+climates = Array[int]([2, 4])
+
+[resource]
+script = ExtResource("4_8iger")
+hex = Vector2i(1, 2)
+cost = Dictionary[ExtResource("1_2dela"), float]({
+ExtResource("2_vegp1"): 150.0,
+ExtResource("3_p2ahl"): 40.0
+})
+needs_place = 2
+modifiers = Array[ExtResource("6_7mxjn")]([SubResource("Resource_ubvgk")])
+id = &"dry_farming"
+display_name = "Dry farming"
+description = "Fields in the heat grow 30% faster on their own"
+discovery_req = Array[ExtResource("4_8iger")]([ExtResource("5_upymq")])

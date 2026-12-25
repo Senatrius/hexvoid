@@ -1,18 +1,36 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://d3toml2gsg08v"]
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_2nijh"]
-[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="2_ox6ar"]
+[ext_resource type="Resource" uid="uid://cmlao43c5ro7y" path="res://data/housing/hut.tres" id="1_i15ur"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_jby13"]
 [ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="3_v8gc1"]
 [ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="4_a35ob"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="4_h71u8"]
 [ext_resource type="Resource" uid="uid://dfnkjjnwfp30j" path="res://data/recipes/gold_bar.tres" id="5_odmls"]
-[ext_resource type="Resource" uid="uid://bktgwe73yfi76" path="res://data/recipes/iron_bar.tres" id="13_iron"]
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="6_p2eaw"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_xg6oq"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="7_8iim6"]
+[ext_resource type="Resource" uid="uid://hkf5uvdcscwl" path="res://data/discoveries/metalworking.tres" id="7_tkucp"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="8_26f5p"]
 [ext_resource type="Resource" uid="uid://qsxdxoh2et7h" path="res://data/resources/iron_ore.tres" id="8_28331"]
 [ext_resource type="Resource" uid="uid://dlmu21cn1v6op" path="res://data/resources/copper_ore.tres" id="9_1a2l1"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="9_mtiwp"]
 [ext_resource type="Resource" uid="uid://vnmev72qtbva" path="res://data/resources/silver_ore.tres" id="10_gupeu"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="10_kbwed"]
 [ext_resource type="Resource" uid="uid://c0068sud1ldak" path="res://data/resources/gold_ore.tres" id="11_ovvce"]
 [ext_resource type="Script" uid="uid://cays5dv5rf5" path="res://data/_definitions/storage_spec.gd" id="12_mkbqv"]
+[ext_resource type="Resource" uid="uid://bktgwe73yfi76" path="res://data/recipes/iron_bar.tres" id="13_iron"]
+
+[sub_resource type="Resource" id="Resource_iheld"]
+script = ExtResource("8_26f5p")
+resource = ExtResource("9_mtiwp")
+first_at = 2
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_51yj8"]
+script = ExtResource("8_26f5p")
+resource = ExtResource("10_kbwed")
+amount = 40.0
 
 [sub_resource type="Resource" id="Resource_s3qqf"]
 script = ExtResource("6_p2eaw")
@@ -33,15 +51,21 @@ metadata/_custom_type_script = "uid://cays5dv5rf5"
 [resource]
 script = ExtResource("7_8iim6")
 tier = 1
-cost = Dictionary[ExtResource("1_2nijh"), float]({
-ExtResource("2_ox6ar"): 150.0,
-ExtResource("3_v8gc1"): 300.0
-})
 reveal_radius = 1
 placement_rules = Array[int]([1])
 upkeep = Dictionary[ExtResource("1_2nijh"), float]({
 ExtResource("3_v8gc1"): 20.0
 })
+warmth = 0.3
+built_after = ExtResource("1_i15ur")
+cost = Dictionary[ExtResource("1_2nijh"), float]({
+ExtResource("3_jby13"): 800.0,
+ExtResource("4_h71u8"): 120.0,
+ExtResource("3_v8gc1"): 300.0
+})
+cost_growth = 4.0
+later_costs = Array[ExtResource("8_26f5p")]([SubResource("Resource_iheld"), SubResource("Resource_51yj8")])
+level_price = 10.0
 production = SubResource("Resource_s3qqf")
 storage = SubResource("Resource_cxklj")
 id = &"forge"
@@ -49,4 +73,5 @@ display_name = "Forge"
 description = "Smelts ore into usable pieces of metal"
 map_color = Color(0.7715863, 0.40077612, 0.2790875, 1)
 map_symbol = "F"
+discovery_req = Array[ExtResource("6_xg6oq")]([ExtResource("7_tkucp")])
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

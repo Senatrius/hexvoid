@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Raise this when old saves can no longer be read as they are, and convert
 ## them in [method read].
-const VERSION := 1
+const VERSION := 2
 
 
 ## Returns false if the save could not be written. The old save stays intact

@@ -1,16 +1,24 @@
 [gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://tx14uy0vouu5"]
 
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_ihd1b"]
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_ihd1b"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_wppra"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_sktkm"]
+
+[sub_resource type="Resource" id="Resource_i2qsy"]
+script = ExtResource("4_sktkm")
+stat = 5
+amount = 1.0
+targets = Array[StringName]([&"home"])
 
 [resource]
 script = ExtResource("1_ihd1b")
-id = &"bunk_beds"
-display_name = "Bunk beds"
-description = "+1 worker in every home"
-effect = 5
+modifiers = Array[ExtResource("4_sktkm")]([SubResource("Resource_i2qsy")])
 max_level = 5
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 12.0
 })
+id = &"bunk_beds"
+display_name = "Bunk beds"
+description = "+1 worker in every home"

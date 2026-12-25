@@ -1,5 +1,4 @@
-class_name BuyAmountPicker
-extends HBoxContainer
+class_name BuyAmountPicker extends HBoxContainer
 ## Chooses how much one press on research or an upgrade buys.
 
 signal changed

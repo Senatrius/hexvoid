@@ -1,18 +1,24 @@
 [gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://d07jndeuhegui"]
 
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="1_bylcb"]
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="2_3weyb"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="2_3weyb"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_tqmmx"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_wx3or"]
+
+[sub_resource type="Resource" id="Resource_3pb65"]
+script = ExtResource("4_wx3or")
+stat = 9
+amount = 0.5
 
 [resource]
 script = ExtResource("2_3weyb")
-id = &"handcarts"
-display_name = "Handcarts"
-description = "Carriers take 50% more"
-effect = 13
-amount_per_level = 0.5
+modifiers = Array[ExtResource("4_wx3or")]([SubResource("Resource_3pb65")])
 max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("1_bylcb"): 10.0
 })
 cost_growth = 1.8
+id = &"handcarts"
+display_name = "Handcarts"
+description = "Carriers take 50% more"

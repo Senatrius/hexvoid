@@ -1,0 +1,139 @@
+extends TestCase
+## The real data files. Only checks that things fit together, never what a number
+## is, so balancing can't break these.
+
+var catalog := Catalog.load_all()
+
+
+func test_every_discovery_can_be_reached() -> void:
+	var made: Array = catalog.discoveries.values().filter(
+			func(discovery: DiscoveryDef) -> bool: return discovery.is_given)
+	check(not made.is_empty(), "something is known from the start")
+	var count := 0
+	while made.size() != count:
+		count = made.size()
+		for discovery: DiscoveryDef in catalog.discoveries.values():
+			var is_next := made.any(func(other: DiscoveryDef) -> bool:
+				return HexMath.distance(other.hex, discovery.hex) == 1)
+			if not made.has(discovery) and is_next and discovery.discovery_req.all(made.has):
+				made.append(discovery)
+	check_equal(made.size(), catalog.discoveries.size(), "discoveries that can be made")
+
+
+## Needs neither a building nor a resource that can only come later.
+func test_everything_can_be_built_in_some_order() -> void:
+	var have: Dictionary[ResourceDef, bool] = {}
+	for resource in catalog.rules.exploration.ruins_reward:
+		have[resource] = true
+	for resource in catalog.get_deposits():
+		have[resource] = true
+	var built: Dictionary[BuildingDef, bool] = {}
+	var count := -1
+	while built.size() != count:
+		count = built.size()
+		for building: BuildingDef in catalog.buildings.values():
+			var is_known := building.built_after == null or built.has(building.built_after)
+			if is_known and _has_all(have, building.cost):
+				built[building] = true
+				for resource in _get_products(building, have):
+					have[resource] = true
+	var missing := catalog.buildings.values().filter(
+			func(building: BuildingDef) -> bool: return not built.has(building))
+	# The inn waits for bricks and glass, which nothing makes yet.
+	check_equal(missing.map(func(building: BuildingDef) -> StringName: return building.id),
+			[&"inn"], "buildings nobody can ever build")
+
+
+func test_full_storage_always_pays_for_the_next_storehouse() -> void:
+	var game := _start_game(3)
+	var storehouse := catalog.buildings[&"storehouse"]
+	var storage := game.current.storage
+	for x in 12:
+		var cost := game.current.construction.prices.get_building_cost(storehouse)
+		for resource in cost:
+			check(cost[resource] <= storage.get_capacity(resource), "number %d" % (x + 1))
+		game.current.buildings.build(storehouse, Vector2i(100 + x, 0))
+
+
+func test_new_maps_are_playable() -> void:
+	for map_seed in 12:
+		var world := _start_game(map_seed)
+		var settlement := world.current
+		var farmstead := catalog.buildings[&"farmstead"]
+		check(settlement.land.count_planted() == 1, "map %d has a field" % map_seed)
+		check(not settlement.construction.sites.get_sites(farmstead).is_empty(),
+				"map %d has room for a farmstead" % map_seed)
+		check(not _get_visible_ruins(world).is_empty(),
+				"map %d shows ruins" % map_seed)
+		var held := world.map.deposits.values()
+		for resource in catalog.get_deposits():
+			check(not resource.is_mandatory or held.has(resource),
+					"map %d has %s" % [map_seed, resource.id])
+
+
+func test_the_same_seed_gives_the_same_map() -> void:
+	var data := [_start_game(5).to_save_data(), _start_game(5).to_save_data(),
+			_start_game(6).to_save_data()]
+	for part: String in ["terrain", "layout"]:
+		check(data[0][part] == data[1][part], "same %s" % part)
+		check(data[0][part] != data[2][part], "different %s" % part)
+
+
+## Click, farmstead, worker, ruins, logging, lumber yard, hut: the way every game
+## starts, with nothing given.
+func test_the_opening_works() -> void:
+	var world := _start_game(3)
+	var settlement := world.current
+	var field: Vector2i = settlement.land.get_hexes(catalog.tiles[&"grain_field"])[0]
+	_click_for(settlement, field, &"farmstead")
+	check(_build(settlement, &"farmstead"), "a farmstead")
+	while not settlement.workforce.can_hire():
+		settlement.click(field)
+	settlement.workforce.hire()
+	check(world.exploration.explore_ruins(_get_visible_ruins(world)[0], settlement.workforce,
+			settlement.storage), "ruins")
+	check(world.discoveries.make(catalog.discoveries[&"logging"], settlement.storage),
+			"ruins teach enough for logging")
+	_click_for(settlement, field, &"lumber_yard")
+	check(_build(settlement, &"lumber_yard"), "a lumber yard")
+	check(settlement.construction.is_known(catalog.buildings[&"hut"]), "huts are next")
+
+
+func _get_products(building: BuildingDef,
+		have: Dictionary[ResourceDef, bool]) -> Array:
+	var products: Array = []
+	if building.gathering != null:
+		for tile in building.gathering.resource_tiles:
+			products.append_array(tile.yields.keys())
+	if building.production != null:
+		for recipe in building.production.recipes:
+			if _has_all(have, recipe.input):
+				products.append_array(recipe.output.keys())
+	return products
+
+
+func _has_all(have: Dictionary[ResourceDef, bool], cost: Dictionary[ResourceDef, float]) -> bool:
+	return cost.keys().all(func(resource: ResourceDef) -> bool: return have.has(resource))
+
+
+func _get_visible_ruins(world: World) -> Array[Vector2i]:
+	return world.map.ruins.keys().filter(
+			func(hex: Vector2i) -> bool: return world.map.revealed.has(hex))
+
+
+func _start_game(map_seed: int) -> World:
+	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 1000), map_seed)
+	return World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog), catalog)
+
+
+func _click_for(settlement: Settlement, field: Vector2i, id: StringName) -> void:
+	for i in 20000:
+		if settlement.construction.can_afford(catalog.buildings[id]):
+			return
+		settlement.click(field)
+
+
+func _build(settlement: Settlement, id: StringName) -> bool:
+	var definition := catalog.buildings[id]
+	var sites := settlement.construction.sites.get_sites(definition)
+	return not sites.is_empty() and settlement.construction.build(definition, sites[0])

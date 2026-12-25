@@ -1,17 +1,24 @@
 [gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://dp2kxt8nug3bl"]
 
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_uj8vh"]
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_uj8vh"]
 [ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_30y1a"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_ouvne"]
+
+[sub_resource type="Resource" id="Resource_n6h1e"]
+script = ExtResource("4_ouvne")
+stat = 6
+amount = 0.5
+targets = Array[StringName]([&"production"])
 
 [resource]
 script = ExtResource("1_uj8vh")
-id = &"heavy_hammers"
-display_name = "Heavy hammers"
-description = "Clicks on crafts do 50% more"
-effect = 9
-amount_per_level = 0.5
+modifiers = Array[ExtResource("4_ouvne")]([SubResource("Resource_n6h1e")])
 max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 8.0
 })
+id = &"heavy_hammers"
+display_name = "Heavy hammers"
+description = "Clicks on crafts do 50% more"

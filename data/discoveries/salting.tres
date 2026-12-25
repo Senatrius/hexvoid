@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://bubw4frgvbljr"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_nb5rs"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_6vfwh"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="3_v088m"]
+[ext_resource type="Resource" uid="uid://bwxt5cy8mkar3" path="res://data/resources/salt.tres" id="4_5cton"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_2gdud"]
+[ext_resource type="Resource" uid="uid://025fqklbda4l" path="res://data/discoveries/land_management.tres" id="6_oe0q1"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="7_h54hi"]
+
+[sub_resource type="Resource" id="Resource_iloum"]
+script = ExtResource("7_h54hi")
+stat = 12
+amount = -0.25
+
+[resource]
+script = ExtResource("5_2gdud")
+hex = Vector2i(2, 0)
+cost = Dictionary[ExtResource("1_nb5rs"), float]({
+ExtResource("2_6vfwh"): 200.0,
+ExtResource("3_v088m"): 30.0,
+ExtResource("4_5cton"): 40.0
+})
+needs_place = 4
+landmark_id = &"salt_flats"
+modifiers = Array[ExtResource("7_h54hi")]([SubResource("Resource_iloum")])
+id = &"salting"
+display_name = "Salting"
+description = "Salted food keeps: homes need 25% less food"
+discovery_req = Array[ExtResource("5_2gdud")]([ExtResource("6_oe0q1")])

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://dinbfjxy3a0w5"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_eejji"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_xqnbd"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="3_kk2lt"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_ur7ta"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_fjr4y"]
+[ext_resource type="Resource" uid="uid://ch6sbyc2og6nq" path="res://data/discoveries/carpentry.tres" id="6_1q5lh"]
+[ext_resource type="Resource" uid="uid://dwcioxy6npmak" path="res://data/discoveries/goldsmithing.tres" id="7_ejf2p"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="8_cx3fw"]
+
+[resource]
+script = ExtResource("5_fjr4y")
+hex = Vector2i(0, -3)
+cost = Dictionary[ExtResource("1_eejji"), float]({
+ExtResource("2_xqnbd"): 250.0,
+ExtResource("3_kk2lt"): 40.0,
+ExtResource("4_ur7ta"): 60.0
+})
+id = &"architecture"
+display_name = "Architecture"
+description = "Houses can become manors"
+discovery_req = Array[ExtResource("5_fjr4y")]([ExtResource("6_1q5lh"), ExtResource("7_ejf2p")])

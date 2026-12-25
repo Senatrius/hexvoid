@@ -1,18 +1,25 @@
 [gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://nqjl420pi4db"]
 
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_raslb"]
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_raslb"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_3il2t"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_jia8m"]
+
+[sub_resource type="Resource" id="Resource_x2m8y"]
+script = ExtResource("4_jia8m")
+stat = 3
+amount = 0.25
+targets = Array[StringName]([&"farmstead", &"estate"])
 
 [resource]
 script = ExtResource("1_raslb")
-id = &"sickles"
-display_name = "Sickles"
-description = "Farm workers harvest 25% faster"
-effect = 3
-amount_per_level = 0.25
+modifiers = Array[ExtResource("4_jia8m")]([SubResource("Resource_x2m8y")])
 max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 5.0
 })
 cost_growth = 1.8
+id = &"sickles"
+display_name = "Sickles"
+description = "Farm workers harvest 25% faster"

@@ -1,0 +1,203 @@
+class_name TimeAway extends RefCounted
+## Works out what a settlement did while the game was closed. Replaying hours tick
+## by tick would take far too long, so this uses average production instead. That is
+## exact enough because nothing gets built while away.
+##
+## Supply routes and production out of town are treated as if everything went
+## through the camp.
+
+## More steps track the moment a resource runs out more precisely.
+const MAX_STEPS := 5000
+## Work speeds that gathering is worked out for. Others lie in between.
+const SPEED_STEPS := 20
+
+var _settlement: Settlement
+var _storage: CampStorage
+# What all gatherers bring in per second, for each step of work speed.
+var _gathered: Array[Dictionary] = []
+
+
+## Moves [param settlement] on by [param seconds].
+static func apply(settlement: Settlement, seconds: float) -> void:
+	if seconds > 0.0:
+		TimeAway.new(settlement)._run(seconds)
+
+
+func _init(settlement: Settlement) -> void:
+	_settlement = settlement
+	_storage = settlement.storage
+
+
+func _run(seconds: float) -> void:
+	_settlement.carriers.deliver_everything()
+	_pave_roads(seconds)
+	var passes := _get_passes()
+	for step in SPEED_STEPS + 1:
+		_gathered.append(_get_gathered_per_second(float(step) / SPEED_STEPS))
+	var step_seconds := maxf(seconds / MAX_STEPS, 1.0)
+	var remaining := seconds
+	while remaining > 0.0:
+		var delta := minf(step_seconds, remaining)
+		remaining -= delta
+		var speed := _settlement.upkeep.get_settlement_speed()
+		_gather(speed, delta)
+		_mine(delta)
+		_settlement.upkeep.consume(delta)
+		_produce(delta)
+	_settlement.land.tick(seconds)
+	_settlement.roads.settle(passes, seconds)
+
+
+# --- Roads ---
+
+# Roads appear early on and speed carriers up for the rest of the time, so the
+# ways are worked out on the roads that will be there.
+func _pave_roads(seconds: float) -> void:
+	_settlement.roads.pave(_get_passes(), seconds)
+
+
+# How often per second carriers walk over each hex.
+func _get_passes() -> Dictionary[Vector2i, float]:
+	var passes: Dictionary[Vector2i, float] = {}
+	for building in _settlement.buildings.get_all():
+		if not building.needs_carrier():
+			continue
+		var hexes := _settlement.ways.get_way_to_camp(building.position).hexes
+		var trips := minf(_get_made_per_second(building), _get_carried_per_second(building)) \
+				/ _settlement.stores.get_carrier_load()
+		for hex in hexes.slice(1, hexes.size() - 1):
+			passes[hex] = passes.get(hex, 0.0) + 2.0 * trips
+	return passes
+
+
+func _get_carried_per_second(building: BuildingInstance) -> float:
+	return _settlement.carriers.get_carried_per_minute(building.position) / 60.0
+
+
+func _get_made_per_second(building: BuildingInstance) -> float:
+	var definition := building.definition
+	if definition.production != null:
+		return Amounts.total(_settlement.production.get_output_per_minute(building)) / 60.0
+	if definition.is_mine():
+		return Amounts.total(_settlement.mining.get_output_per_minute(building)) / 60.0
+	return Amounts.total(_settlement.gathering.get_output_per_minute(building)) / 60.0
+
+
+# --- Gathering ---
+
+func _gather(speed: float, delta: float) -> void:
+	var position := speed * SPEED_STEPS
+	var below := clampi(floori(position), 0, SPEED_STEPS - 1)
+	for resource: ResourceDef in _gathered[below + 1]:
+		var per_second := lerpf(_gathered[below].get(resource, 0.0),
+				_gathered[below + 1][resource], position - below)
+		_storage.store(resource, per_second * delta)
+
+
+# Land grows at a fixed rate and workers gather at a fixed rate. Whichever is
+# slower decides. Tiles in reach of several buildings are only used once.
+func _get_gathered_per_second(speed: float) -> Dictionary[ResourceDef, float]:
+	var result: Dictionary[ResourceDef, float] = {}
+	var growth := _get_growth()
+	for building in _settlement.gathering.get_gatherers():
+		var spots := _settlement.land.get_spots_of(building)
+		if spots.is_empty():
+			continue
+		var harvests := speed * building.worker_count * _settlement.work_speed.get_skill(building) \
+				* building.definition.gathering.tiles_per_trip / spots[0].tile.work_seconds
+		var made: Dictionary[ResourceDef, float] = {}
+		var taken := _take(growth, spots, harvests)
+		for i in spots.size():
+			Amounts.add_all(made, Amounts.times(
+					_settlement.land.get_yield(spots[i].tile, spots[i].hex), taken[i]))
+		var carried := _get_carried_per_second(building)
+		Amounts.add_all(result, Amounts.times(made,
+				minf(1.0, carried / maxf(Amounts.total(made), 0.000001))))
+	return result
+
+
+func _get_growth() -> Dictionary[TileDef, Dictionary]:
+	var growth: Dictionary[TileDef, Dictionary] = {}
+	for tile in _settlement.land.tiles:
+		growth[tile] = {}
+	for building in _settlement.gathering.get_gatherers():
+		for spot in _settlement.land.get_spots_of(building):
+			growth[spot.tile][spot.hex] = \
+					_settlement.land.get_growth_per_second(spot.tile, spot.hex)
+	return growth
+
+
+# How often per second workers gather each spot, and takes that from
+# [param growth]. Workers go round all of them in turn, so a hex that grows back
+# fast is still visited only once a round: each gets at most an equal part, and
+# slow ones leave their unused part to the others.
+func _take(growth: Dictionary[TileDef, Dictionary], spots: Array[Land.Spot],
+		harvests: float) -> PackedFloat64Array:
+	var order := range(spots.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		return growth[spots[a].tile][spots[a].hex] < growth[spots[b].tile][spots[b].hex])
+	var taken := PackedFloat64Array()
+	taken.resize(spots.size())
+	var left := harvests
+	for i in order.size():
+		var spot := spots[order[i]]
+		var part := minf(growth[spot.tile][spot.hex], left / (order.size() - i))
+		taken[order[i]] = part
+		growth[spot.tile][spot.hex] -= part
+		left -= part
+	return taken
+
+
+func _mine(delta: float) -> void:
+	for mine in _settlement.mining.get_mines():
+		var output := _settlement.mining.get_output_per_minute(mine)
+		var made := Amounts.total(output) / 60.0
+		var share := minf(1.0, _get_carried_per_second(mine) / maxf(made, 0.000001))
+		_storage.store_all(Amounts.times(output, share * delta / 60.0))
+
+
+# --- Production ---
+
+# Buildings that need the same scarce ingredient each get a part of it that fits
+# what they would use, so none of them takes everything. What upkeep needs soon
+# stays in stock.
+func _produce(delta: float) -> void:
+	var production := _settlement.production
+	var producers := production.get_producers()
+	var batches := PackedFloat64Array()
+	var needed: Dictionary[ResourceDef, float] = {}
+	for building in producers:
+		var wanted := building.worker_count * delta \
+				* _settlement.work_speed.get_speed(building) \
+				/ production.get_recipe(building).seconds
+		batches.append(wanted)
+		Amounts.add_all(needed, Amounts.times(production.get_recipe(building).input, wanted))
+	var shares := _get_shares(needed)
+	for i in producers.size():
+		if batches[i] > 0.0:
+			_make(producers[i], batches[i], shares)
+
+
+func _get_shares(needed: Dictionary[ResourceDef, float]) -> Dictionary[ResourceDef, float]:
+	var reserve := _settlement.upkeep.get_reserve()
+	var shares: Dictionary[ResourceDef, float] = {}
+	for resource in needed:
+		var there := maxf(
+				_storage.get_amount(resource.id) - reserve.get(resource, 0.0), 0.0)
+		shares[resource] = 1.0 if needed[resource] <= there else there / needed[resource]
+	return shares
+
+
+func _make(building: BuildingInstance, wanted: float,
+		shares: Dictionary[ResourceDef, float]) -> void:
+	var input := _settlement.production.get_recipe(building).input
+	var output := _settlement.production.get_batch(building)
+	var batches := wanted
+	for resource in input:
+		batches = minf(batches, wanted * shares[resource])
+	# A full product stops the building, as it does while playing.
+	for resource in output:
+		batches = minf(batches, _storage.get_room(resource) / output[resource])
+	for resource in input:
+		_storage.add(resource.id, -input[resource] * batches)
+	_storage.store_all(Amounts.times(output, batches))

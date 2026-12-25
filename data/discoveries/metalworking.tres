@@ -1,11 +1,18 @@
 [gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://hkf5uvdcscwl"]
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_u2trq"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_a8c3s"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_qcosc"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="3_i7hr0"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="5_n83jq"]
 
 [resource]
 script = ExtResource("2_qcosc")
 hex = Vector2i(-1, 1)
+cost = Dictionary[ExtResource("1_u2trq"), float]({
+ExtResource("2_a8c3s"): 50.0,
+ExtResource("3_i7hr0"): 30.0
+})
 id = &"metalworking"
 display_name = "Metalworking"
 description = "Learn how to use metal to produce things"

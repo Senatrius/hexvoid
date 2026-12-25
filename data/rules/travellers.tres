@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TravellerRules" format=3 uid="uid://dhsl7ruqeur1i"]
+
+[ext_resource type="Resource" uid="uid://ldurmdnqpj3k" path="res://data/gathering/lumber_yard.tres" id="1_oehtp"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_v2ah3"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_m1mfp"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="4_pfcru"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="5_2l5yg"]
+[ext_resource type="Script" uid="uid://dwgkwi0xp5so0" path="res://data/_definitions/rules/traveller_rules.gd" id="6_gmw7r"]
+
+[resource]
+script = ExtResource("6_gmw7r")
+comes_after = ExtResource("1_oehtp")
+currency = ExtResource("2_v2ah3")
+knowledge = ExtResource("4_pfcru")
+prospector_wants = ExtResource("5_2l5yg")
+guide_wants = ExtResource("3_m1mfp")

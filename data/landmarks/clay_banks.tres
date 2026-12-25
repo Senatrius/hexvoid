@@ -1,18 +1,20 @@
 [gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://0mu1qn4uvetf"]
 
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_crypk"]
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_ecco7"]
+
+[sub_resource type="Resource" id="Resource_nddk5"]
+script = ExtResource("2_ecco7")
+stat = 13
+amount = -0.3
 
 [resource]
 script = ExtResource("1_land")
+climate = 2
+modifiers = Array[ExtResource("2_ecco7")]([SubResource("Resource_nddk5")])
 id = &"clay_banks"
 display_name = "Clay banks"
 description = "Good clay for bricks and mortar: anything built within 2 hexes costs 30% less"
-map_symbol = "Cb"
 map_color = Color(0.85, 0.5, 0.35, 1)
-any_climate = false
-climate = 2
-spot = 0
-weight = 1.0
-effect = 11
-reach = 2
-amount = 0.3
+map_symbol = "Cb"

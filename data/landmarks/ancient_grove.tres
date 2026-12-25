@@ -1,18 +1,21 @@
 [gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://dv51e8r4hxqh1"]
 
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_eyifm"]
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_ns580"]
+
+[sub_resource type="Resource" id="Resource_8m27f"]
+script = ExtResource("2_ns580")
+amount = 3.0
+targets = Array[StringName]([&"forest"])
 
 [resource]
 script = ExtResource("1_land")
+spot = 2
+effect = 15
+modifiers = Array[ExtResource("2_ns580")]([SubResource("Resource_8m27f")])
 id = &"ancient_grove"
 display_name = "Ancient grove"
 description = "Old trees that keep the forest alive: trees within 2 hexes regrow 4 times faster, but can't be cleared"
-map_symbol = "Ag"
 map_color = Color(0.3, 0.75, 0.35, 1)
-any_climate = false
-climate = 1
-spot = 2
-weight = 1.0
-effect = 1
-reach = 2
-amount = 4.0
+map_symbol = "Ag"

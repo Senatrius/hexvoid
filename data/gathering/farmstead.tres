@@ -3,21 +3,64 @@
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_tuvh2"]
 [ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="2_bn7ac"]
 [ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/_definitions/gathering_spec.gd" id="2_fij2y"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_gxatw"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_isuo6"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="2_th7g5"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_i5imr"]
 [ext_resource type="Resource" uid="uid://cvmivk3pdbnnb" path="res://data/discoveries/cultivation.tres" id="3_isuo6"]
+[ext_resource type="Resource" uid="uid://ckb7bfx4i8x5d" path="res://data/tiles/field.tres" id="7_bb66f"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="9_b8k5q"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="10_makti"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="11_jum1t"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="12_vax5i"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="13_fgl0x"]
+[ext_resource type="Resource" uid="uid://bxjfdf612u6ms" path="res://data/gathering/estate.tres" id="15_rad7w"]
 
-[sub_resource type="Resource" id="Resource_bn7ac"]
+[sub_resource type="Resource" id="Resource_g0057"]
 script = ExtResource("2_fij2y")
 tile_range = 2
-metadata/_custom_type_script = "uid://bxmvjnxoemxup"
+resource_tiles = Array[ExtResource("2_bn7ac")]([ExtResource("7_bb66f")])
+
+[sub_resource type="Resource" id="Resource_2i1hx"]
+script = ExtResource("9_b8k5q")
+resource = ExtResource("10_makti")
+amount = 20.0
+
+[sub_resource type="Resource" id="Resource_h2s5j"]
+script = ExtResource("9_b8k5q")
+resource = ExtResource("11_jum1t")
+first_at = 4
+amount = 30.0
+
+[sub_resource type="Resource" id="Resource_otsy3"]
+script = ExtResource("9_b8k5q")
+resource = ExtResource("12_vax5i")
+first_at = 6
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_thbcc"]
+script = ExtResource("9_b8k5q")
+resource = ExtResource("13_fgl0x")
+first_at = 8
+amount = 15.0
 
 [resource]
 script = ExtResource("2_th7g5")
 tier = 1
 reveal_radius = 2
 placement_rules = Array[int]([1])
-gathering = SubResource("Resource_bn7ac")
+tier_upgrade = ExtResource("15_rad7w")
+cost = Dictionary[ExtResource("1_tuvh2"), float]({
+ExtResource("2_gxatw"): 120.0,
+ExtResource("3_i5imr"): 40.0
+})
+cost_growth = 3.0
+first_cost = Dictionary[ExtResource("1_tuvh2"), float]({
+ExtResource("2_gxatw"): 80.0
+})
+later_costs = Array[ExtResource("9_b8k5q")]([SubResource("Resource_2i1hx"), SubResource("Resource_h2s5j"), SubResource("Resource_otsy3"), SubResource("Resource_thbcc")])
+level_price = 100.0
+gathering = SubResource("Resource_g0057")
 id = &"farmstead"
 display_name = "Farmstead"
 description = "Works nearby farm lands and allows assigned workers to gather them."

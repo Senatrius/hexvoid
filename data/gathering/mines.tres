@@ -3,19 +3,49 @@
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_68uqy"]
 [ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="2_i3s5n"]
 [ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/_definitions/gathering_spec.gd" id="2_swcyx"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_t7jys"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="3_i3s5n"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_jejrm"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="4_w4j8x"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_p80xa"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="8_bh0sg"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="9_miigh"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="10_lkw01"]
+[ext_resource type="Resource" uid="uid://786vibkpisx8" path="res://data/gathering/deep_mine.tres" id="12_uehpn"]
 
-[sub_resource type="Resource" id="Resource_bn7ac"]
+[sub_resource type="Resource" id="Resource_7fj3q"]
 script = ExtResource("2_swcyx")
-metadata/_custom_type_script = "uid://bxmvjnxoemxup"
+digs_deposit = true
+
+[sub_resource type="Resource" id="Resource_sirfe"]
+script = ExtResource("8_bh0sg")
+resource = ExtResource("9_miigh")
+first_at = 2
+amount = 20.0
+
+[sub_resource type="Resource" id="Resource_s7tax"]
+script = ExtResource("8_bh0sg")
+resource = ExtResource("10_lkw01")
+amount = 30.0
 
 [resource]
 script = ExtResource("3_i3s5n")
 tier = 1
 reveal_radius = 2
-placement_rules = Array[int]([1])
-gathering = SubResource("Resource_bn7ac")
+placement_rules = Array[int]([2])
+tier_upgrade = ExtResource("12_uehpn")
+cost = Dictionary[ExtResource("1_68uqy"), float]({
+ExtResource("2_t7jys"): 400.0,
+ExtResource("3_jejrm"): 60.0,
+ExtResource("4_w4j8x"): 12.0
+})
+cost_growth = 2.2
+later_costs = Array[ExtResource("8_bh0sg")]([SubResource("Resource_sirfe"), SubResource("Resource_s7tax")])
+level_price = 20.0
+gathering = SubResource("Resource_7fj3q")
 id = &"mines"
 display_name = "Mineshaft"
 description = "An open mineshaft. Who knows what can be extracted here."
+map_color = Color(0.41960785, 0.43529412, 0.47058824, 1)
+map_symbol = "M"
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

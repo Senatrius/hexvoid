@@ -2,10 +2,15 @@
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_7n8ow"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_kxo3i"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_wg78u"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_c33ip"]
 
 [resource]
 script = ExtResource("2_kxo3i")
 hex = Vector2i(0, -1)
+cost = Dictionary[ExtResource("1_7n8ow"), float]({
+ExtResource("2_wg78u"): 10.0
+})
 id = &"logging"
 display_name = "Logging"
 description = "Discover ways to cut down trees"

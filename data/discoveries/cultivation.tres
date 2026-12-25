@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_oey1r"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_h610a"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="3_h610a"]
 
 [resource]
 script = ExtResource("2_h610a")
 hex = Vector2i(0, 1)
+is_given = true
 id = &"cultivation"
 display_name = "Cultivation"
 description = "Discover the means of planting and harvesting grain"

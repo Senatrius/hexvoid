@@ -1,39 +1,57 @@
-class_name ResearchOverview
-extends VBoxContainer
-## All known research at a glance, grouped by the building it improves.
+class_name ResearchOverview extends VBoxContainer
+## All known research at a glance, grouped by what it improves.
 
-const PLACE_NAMES: Dictionary[ResearchDefinition.Place, String] = {
-	ResearchDefinition.Place.FARMSTEADS: "Farmsteads",
-	ResearchDefinition.Place.LUMBER_CAMPS: "Lumber camps",
-	ResearchDefinition.Place.MINES: "Mines",
-	ResearchDefinition.Place.HOMES: "Homes",
-	ResearchDefinition.Place.CRAFT_BUILDINGS: "Craft buildings",
-	ResearchDefinition.Place.CARRIERS: "Carriers",
+const GROUP_NAMES: Dictionary[StringName, String] = {
+	&"home": "Homes",
+	&"gathering": "Gathering",
+	&"production": "Production",
 }
+const GENERAL := "Settlement"
 
-var _headers: Dictionary[ResearchDefinition.Place, Label] = {}
-var _buttons: Dictionary[ResearchDefinition, ResearchButton] = {}
+var _headers: Dictionary[String, Label] = {}
+var _buttons: Dictionary[ResearchDef, ResearchButton] = {}
+var _groups: Dictionary[ResearchDef, String] = {}
 
 
-func setup(all_research: Array[ResearchDefinition], on_bought: Callable) -> void:
-	for place in PLACE_NAMES:
+func setup(catalog: Catalog, on_bought: Callable) -> void:
+	for research: ResearchDef in catalog.research.values():
+		_groups[research] = _get_group(research, catalog)
+	var names: Array = _groups.values()
+	names.sort()
+	for group: String in names:
+		if _headers.has(group):
+			continue
 		var header := Label.new()
-		header.text = PLACE_NAMES[place]
+		header.text = group
 		add_child(header)
-		_headers[place] = header
-		for research in all_research:
-			if research.place == place:
+		_headers[group] = header
+		for research in _groups:
+			if _groups[research] == group:
 				var button := ResearchButton.new()
 				button.setup(research, on_bought)
 				add_child(button)
 				_buttons[research] = button
 
 
-func refresh(sim: FarmSim, amount: BuyAmount) -> void:
-	for place in _headers:
-		_headers[place].visible = false
+func refresh(world: World, amount: BuyAmount) -> void:
+	var shown: Dictionary[String, bool] = {}
 	for research in _buttons:
-		_buttons[research].visible = sim.is_research_known(research)
-		_buttons[research].refresh(sim, amount)
+		_buttons[research].visible = world.research.is_known(research, world.current.storage)
 		if _buttons[research].visible:
-			_headers[research.place].visible = true
+			_buttons[research].refresh(world, amount)
+			shown[_groups[research]] = true
+	for group in _headers:
+		_headers[group].visible = shown.has(group)
+
+
+# The first thing it is for names the group.
+static func _get_group(research: ResearchDef, catalog: Catalog) -> String:
+	for modifier in research.modifiers:
+		for target in modifier.targets:
+			if GROUP_NAMES.has(target):
+				return GROUP_NAMES[target]
+			if catalog.buildings.has(target):
+				return catalog.buildings[target].display_name
+			if catalog.tiles.has(target):
+				return catalog.tiles[target].display_name
+	return GENERAL

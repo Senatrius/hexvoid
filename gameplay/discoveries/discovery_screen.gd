@@ -1,4 +1,6 @@
 class_name DiscoveryScreen extends Control
+## The discoveries on their own hex grid, over the whole screen. Making one shows
+## those next to it.
 
 signal chosen(discovery: DiscoveryDef)
 signal closed
@@ -21,10 +23,15 @@ const MAX_ZOOM := 2.0
 const ZOOM_STEP := 1.15
 ## How far the mouse moves before a press counts as a drag, not a click.
 const DRAG_THRESHOLD := 6.0
+const PLACE_TEXTS: Dictionary[DiscoveryDef.Place, String] = {
+	DiscoveryDef.Place.HOME_IN_COLD: "a home in the cold",
+	DiscoveryDef.Place.FIELD_IN_HOT: "a field in the heat",
+	DiscoveryDef.Place.FIELD_BY_MOUNTAIN: "a field next to a mountain",
+	DiscoveryDef.Place.MINE_ON_LANDMARK: "a mine on a landmark",
+}
 
-var _sim: FarmSim
+var _world: World
 var _discoveries: Array[DiscoveryDef] = []
-var _describe_cost: Callable
 var _selected: DiscoveryDef
 var _hovered_hex: Variant = null
 var _pan := Vector2.ZERO
@@ -39,10 +46,8 @@ var _discover_button := Button.new()
 var _back_button := Button.new()
 
 
-## [param describe_cost] turns a cost by ingredient into text.
-func setup(discoveries: Array[DiscoveryDef], describe_cost: Callable) -> void:
+func setup(discoveries: Array[DiscoveryDef]) -> void:
 	_discoveries = discoveries
-	_describe_cost = describe_cost
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
@@ -77,9 +82,9 @@ func setup(discoveries: Array[DiscoveryDef], describe_cost: Callable) -> void:
 		rows.add_child(child)
 
 
-func open(sim: FarmSim) -> void:
+func open(world: World) -> void:
 	visible = true
-	refresh(sim)
+	refresh(world)
 
 
 func close() -> void:
@@ -88,14 +93,15 @@ func close() -> void:
 		closed.emit()
 
 
-func refresh(sim: FarmSim) -> void:
-	_sim = sim
+func refresh(world: World) -> void:
+	_world = world
 	if not visible:
 		return
-	if _selected != null and not sim.is_discovery_revealed(_selected):
+	if _selected != null and not world.discoveries.is_revealed(_selected):
 		_selected = null
-	_knowledge_label.text = "Knowledge: %s" % CostText.amount(sim.get_knowledge())
-	_discover_button.visible = _selected != null and not sim.is_discovered(_selected)
+	_knowledge_label.text = "Knowledge: %s" % CostText.amount(
+			world.current.storage.get_amount(world.catalog.rules.travellers.knowledge.id))
+	_discover_button.visible = _selected != null and not world.discoveries.is_made(_selected)
 	if _selected == null:
 		_title_label.text = "Discoveries"
 		_details_label.text = "Click a hex for what it allows and costs. Making one reveals " \
@@ -104,15 +110,18 @@ func refresh(sim: FarmSim) -> void:
 	else:
 		_title_label.text = _selected.display_name
 		_details_label.text = _describe(_selected)
-		_discover_button.text = "Discover for " + _describe_cost.call(
-				sim.get_discovery_cost(_selected))
-		_discover_button.disabled = not sim.can_discover(_selected)
+		_discover_button.text = "Discover for " + CostText.cost(_selected.cost)
+		_discover_button.disabled = not _can_make(_selected)
 	queue_redraw()
 
 
-func select(discovery: DiscoveryDefinition) -> void:
+func _can_make(discovery: DiscoveryDef) -> bool:
+	return _world.discoveries.can_make(discovery, _world.current.storage)
+
+
+func select(discovery: DiscoveryDef) -> void:
 	_selected = discovery
-	refresh(_sim)
+	refresh(_world)
 
 
 ## Where the hex of the camp is drawn, in the middle of the space left of the
@@ -123,10 +132,6 @@ func get_origin_point() -> Vector2:
 
 func get_hex_point(hex: Vector2i) -> Vector2:
 	return get_origin_point() + HexMath.to_pixel(hex, _get_hex_size())
-
-
-func get_zoom() -> float:
-	return _zoom
 
 
 func center_view() -> void:
@@ -152,18 +157,18 @@ func _zoom_at(point: Vector2, factor: float) -> void:
 	queue_redraw()
 
 
-func _describe(discovery: DiscoveryDefinition) -> String:
+func _describe(discovery: DiscoveryDef) -> String:
 	var text := discovery.description + "."
-	if _sim.is_discovered(discovery):
+	if _world.discoveries.is_made(discovery):
 		return text + "\n\nMade."
-	var missing := discovery.prerequisites.filter(
-			func(earlier: DiscoveryDefinition) -> bool: return not _sim.is_discovered(earlier))
+	var missing := discovery.discovery_req.filter(
+			func(earlier: DiscoveryDef) -> bool: return not _world.discoveries.is_made(earlier))
 	if not missing.is_empty():
 		text += "\n\nNeeds first: " + ", ".join(missing.map(
-				func(earlier: DiscoveryDefinition) -> String: return earlier.display_name))
+				func(earlier: DiscoveryDef) -> String: return earlier.display_name))
 	if PLACE_TEXTS.has(discovery.needs_place):
 		text += "\n\nNeeds %s on the map%s." % [PLACE_TEXTS[discovery.needs_place],
-				"" if not _sim.has_place(discovery.needs_place) else " (you have one)"]
+				"" if not _world.discoveries.has_place(discovery) else " (you have one)"]
 	return text
 
 
@@ -212,35 +217,34 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-func _find_shown(hex: Vector2i) -> DiscoveryDefinition:
+func _find_shown(hex: Vector2i) -> DiscoveryDef:
 	for discovery in _discoveries:
-		if discovery.grid_hex == hex and _sim.is_discovery_revealed(discovery):
+		if discovery.hex == hex and _world.discoveries.is_revealed(discovery):
 			return discovery
 	return null
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), BACKGROUND)
-	if _sim == null:
+	if _world == null:
 		return
-	_draw_hex(FarmSim.DISCOVERY_ORIGIN, ORIGIN, EDGE, "Camp", TEXT)
 	for discovery in _discoveries:
-		if not _sim.is_discovery_revealed(discovery):
+		if not _world.discoveries.is_revealed(discovery):
 			continue
 		var fill := LOCKED
 		var text_color := DIM_TEXT
-		if _sim.is_discovered(discovery):
-			fill = MADE
+		if _world.discoveries.is_made(discovery):
+			fill = ORIGIN if discovery.hex == Vector2i.ZERO else MADE
 			text_color = TEXT
-		elif _sim.is_discovery_available(discovery):
-			fill = READY if _sim.can_discover(discovery) else WAITING
+		elif _world.discoveries.is_available(discovery):
+			fill = READY if _can_make(discovery) else WAITING
 			text_color = TEXT
 		var edge := EDGE
 		if discovery == _selected:
 			edge = SELECTED_EDGE
-		elif _sim.can_discover(discovery):
+		elif _can_make(discovery):
 			edge = AFFORDABLE_EDGE
-		_draw_hex(discovery.grid_hex, fill, edge, discovery.display_name, text_color)
+		_draw_hex(discovery.hex, fill, edge, discovery.display_name, text_color)
 	if _hovered_hex != null:
 		var corners := HexMath.corners(get_hex_point(_hovered_hex), _get_hex_size() * 0.96)
 		corners.append(corners[0])

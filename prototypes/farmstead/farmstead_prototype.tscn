@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b5h33wbnq8n5k"]
 
 [ext_resource type="Script" uid="uid://dcfyb4miwfhao" path="res://prototypes/farmstead/farmstead_prototype.gd" id="1_main"]
-[ext_resource type="Resource" uid="uid://dai2tku4mxt12" path="res://game/farm/farm_balance.tres" id="2_balance"]
+[ext_resource type="Script" uid="uid://cdmf6d47lyu15" path="res://prototypes/farmstead/build_list.gd" id="8_build"]
 [ext_resource type="Script" uid="uid://d36k75yaafsm6" path="res://prototypes/farmstead/farm_board_view.gd" id="3_board"]
 [ext_resource type="Script" uid="uid://bvhs8jx6gg2r6" path="res://prototypes/farmstead/map_camera.gd" id="4_camera"]
 [ext_resource type="Script" uid="uid://hl3wq160kmcn" path="res://prototypes/farmstead/research_overview.gd" id="5_overview"]
@@ -13,7 +13,6 @@ bg_color = Color(0.13, 0.135, 0.15, 1)
 
 [node name="FarmsteadPrototype" type="Node2D" unique_id=1365750200]
 script = ExtResource("1_main")
-balance = ExtResource("2_balance")
 
 [node name="Board" type="Node2D" parent="." unique_id=1208687892]
 unique_name_in_owner = true
@@ -71,57 +70,22 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
-[node name="FarmsteadButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1054471655]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 28)
+[node name="BuildScroll" type="ScrollContainer" parent="Hud/Panel/Margin/Rows" unique_id=1113660904]
 layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
-[node name="FarmlandButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1113660904]
+[node name="BuildList" type="VBoxContainer" parent="Hud/Panel/Margin/Rows/BuildScroll" unique_id=1054471655]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
-focus_mode = 0
+size_flags_horizontal = 3
+script = ExtResource("8_build")
 
 [node name="WorkerButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2006192272]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
 focus_mode = 0
-
-[node name="CampButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=525005826]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 28)
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
-
-[node name="CabinButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=128907024]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 28)
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
-
-[node name="HutButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1688105532]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 28)
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
-
-[node name="StorehouseButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=1782791313]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 28)
-layout_mode = 2
-focus_mode = 0
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
 
 [node name="ImproveButton" type="Button" parent="Hud/Panel/Margin/Rows" unique_id=2002867984]
 unique_name_in_owner = true
@@ -134,11 +98,6 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 104)
 layout_mode = 2
 autowrap_mode = 3
-
-[node name="Spacer" type="Control" parent="Hud/Panel/Margin/Rows" unique_id=326982181]
-layout_mode = 2
-size_flags_vertical = 3
-mouse_filter = 2
 
 [node name="MapButtons" type="HBoxContainer" parent="Hud/Panel/Margin/Rows" unique_id=905207660]
 layout_mode = 2
@@ -179,6 +138,13 @@ theme_override_constants/margin_bottom = 16
 
 [node name="SideRows" type="VBoxContainer" parent="Hud/CraftPanel/Margin" unique_id=1370091146]
 layout_mode = 2
+
+[node name="OnTheWayLabel" type="Label" parent="Hud/CraftPanel/Margin/SideRows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+theme_override_font_sizes/font_size = 13
+text_overrun_behavior = 3
 
 [node name="StocksLabel" type="Label" parent="Hud/CraftPanel/Margin/SideRows" unique_id=880141830]
 unique_name_in_owner = true

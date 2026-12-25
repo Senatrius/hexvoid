@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GameRules" format=3 uid="uid://cw2j2httu53dc"]
+
+[ext_resource type="Resource" uid="uid://pnpv1ur4done" path="res://data/rules/buildings.tres" id="1_wgor1"]
+[ext_resource type="Resource" uid="uid://d0773mi3dncbl" path="res://data/rules/exploration.tres" id="2_6e44d"]
+[ext_resource type="Resource" uid="uid://bg8yb1q5hew8w" path="res://data/rules/homes.tres" id="3_mvxsd"]
+[ext_resource type="Script" uid="uid://c20cl3uwgw7kr" path="res://data/_definitions/rules/game_rules.gd" id="4_d8yrf"]
+[ext_resource type="Resource" uid="uid://b5e7cvg7pm88r" path="res://data/rules/storage.tres" id="5_yy5a5"]
+[ext_resource type="Resource" uid="uid://c5gm66tv1s5rn" path="res://data/rules/transport.tres" id="6_woajw"]
+[ext_resource type="Resource" uid="uid://dhsl7ruqeur1i" path="res://data/rules/travellers.tres" id="7_l7csh"]
+[ext_resource type="Resource" uid="uid://dknce487h71wk" path="res://data/rules/workers.tres" id="8_4knxj"]
+
+[resource]
+script = ExtResource("4_d8yrf")
+workers = ExtResource("8_4knxj")
+homes = ExtResource("3_mvxsd")
+buildings = ExtResource("1_wgor1")
+storage = ExtResource("5_yy5a5")
+transport = ExtResource("6_woajw")
+exploration = ExtResource("2_6e44d")
+travellers = ExtResource("7_l7csh")

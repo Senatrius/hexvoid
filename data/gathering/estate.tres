@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://bxjfdf612u6ms"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_ycnm1"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_mbg4f"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_wj7yw"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_0q7ey"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="5_1rb62"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_sv5h2"]
+[ext_resource type="Resource" uid="uid://025fqklbda4l" path="res://data/discoveries/land_management.tres" id="7_xhfuo"]
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="8_7ob1m"]
+[ext_resource type="Resource" uid="uid://ckb7bfx4i8x5d" path="res://data/tiles/field.tres" id="9_cwbnc"]
+[ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/_definitions/gathering_spec.gd" id="10_000df"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="11_o5jyd"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="12_tdmmv"]
+
+[sub_resource type="Resource" id="Resource_0c5fu"]
+script = ExtResource("10_000df")
+tile_range = 2
+resource_tiles = Array[ExtResource("8_7ob1m")]([ExtResource("9_cwbnc")])
+tiles_per_trip = 3
+
+[resource]
+script = ExtResource("12_tdmmv")
+tier = 2
+reveal_radius = 2
+placement_rules = Array[int]([1])
+cost = Dictionary[ExtResource("1_ycnm1"), float]({
+ExtResource("2_mbg4f"): 1500.0,
+ExtResource("3_wj7yw"): 100.0,
+ExtResource("4_0q7ey"): 30.0,
+ExtResource("5_1rb62"): 10.0
+})
+cost_growth = 1.3
+level_price = 100.0
+gathering = SubResource("Resource_0c5fu")
+id = &"estate"
+display_name = "Estate"
+description = "Workers harvest 3 fields per trip"
+map_color = Color(0.8156863, 0.45490196, 0.23529412, 1)
+map_symbol = "E"
+discovery_req = Array[ExtResource("6_sv5h2")]([ExtResource("7_xhfuo")])

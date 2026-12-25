@@ -1,17 +1,25 @@
 [gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://cxcyhjl1bt40b"]
 
-[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_definition.gd" id="1_ih64s"]
-[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_ih64s"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="2_paid"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_3oh81"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_swo1n"]
+
+[sub_resource type="Resource" id="Resource_atpi1"]
+script = ExtResource("4_swo1n")
+stat = 2
+amount = 1.0
+targets = Array[StringName]([&"forest"])
 
 [resource]
 script = ExtResource("1_ih64s")
-id = &"sharper_axes"
-display_name = "Sharper axes"
-description = "+1 wood per chop"
-effect = 4
+modifiers = Array[ExtResource("4_swo1n")]([SubResource("Resource_atpi1")])
 max_level = 5
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 10.0
 })
 cost_growth = 3.0
+id = &"sharper_axes"
+display_name = "Sharper axes"
+description = "+1 wood per chop"

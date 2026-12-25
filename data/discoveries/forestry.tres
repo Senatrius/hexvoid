@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://b82dvlyqvts7j"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_wcsqw"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_4k0cu"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="3_a5gl4"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="4_a7grh"]
+[ext_resource type="Resource" uid="uid://bw4rulakf0ew1" path="res://data/discoveries/logging.tres" id="5_cbrj6"]
+[ext_resource type="Resource" uid="uid://ch6sbyc2og6nq" path="res://data/discoveries/carpentry.tres" id="6_cwb44"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="7_x2ka3"]
+
+[resource]
+script = ExtResource("4_a7grh")
+hex = Vector2i(-1, -1)
+cost = Dictionary[ExtResource("1_wcsqw"), float]({
+ExtResource("2_4k0cu"): 60.0,
+ExtResource("3_a5gl4"): 20.0
+})
+id = &"forestry"
+display_name = "Forestry"
+description = "Lumber yards can become forester's lodges"
+discovery_req = Array[ExtResource("4_a7grh")]([ExtResource("5_cbrj6"), ExtResource("6_cwb44")])

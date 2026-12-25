@@ -1,12 +1,19 @@
 [gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://c0068sud1ldak"]
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_kco8k"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_w1q6y"]
 
 [resource]
 script = ExtResource("1_kco8k")
 storage_scale = 1.0
 tags = Array[int]([5])
+trade_value = 6.0
+dig_seconds = 20.0
+occurance = 2.0
+is_mandatory = true
 id = &"gold_ore"
 display_name = "Gold Ore"
+map_color = Color(0.7882353, 0.59607846, 0.12156863, 1)
+map_symbol = "Go"
 description = "Can be smelted into valuable gold bars"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

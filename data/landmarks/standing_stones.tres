@@ -1,18 +1,22 @@
 [gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://bk5bcx8p3sbsw"]
 
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_mvhou"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_57ohv"]
+
+[sub_resource type="Resource" id="Resource_86n2q"]
+script = ExtResource("2_57ohv")
+stat = 3
+amount = 0.5
+targets = Array[StringName]([&"library"])
 
 [resource]
 script = ExtResource("1_land")
+any_climate = true
+spot = 3
+modifiers = Array[ExtResource("2_57ohv")]([SubResource("Resource_86n2q")])
 id = &"standing_stones"
 display_name = "Standing stones"
 description = "Old stones aligned with the stars: libraries within 2 hexes work 50% faster"
-map_symbol = "Ss"
 map_color = Color(0.75, 0.7, 0.95, 1)
-any_climate = true
-climate = 1
-spot = 3
-weight = 1.0
-effect = 10
-reach = 2
-amount = 0.5
+map_symbol = "Ss"

@@ -1,0 +1,57 @@
+class_name Catalog extends RefCounted
+## Everything in data/, found by folder. A new building, recipe or discovery is a
+## new file; nothing has to be listed anywhere.
+
+const DATA_FOLDER := "res://data"
+const RULES_PATH := "res://data/rules/game_rules.tres"
+
+var rules: GameRules
+var resources: Dictionary[StringName, ResourceDef] = {}
+var buildings: Dictionary[StringName, BuildingDef] = {}
+var tiles: Dictionary[StringName, TileDef] = {}
+var recipes: Dictionary[StringName, RecipeDef] = {}
+var discoveries: Dictionary[StringName, DiscoveryDef] = {}
+var research: Dictionary[StringName, ResearchDef] = {}
+var landmarks: Dictionary[StringName, LandmarkDef] = {}
+var travellers: Dictionary[StringName, TravellerDef] = {}
+
+
+static func load_all() -> Catalog:
+	var catalog := Catalog.new()
+	catalog.rules = load(RULES_PATH)
+	catalog._load_folder(DATA_FOLDER)
+	return catalog
+
+
+## What can be found in caves.
+func get_deposits() -> Array[ResourceDef]:
+	return resources.values().filter(
+			func(resource: ResourceDef) -> bool: return resource.is_deposit())
+
+
+## The building that is put on explored caves.
+func get_mine() -> BuildingDef:
+	for building: BuildingDef in buildings.values():
+		if building.tier <= 1 and building.is_mine():
+			return building
+	return null
+
+
+func add(def: DataDef) -> void:
+	for kind: Array in [[ResourceDef, resources], [BuildingDef, buildings], [TileDef, tiles],
+			[RecipeDef, recipes], [DiscoveryDef, discoveries], [ResearchDef, research],
+			[LandmarkDef, landmarks], [TravellerDef, travellers]]:
+		if is_instance_of(def, kind[0]):
+			kind[1][def.id] = def
+
+
+# ResourceLoader also lists the files of an exported game, where DirAccess finds
+# other names.
+func _load_folder(folder: String) -> void:
+	for entry in ResourceLoader.list_directory(folder):
+		if entry.ends_with("/"):
+			_load_folder(folder.path_join(entry.trim_suffix("/")))
+		elif entry.ends_with(".tres"):
+			var def := load(folder.path_join(entry)) as DataDef
+			if def != null:
+				add(def)

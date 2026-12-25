@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://da8ti1nn8ttr5"]
 
+[ext_resource type="Resource" uid="uid://cmlao43c5ro7y" path="res://data/housing/hut.tres" id="1_5d3om"]
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_eojot"]
 [ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_2qsca"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="2_aq85r"]
@@ -7,6 +8,21 @@
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_5fg66"]
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="3_cbjf0"]
 [ext_resource type="Resource" uid="uid://cb4ujday8spf" path="res://data/recipes/seed.tres" id="3_wbs18"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_idovu"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="6_ocnsu"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_n2d7l"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="8_ogexq"]
+
+[sub_resource type="Resource" id="Resource_s5if1"]
+script = ExtResource("6_ocnsu")
+resource = ExtResource("7_n2d7l")
+first_at = 2
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_5yedr"]
+script = ExtResource("6_ocnsu")
+resource = ExtResource("8_ogexq")
+amount = 40.0
 
 [sub_resource type="Resource" id="Resource_s3qqf"]
 script = ExtResource("3_cbjf0")
@@ -16,12 +32,16 @@ metadata/_custom_type_script = "uid://lvuuce1c4q47"
 [resource]
 script = ExtResource("2_aq85r")
 tier = 1
+reveal_radius = 1
+placement_rules = Array[int]([0])
+built_after = ExtResource("1_5d3om")
 cost = Dictionary[ExtResource("1_eojot"), float]({
 ExtResource("2_s3qqf"): 250.0,
 ExtResource("3_5fg66"): 40.0
 })
-reveal_radius = 1
-placement_rules = Array[int]([0])
+cost_growth = 4.0
+later_costs = Array[ExtResource("6_ocnsu")]([SubResource("Resource_s5if1"), SubResource("Resource_5yedr")])
+level_price = 10.0
 production = SubResource("Resource_s3qqf")
 id = &"seed_house"
 display_name = "Seed House"

@@ -1,15 +1,28 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://bdh8hyxvvy6f0"]
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_4fkl8"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_nm63k"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="2_u4jd2"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="3_1fyn0"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="4_iqxee"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_p1rn1"]
+[ext_resource type="Resource" uid="uid://ch6sbyc2og6nq" path="res://data/discoveries/carpentry.tres" id="6_d5dj1"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_dcqoe"]
 
 [resource]
 script = ExtResource("2_u4jd2")
 tier = 2
 reveal_radius = 5
 placement_rules = Array[int]([4, 1])
+cost = Dictionary[ExtResource("1_4fkl8"), float]({
+ExtResource("2_nm63k"): 3000.0,
+ExtResource("3_1fyn0"): 100.0,
+ExtResource("4_iqxee"): 40.0
+})
+cost_growth = 2.0
 id = &"lighthouse"
 display_name = "Lighthouse"
 map_color = Color(0.15135917, 0.7692979, 0.6607649, 1)
 map_symbol = "Lh"
+discovery_req = Array[ExtResource("5_p1rn1")]([ExtResource("6_d5dj1")])
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

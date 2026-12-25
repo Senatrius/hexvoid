@@ -1,31 +1,54 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://cmlao43c5ro7y"]
 
+[ext_resource type="Resource" uid="uid://ldurmdnqpj3k" path="res://data/gathering/lumber_yard.tres" id="1_8a7gm"]
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_og46y"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_jbbrg"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="2_m22ec"]
 [ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_laesn"]
 [ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/_definitions/housing_spec.gd" id="4_hht1s"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_vp4ss"]
 [ext_resource type="Resource" uid="uid://sdoug2f21agi" path="res://data/housing/house.tres" id="6_umgns"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_at4sf"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="8_6xq2t"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="9_prrm6"]
 
 [sub_resource type="Resource" id="Resource_3wuwn"]
 script = ExtResource("4_hht1s")
 metadata/_custom_type_script = "uid://p38v7317f1x6"
 
+[sub_resource type="Resource" id="Resource_ay0lh"]
+script = ExtResource("7_at4sf")
+resource = ExtResource("8_6xq2t")
+first_at = 4
+amount = 20.0
+growth = 2.0
+
+[sub_resource type="Resource" id="Resource_423yj"]
+script = ExtResource("7_at4sf")
+resource = ExtResource("9_prrm6")
+first_at = 7
+amount = 40.0
+growth = 2.0
+
 [resource]
 script = ExtResource("2_m22ec")
 tier = 1
 pop_capacity = 2
-cost = Dictionary[ExtResource("1_og46y"), float]({
-ExtResource("2_jbbrg"): 20.0,
-ExtResource("3_laesn"): 140.0
-})
 reveal_radius = 1
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_og46y"), float]({
 ExtResource("3_laesn"): 40.0,
 ExtResource("2_jbbrg"): 2.0
 })
+warmth = 0.1
 tier_upgrade = ExtResource("6_umgns")
+built_after = ExtResource("1_8a7gm")
+cost = Dictionary[ExtResource("1_og46y"), float]({
+ExtResource("2_jbbrg"): 20.0,
+ExtResource("3_laesn"): 140.0
+})
+cost_growth = 2.2
+later_costs = Array[ExtResource("7_at4sf")]([SubResource("Resource_ay0lh"), SubResource("Resource_423yj")])
 housing = SubResource("Resource_3wuwn")
 id = &"hut"
 display_name = "Hut"

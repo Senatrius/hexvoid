@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://drrhcahsgmoyq"]
 
+[ext_resource type="Resource" uid="uid://cmlao43c5ro7y" path="res://data/housing/hut.tres" id="1_tk8y1"]
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_y2pt3"]
 [ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_6f7ro"]
 [ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="2_303ai"]
@@ -9,6 +10,21 @@
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="5_4u53m"]
 [ext_resource type="Resource" uid="uid://bw4rulakf0ew1" path="res://data/discoveries/logging.tres" id="5_o80c8"]
 [ext_resource type="Resource" uid="uid://bp60ubysfmlk1" path="res://data/recipes/planks.tres" id="5_x5a5w"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_vu7ra"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="8_dtuec"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="9_iaf5l"]
+[ext_resource type="Resource" uid="uid://sx1ldpyn6bo7" path="res://data/production/timber_yard.tres" id="14_82i1c"]
+
+[sub_resource type="Resource" id="Resource_af6un"]
+script = ExtResource("7_vu7ra")
+resource = ExtResource("8_dtuec")
+first_at = 2
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_ohse2"]
+script = ExtResource("7_vu7ra")
+resource = ExtResource("9_iaf5l")
+amount = 40.0
 
 [sub_resource type="Resource" id="Resource_s3qqf"]
 script = ExtResource("4_fexko")
@@ -18,12 +34,17 @@ metadata/_custom_type_script = "uid://lvuuce1c4q47"
 [resource]
 script = ExtResource("5_4u53m")
 tier = 1
+reveal_radius = 1
+placement_rules = Array[int]([1])
+tier_upgrade = ExtResource("14_82i1c")
+built_after = ExtResource("1_tk8y1")
 cost = Dictionary[ExtResource("1_y2pt3"), float]({
 ExtResource("2_303ai"): 300.0,
 ExtResource("3_fexko"): 50.0
 })
-reveal_radius = 1
-placement_rules = Array[int]([1])
+cost_growth = 4.0
+later_costs = Array[ExtResource("7_vu7ra")]([SubResource("Resource_af6un"), SubResource("Resource_ohse2")])
+level_price = 10.0
 production = SubResource("Resource_s3qqf")
 id = &"sawmill"
 display_name = "Sawmill"

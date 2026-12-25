@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="HomeRules" format=3 uid="uid://bg8yb1q5hew8w"]
+
+[ext_resource type="Script" uid="uid://cmvpuivu2gipt" path="res://data/_definitions/rules/home_rules.gd" id="1_64fjy"]
+
+[resource]
+script = ExtResource("1_64fjy")
+climate_heating = Dictionary[int, float]({
+0: 2.0,
+2: 0.5,
+3: 2.0,
+4: 0.5
+})

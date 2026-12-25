@@ -1,10 +1,28 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://cykhq6c1awjs0"]
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_ihxnb"]
+[ext_resource type="Resource" uid="uid://cmlao43c5ro7y" path="res://data/housing/hut.tres" id="1_kdmhd"]
 [ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_4ne2r"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_833nk"]
 [ext_resource type="Resource" uid="uid://82iknpmvsglg" path="res://data/recipes/tools.tres" id="3_ihxnb"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="4_8a5ct"]
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="4_76mcf"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="5_gjijw"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_yusw4"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="6_c5ylr"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_i0kr0"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="8_p8n1g"]
+
+[sub_resource type="Resource" id="Resource_0fmmw"]
+script = ExtResource("6_c5ylr")
+resource = ExtResource("7_i0kr0")
+first_at = 2
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_8u2hn"]
+script = ExtResource("6_c5ylr")
+resource = ExtResource("8_p8n1g")
+amount = 40.0
 
 [sub_resource type="Resource" id="Resource_s3qqf"]
 script = ExtResource("4_76mcf")
@@ -16,6 +34,14 @@ script = ExtResource("5_gjijw")
 tier = 1
 reveal_radius = 1
 placement_rules = Array[int]([0])
+built_after = ExtResource("1_kdmhd")
+cost = Dictionary[ExtResource("1_ihxnb"), float]({
+ExtResource("3_833nk"): 250.0,
+ExtResource("4_8a5ct"): 40.0
+})
+cost_growth = 4.0
+later_costs = Array[ExtResource("6_c5ylr")]([SubResource("Resource_0fmmw"), SubResource("Resource_8u2hn")])
+level_price = 10.0
 production = SubResource("Resource_s3qqf")
 id = &"workshop"
 display_name = "Workshop"

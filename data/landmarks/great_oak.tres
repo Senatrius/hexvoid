@@ -1,18 +1,19 @@
 [gd_resource type="Resource" script_class="LandmarkDef" format=3 uid="uid://dbfm3iqtlow6y"]
 
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_3skmk"]
 [ext_resource type="Script" uid="uid://d4dqx1m2x2ouc" path="res://data/_definitions/landmark_def.gd" id="1_land"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_qd1jh"]
+
+[sub_resource type="Resource" id="Resource_542vw"]
+script = ExtResource("2_qd1jh")
+stat = 3
+amount = 0.2
 
 [resource]
 script = ExtResource("1_land")
+modifiers = Array[ExtResource("2_qd1jh")]([SubResource("Resource_542vw")])
 id = &"great_oak"
 display_name = "Great oak"
 description = "A tree older than memory: workers at buildings within 2 hexes work 20% faster"
-map_symbol = "Go"
 map_color = Color(0.55, 0.8, 0.4, 1)
-any_climate = false
-climate = 1
-spot = 0
-weight = 1.0
-effect = 8
-reach = 2
-amount = 0.2
+map_symbol = "Go"

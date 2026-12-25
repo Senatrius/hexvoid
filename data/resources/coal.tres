@@ -1,13 +1,20 @@
 [gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://ckykissnynnle"]
 
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_44c21"]
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_c078h"]
 
 [resource]
 script = ExtResource("1_c078h")
 storage_scale = 1.0
 tags = Array[int]([7])
+trade_value = 6.0
+dig_seconds = 10.0
+occurance = 3.0
 is_mandatory = true
+is_near_camp = true
 id = &"coal"
 display_name = "Coal"
+map_color = Color(0.22745098, 0.23921569, 0.25882354, 1)
+map_symbol = "Co"
 description = "Can be used as fuel during production or to heat homes"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

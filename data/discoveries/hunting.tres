@@ -2,10 +2,15 @@
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_h2cr2"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_2tv42"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_npvyu"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_4efpt"]
 
 [resource]
 script = ExtResource("2_2tv42")
 hex = Vector2i(-1, 0)
+cost = Dictionary[ExtResource("1_h2cr2"), float]({
+ExtResource("2_npvyu"): 20.0
+})
 id = &"hunting"
 display_name = "Hunting"
 description = "Learn how to track and kill wild animals"

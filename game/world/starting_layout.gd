@@ -1,5 +1,4 @@
-class_name StartingLayout
-extends RefCounted
+class_name StartingLayout extends RefCounted
 ## What already stands on a new map: the settlers' camp, one abandoned field
 ## some way off, ancient ruins, and caves in the mountains. The same terrain and
 ## seed always give the same layout.
@@ -25,21 +24,19 @@ var settlement_hex: Vector2i
 var field_hex: Vector2i
 ## Set of hexes with unexplored ruins.
 var ruins: Dictionary[Vector2i, bool] = {}
-## What each cave holds. The player only learns this by exploring.
-var caves: Dictionary[Vector2i, MineralDefinition] = {}
-var landmarks: Dictionary[Vector2i, LandmarkDefinition] = {}
+## What every cave holds. The player only learns this by exploring.
+var deposits: Dictionary[Vector2i, ResourceDef] = {}
+var landmarks: Dictionary[Vector2i, LandmarkDef] = {}
 ## Road from an old road landmark, which never fades.
 var old_roads: Array[Vector2i] = []
 ## The ice of a frozen lake: unbuildable, but crossed like road.
 var ice: Array[Vector2i] = []
 
 
-## Places up to [param landmark_count] different landmarks, picked by weight
-## from [param landmark_kinds]. A crater changes its hex into a cave, and an oasis
+## Places different landmarks, picked by weight. A crater changes its hex into a cave, and an oasis
 ## makes the soil around it rich, so this changes [param terrain].
-static func generate(terrain: TerrainMap, layout_seed: int,
-		minerals: Array[MineralDefinition] = [],
-		landmark_kinds: Array[LandmarkDefinition] = [], landmark_count := 0) -> StartingLayout:
+static func generate(terrain: TerrainMap, layout_seed: int, catalog: Catalog) -> StartingLayout:
+	var rules := catalog.rules.exploration
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout_seed
 	var open_hexes: Array[Vector2i] = terrain.soil.keys().filter(
@@ -56,6 +53,7 @@ static func generate(terrain: TerrainMap, layout_seed: int,
 			var distance := HexMath.distance(settlement, hex)
 			return distance >= FIELD_MIN_DISTANCE and distance <= FIELD_MAX_DISTANCE \
 					and terrain.soil[hex] == TerrainMap.Soil.NORMAL \
+					and rules.starting_tile.fits(terrain, hex) \
 					and _count_open_neighbors(terrain, hex) >= 3)
 		var ruin_hexes := open_hexes.filter(func(hex: Vector2i) -> bool:
 			return HexMath.distance(settlement, hex) == FIRST_RUIN_DISTANCE)
@@ -76,19 +74,20 @@ static func generate(terrain: TerrainMap, layout_seed: int,
 					return HexMath.distance(hex, ruin) >= RUIN_SPACING):
 			layout.ruins[hex] = true
 
-	_fill_caves(layout, terrain, minerals, rng)
-	_place_landmarks(layout, terrain, landmark_kinds, landmark_count, rng)
+	_fill_caves(layout, terrain, catalog.get_deposits(), rng)
+	_place_landmarks(
+			layout, terrain, catalog.landmarks.values(), rules.landmarks_per_map, rng)
 	return layout
 
 
 static func _place_landmarks(layout: StartingLayout, terrain: TerrainMap,
-		kinds: Array[LandmarkDefinition], count: int, rng: RandomNumberGenerator) -> void:
-	var left := kinds.filter(func(kind: LandmarkDefinition) -> bool: return kind.weight > 0.0)
+		kinds: Array[LandmarkDef], count: int, rng: RandomNumberGenerator) -> void:
+	var left := kinds.filter(func(kind: LandmarkDef) -> bool: return kind.weight > 0.0)
 	var hexes := _shuffled(terrain.soil.keys(), rng)
 	while layout.landmarks.size() < count and not left.is_empty():
 		var weights := PackedFloat32Array(left.map(
-				func(kind: LandmarkDefinition) -> float: return kind.weight))
-		var kind: LandmarkDefinition = left.pop_at(rng.rand_weighted(weights))
+				func(kind: LandmarkDef) -> float: return kind.weight))
+		var kind: LandmarkDef = left.pop_at(rng.rand_weighted(weights))
 		for hex in hexes:
 			if kind.fits(terrain, hex) and _is_landmark_spot(layout, hex):
 				layout.landmarks[hex] = kind
@@ -105,20 +104,20 @@ static func _is_landmark_spot(layout: StartingLayout, hex: Vector2i) -> bool:
 
 
 static func _shape_land(layout: StartingLayout, terrain: TerrainMap, hex: Vector2i,
-		kind: LandmarkDefinition) -> void:
+		kind: LandmarkDef) -> void:
 	match kind.effect:
-		LandmarkDefinition.Effect.DEPOSIT, LandmarkDefinition.Effect.OLD_DELVE:
+		LandmarkDef.Effect.DEPOSIT, LandmarkDef.Effect.OLD_DELVE:
 			terrain.soil.erase(hex)
 			terrain.forests.erase(hex)
 			terrain.mountains[hex] = true
-			layout.caves[hex] = kind.mineral
-		LandmarkDefinition.Effect.RICH_SOIL:
+			layout.deposits[hex] = kind.mineral
+		LandmarkDef.Effect.RICH_SOIL:
 			for near in HexMath.hexes_in_range(hex, kind.reach):
 				if terrain.soil.has(near):
 					terrain.soil[near] = TerrainMap.Soil.RICH
-		LandmarkDefinition.Effect.OLD_ROAD:
+		LandmarkDef.Effect.OLD_ROAD:
 			layout.old_roads = _find_old_road(layout, terrain, hex, roundi(kind.amount))
-		LandmarkDefinition.Effect.FROZEN_LAKE:
+		LandmarkDef.Effect.FROZEN_LAKE:
 			for near in HexMath.hexes_in_range(hex, kind.reach):
 				if terrain.soil.has(near) and near != layout.settlement_hex \
 						and near != layout.field_hex and not layout.ruins.has(near):
@@ -145,7 +144,7 @@ static func _find_old_road(layout: StartingLayout, terrain: TerrainMap, start: V
 # The minerals every map is sure to have go into the caves nearest to the camp,
 # together with one random one, so finding the basic metals never takes forever.
 static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
-		minerals: Array[MineralDefinition], rng: RandomNumberGenerator) -> void:
+		minerals: Array[ResourceDef], rng: RandomNumberGenerator) -> void:
 	var cave_hexes := _shuffled(terrain.mountains.keys(), rng).slice(0, CAVE_COUNT)
 	cave_hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
 		var distance_a := HexMath.distance(a, layout.settlement_hex)
@@ -154,8 +153,8 @@ static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
 	var contents := _pick_cave_contents(minerals, cave_hexes.size(), rng)
 	var guaranteed := 0
 	for mineral in minerals:
-		if mineral.is_near_camp:
-			guaranteed += mineral.guaranteed_caves
+		if mineral.is_mandatory and mineral.is_near_camp:
+			guaranteed += 1
 	var swap_with := rng.randi_range(0, mini(guaranteed, contents.size() - 1))
 	for i in contents.size():
 		# Moving the random one to any of the first places hides which is which.
@@ -164,13 +163,13 @@ static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
 			source = mini(guaranteed, contents.size() - 1)
 		elif i == guaranteed:
 			source = swap_with
-		layout.caves[cave_hexes[i]] = contents[source]
+		layout.deposits[cave_hexes[i]] = contents[source]
 
 
 func to_save_data() -> Dictionary:
 	var cave_ids := {}
-	for hex in caves:
-		cave_ids[hex] = String(caves[hex].id)
+	for hex in deposits:
+		cave_ids[hex] = String(deposits[hex].id)
 	var landmark_ids := {}
 	for hex in landmarks:
 		landmark_ids[hex] = String(landmarks[hex].id)
@@ -178,44 +177,42 @@ func to_save_data() -> Dictionary:
 			"caves": cave_ids, "landmarks": landmark_ids, "old_roads": old_roads, "ice": ice}
 
 
-static func from_save_data(data: Dictionary, balance: FarmBalance) -> StartingLayout:
+static func from_save_data(data: Dictionary, catalog: Catalog) -> StartingLayout:
 	var layout := StartingLayout.new()
 	layout.settlement_hex = data.settlement
 	layout.field_hex = data.field
 	for hex: Vector2i in data.ruins:
 		layout.ruins[hex] = true
 	for hex: Vector2i in data.caves:
-		var mineral := balance.find_mineral(data.caves[hex])
+		var mineral: ResourceDef = catalog.resources.get(StringName(data.caves[hex]))
 		if mineral != null:
-			layout.caves[hex] = mineral
-	var landmark_ids: Dictionary = data.get("landmarks", {})
-	for hex: Vector2i in landmark_ids:
-		var kind := balance.find_landmark(landmark_ids[hex])
+			layout.deposits[hex] = mineral
+	for hex: Vector2i in data.landmarks:
+		var kind: LandmarkDef = catalog.landmarks.get(StringName(data.landmarks[hex]))
 		if kind != null:
 			layout.landmarks[hex] = kind
-	for hex: Vector2i in data.get("old_roads", []):
+	for hex: Vector2i in data.old_roads:
 		layout.old_roads.append(hex)
-	for hex: Vector2i in data.get("ice", []):
+	for hex: Vector2i in data.ice:
 		layout.ice.append(hex)
 	return layout
 
 
 # The minerals guaranteed near the camp come first. The others follow in random
 # order, including those that only have to be somewhere.
-static func _pick_cave_contents(minerals: Array[MineralDefinition], count: int,
-		rng: RandomNumberGenerator) -> Array[MineralDefinition]:
-	var contents: Array[MineralDefinition] = []
+static func _pick_cave_contents(minerals: Array[ResourceDef], count: int,
+		rng: RandomNumberGenerator) -> Array[ResourceDef]:
+	var contents: Array[ResourceDef] = []
 	if minerals.is_empty():
 		return contents
 	var weights := PackedFloat32Array()
-	var elsewhere: Array[MineralDefinition] = []
+	var elsewhere: Array[ResourceDef] = []
 	for mineral in minerals:
-		weights.append(mineral.weight)
-		for i in mineral.guaranteed_caves:
-			if mineral.is_near_camp:
-				contents.append(mineral)
-			else:
-				elsewhere.append(mineral)
+		weights.append(mineral.occurance)
+		if mineral.is_mandatory and mineral.is_near_camp:
+			contents.append(mineral)
+		elif mineral.is_mandatory:
+			elsewhere.append(mineral)
 	while contents.size() + elsewhere.size() < count:
 		elsewhere.append(minerals[rng.rand_weighted(weights)])
 	# Drawing them one by one shuffles with the layout's own random numbers.

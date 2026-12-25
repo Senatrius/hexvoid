@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://dy06d7qjum5cg"]
 
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_a7h3l"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_wejhl"]
 
 [resource]
 script = ExtResource("1_a7h3l")
-storage_scale = 1.0
+storage_scale = 2.0
 tags = Array[int]([4])
+trade_value = 3.0
 id = &"wood"
 display_name = "Wood"
 description = "Freshly chopped tree chunks"

@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://dfnkjjnwfp30j"]
 
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_dgbvk"]
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_res"]
 [ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="2_recipe"]
+[ext_resource type="Resource" uid="uid://dwcioxy6npmak" path="res://data/discoveries/goldsmithing.tres" id="2_s2ubf"]
 [ext_resource type="Resource" uid="uid://c0068sud1ldak" path="res://data/resources/gold_ore.tres" id="3_gold_ore"]
 [ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="4_coal"]
 [ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="5_gold_bar"]
@@ -16,5 +18,7 @@ output = Dictionary[ExtResource("1_res"), float]({
 ExtResource("5_gold_bar"): 1.0
 })
 seconds = 12.0
+clicks = 20
 id = &"smelt_gold"
 display_name = "Smelt Gold"
+discovery_req = Array[ExtResource("1_dgbvk")]([ExtResource("2_s2ubf")])

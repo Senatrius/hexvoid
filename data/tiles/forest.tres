@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TileDef" format=3 uid="uid://d4l1kj1j8phmv"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_tiuca"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_xcirv"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_3e2d2"]
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="4_ra0ya"]
+
+[resource]
+script = ExtResource("4_ra0ya")
+origin = 1
+grow_seconds = 30.0
+clicks = 20
+yields = Dictionary[ExtResource("1_tiuca"), float]({
+ExtResource("2_xcirv"): 1.0
+})
+work_seconds = 6.0
+clearing_yield = Dictionary[ExtResource("1_tiuca"), float]({
+ExtResource("2_xcirv"): 4.0
+})
+id = &"forest"
+display_name = "Forest"
+map_color = Color(0.12156863, 0.36078432, 0.22745098, 1)

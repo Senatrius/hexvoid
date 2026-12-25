@@ -1,11 +1,17 @@
 [gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://b6qrwp0at8303"]
 
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_iy1wi"]
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_res"]
 
 [resource]
 script = ExtResource("1_res")
 storage_scale = 1.0
 tags = Array[int]([5])
+trade_value = 6.0
+dig_seconds = 30.0
+occurance = 0.0
 id = &"star_iron"
 display_name = "Star Iron"
+map_color = Color(0.72, 0.82, 0.95, 1)
+map_symbol = "St"
 description = "Metal from a fallen star, found only in a meteor crater"

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TileDef" format=3 uid="uid://btnkwgq3gjuv6"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_spp01"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_7jnlu"]
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="3_c5ov3"]
+[ext_resource type="Resource" uid="uid://4jnmi4mr2vgx" path="res://data/resources/meat.tres" id="4_xdgh4"]
+
+[resource]
+script = ExtResource("3_c5ov3")
+origin = 1
+grow_seconds = 120.0
+capacity = 3
+yields = Dictionary[ExtResource("1_spp01"), float]({
+ExtResource("4_xdgh4"): 12.0
+})
+work_seconds = 10.0
+id = &"game"
+display_name = "Game"
+map_color = Color(0.5411765, 0.3529412, 0.16862746, 1)
