@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://dc55iddvmtjic"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="3_coal"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="4_grain"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="5_wood"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="6_brick"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="7_iron_bar"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="8_silver_b"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="9_later_co"]
+[ext_resource type="Resource" uid="uid://dfnkjjnwfp30j" path="res://data/recipes/gold_bar.tres" id="10_gold_bar"]
+[ext_resource type="Resource" uid="uid://bqnxv4312j1gk" path="res://data/recipes/silver_bar.tres" id="11_silver_b"]
+[ext_resource type="Resource" uid="uid://bgcltroauid5a" path="res://data/recipes/jewelry.tres" id="12_jewelry"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="13_recipe_d"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="14_producti"]
+[ext_resource type="Resource" uid="uid://dwcioxy6npmak" path="res://data/discoveries/goldsmithing.tres" id="15_goldsmit"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="16_discover"]
+
+[sub_resource type="Resource" id="Resource_silver"]
+script = ExtResource("9_later_co")
+resource = ExtResource("8_silver_b")
+first_at = 2
+amount = 2000.0
+
+[sub_resource type="Resource" id="Resource_work"]
+script = ExtResource("14_producti")
+recipes = Array[ExtResource("13_recipe_d")]([ExtResource("10_gold_bar"), ExtResource("11_silver_b"), ExtResource("12_jewelry")])
+
+[resource]
+script = ExtResource("1_building")
+tier = 1
+reveal_radius = 1
+placement_rules = Array[int]([0])
+upkeep = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_coal"): 20.0
+})
+warmth = 0.15
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("4_grain"): 200000.0,
+ExtResource("5_wood"): 40000.0,
+ExtResource("6_brick"): 25000.0,
+ExtResource("7_iron_bar"): 10000.0
+})
+cost_growth = 4.0
+later_costs = Array[ExtResource("9_later_co")]([SubResource("Resource_silver")])
+level_price = 10.0
+production = SubResource("Resource_work")
+id = &"goldsmith"
+display_name = "Goldsmith"
+description = "Smelts gold and silver and turns them into jewelry"
+map_color = Color(0.83, 0.66, 0.22, 1)
+map_symbol = "Gs"
+discovery_req = Array[ExtResource("16_discover")]([ExtResource("15_goldsmit")])

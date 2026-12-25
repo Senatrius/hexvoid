@@ -15,7 +15,7 @@ amount = 0.25
 
 [resource]
 script = ExtResource("5_j0y8d")
-hex = Vector2i(-3, 3)
+hex = Vector2i(-3, 5)
 cost = Dictionary[ExtResource("1_ebydt"), float]({
 ExtResource("2_yinq7"): 70000.0,
 ExtResource("3_ql3sa"): 30000.0,

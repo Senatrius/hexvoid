@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://ci3svi5vqqv52"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://dlmu21cn1v6op" path="res://data/resources/copper_ore.tres" id="3_copper_o"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="4_coal"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="5_bronze_b"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_copper_o"): 2.0,
+ExtResource("4_coal"): 1.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("5_bronze_b"): 1.0
+})
+seconds = 12.0
+id = &"smelt_bronze"
+display_name = "Smelt Bronze"

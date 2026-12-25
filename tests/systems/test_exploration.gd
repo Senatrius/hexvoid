@@ -34,6 +34,19 @@ func test_caves_cost_more_each_time_and_teach() -> void:
 	check_equal(game.get_amount(&"knowledge"), 10.0, "5 each")
 
 
+func test_caves_can_need_a_discovery_first() -> void:
+	var metal := game.data.catalog.discoveries[&"metal"]
+	game.data.catalog.rules.exploration.cave_discovery = metal
+	_start()
+	game.world.map.explored_caves.clear()
+	game.give({&"grain": 1000, &"knowledge": 100})
+	var storage := game.settlement.storage
+	check(not exploration.explore_cave(CAVE, storage), "nobody knows how")
+	check_equal(game.get_amount(&"grain"), 1000.0, "and nothing is spent")
+	game.world.discoveries.make(metal, storage)
+	check(exploration.explore_cave(CAVE, storage), "now they do")
+
+
 func test_finding_a_lookout_reveals_and_teaches() -> void:
 	var tower := LandmarkDef.new()
 	tower.effect = LandmarkDef.Effect.LOOKOUT

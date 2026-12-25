@@ -14,6 +14,8 @@ class_name ExplorationRules extends Resource
 @export_range(1.0, 10.0, 0.1) var ruins_reward_growth := 3.0
 
 @export_group("Caves")
+## Nobody explores caves before this. Null means there is nothing to learn first.
+@export var cave_discovery: DiscoveryDef
 @export var cave_cost: Dictionary[ResourceDef, float] = {}
 @export_range(1.0, 10.0, 0.01) var cave_cost_growth := 2.2
 @export var cave_reward: Dictionary[ResourceDef, float] = {}

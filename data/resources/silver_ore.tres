@@ -4,9 +4,16 @@
 
 [resource]
 script = ExtResource("1_y06eq")
-storage_scale = 1.0
 tags = Array[int]([5, 3])
+storage_scale = 1.0
+trade_value = 6.0
+dig_seconds = 16.0
+occurance = 2.0
+is_mandatory = true
+max_camp_distance = 14
 id = &"silver_ore"
 display_name = "Silver Ore"
 description = "Can be smelted into valuable silver bars"
+map_color = Color(0.75, 0.78, 0.82, 1)
+map_symbol = "Si"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

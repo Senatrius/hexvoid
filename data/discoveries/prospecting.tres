@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://5y7rkw4jliqw"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="4_tools"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(-1, 1)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 80.0,
+ExtResource("4_tools"): 30.0
+})
+id = &"prospecting"
+display_name = "Prospecting"
+description = "Watchtowers find caves in the mountains, explorers learn what they hold, and miners dig it up"

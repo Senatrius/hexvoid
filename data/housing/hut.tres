@@ -10,7 +10,7 @@
 [ext_resource type="Resource" uid="uid://sdoug2f21agi" path="res://data/housing/house.tres" id="6_umgns"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_at4sf"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="8_6xq2t"]
-[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="9_prrm6"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="new_bronze_bar"]
 
 [sub_resource type="Resource" id="Resource_3wuwn"]
 script = ExtResource("4_hht1s")
@@ -25,7 +25,7 @@ growth = 2.0
 
 [sub_resource type="Resource" id="Resource_423yj"]
 script = ExtResource("7_at4sf")
-resource = ExtResource("9_prrm6")
+resource = ExtResource("new_bronze_bar")
 first_at = 7
 amount = 40.0
 growth = 2.0

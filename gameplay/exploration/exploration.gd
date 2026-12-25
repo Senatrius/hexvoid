@@ -8,11 +8,13 @@ var ruins_explored_count := 0
 
 var _map: WorldMap
 var _rules: ExplorationRules
+var _discoveries: Discoveries
 
 
-func _init(map: WorldMap, rules: ExplorationRules) -> void:
+func _init(map: WorldMap, rules: ExplorationRules, discoveries: Discoveries) -> void:
 	_map = map
 	_rules = rules
+	_discoveries = discoveries
 
 
 ## Every ruin gives more than the last.
@@ -42,8 +44,13 @@ func get_cave_cost() -> Dictionary[ResourceDef, float]:
 			pow(_rules.cave_cost_growth, _map.explored_caves.size())))
 
 
+## Whether anyone knows what to look for in a cave.
+func knows_caves() -> bool:
+	return _discoveries.is_made(_rules.cave_discovery)
+
+
 func can_explore_cave(hex: Vector2i, storage: CampStorage) -> bool:
-	return _map.is_unexplored_cave(hex) and storage.can_pay(get_cave_cost())
+	return knows_caves() and _map.is_unexplored_cave(hex) and storage.can_pay(get_cave_cost())
 
 
 func explore_cave(hex: Vector2i, storage: CampStorage) -> bool:

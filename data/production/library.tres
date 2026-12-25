@@ -7,12 +7,12 @@
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_uvoiq"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="6_pbupn"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_dlfrq"]
-[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="8_3r5qw"]
 [ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="9_3tqgw"]
 [ext_resource type="Resource" uid="uid://6s25tci652aw" path="res://data/recipes/write_books.tres" id="10_0y8yi"]
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="11_glq5n"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="12_saegt"]
 [ext_resource type="Resource" uid="uid://bgb7u75dcdwaj" path="res://data/discoveries/literature.tres" id="new_literature"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="new_bronze_bar"]
 
 [sub_resource type="Resource" id="Resource_isytb"]
 script = ExtResource("6_pbupn")
@@ -22,7 +22,7 @@ amount = 40.0
 
 [sub_resource type="Resource" id="Resource_oxp0i"]
 script = ExtResource("6_pbupn")
-resource = ExtResource("8_3r5qw")
+resource = ExtResource("new_bronze_bar")
 amount = 40.0
 
 [sub_resource type="Resource" id="Resource_ymy4v"]

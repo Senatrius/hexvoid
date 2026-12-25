@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://bgcltroauid5a"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="3_gold_bar"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="4_silver_b"]
+[ext_resource type="Resource" uid="uid://c6dcivub6bvo0" path="res://data/resources/jewelry.tres" id="5_jewelry"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_gold_bar"): 1.0,
+ExtResource("4_silver_b"): 1.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("5_jewelry"): 1.0
+})
+seconds = 20.0
+clicks = 20
+id = &"make_jewelry"
+display_name = "Make Jewelry"

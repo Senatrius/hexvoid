@@ -8,6 +8,8 @@ const FOOD_MARGIN := 1.3
 const COMFORTABLE_FILL := 0.6
 ## Minutes of everything homes use that should be in stock.
 const UPKEEP_MINUTES := 20.0
+## A workshop is only staffed if its ingredients last this long.
+const SUPPLY_MINUTES := 10.0
 
 var _settlement: Settlement
 var _food: ResourceDef
@@ -59,9 +61,12 @@ func _use_the_rest(workplaces: Array[BuildingInstance]) -> void:
 # Whether an ingredient is running out already.
 func _is_using_up(building: BuildingInstance) -> bool:
 	var income := Income.new(_settlement)
-	return _settlement.goods.get_ingredients(building).any(
-			func(resource: ResourceDef) -> bool:
-				return income.is_running_out(resource, _settlement.storage))
+	var recipe := _settlement.production.get_recipe(building)
+	var batches := (building.worker_count + 1) * SUPPLY_MINUTES * 60.0 / recipe.seconds \
+			* _settlement.work_speed.get_speed(building)
+	return recipe.input.keys().any(func(resource: ResourceDef) -> bool:
+		return income.is_running_out(
+				resource, _settlement.storage, recipe.input[resource] * batches))
 
 
 # How much more of everything it takes, ingredients of ingredients included.
@@ -87,10 +92,12 @@ func _get_missing(wishes: Array[Wish],
 			if lack <= 0.0:
 				continue
 			Amounts.add(missing, resource, lack)
+			# Where several recipes make the same, the first one is the simplest.
 			for recipe in recipes:
 				if recipe.output.has(resource):
 					Amounts.add_all(parts, Amounts.times(recipe.input,
 							lack / recipe.output[resource]))
+					break
 		open = parts
 	return missing
 
@@ -101,8 +108,8 @@ func _pick_recipes(missing: Dictionary[ResourceDef, float]) -> void:
 			continue
 		var best := _settlement.production.get_recipe(building)
 		for recipe in _settlement.production.get_recipes(building):
-			if _get_need(recipe, missing) > _get_need(best, missing) \
-					and _settlement.storage.is_known(recipe.input):
+			if _settlement.storage.is_known(recipe.input) \
+					and _get_need(recipe, missing) > _get_need(best, missing):
 				best = recipe
 		_settlement.production.set_recipe(building, best)
 
@@ -111,7 +118,16 @@ func _get_need(recipe: RecipeDef, missing: Dictionary[ResourceDef, float]) -> fl
 	var need := 0.0
 	for resource in recipe.output:
 		need += missing.get(resource, 0.0)
+		# Of two that make the same, the better one, as long as there is enough for it.
+		if _has_plenty_for(recipe):
+			need += recipe.output[resource]
 	return need
+
+
+func _has_plenty_for(recipe: RecipeDef) -> bool:
+	return recipe.input.keys().all(func(resource: ResourceDef) -> bool:
+		return _settlement.storage.get_amount(resource.id) \
+				> 0.2 * _settlement.storage.get_capacity(resource))
 
 
 func _feed(workplaces: Array[BuildingInstance]) -> void:

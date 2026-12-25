@@ -56,10 +56,11 @@ func get_minutes_until(cost: Dictionary[ResourceDef, float], storage: CampStorag
 	return minutes
 
 
-## Whether there is little left of something and no more is coming.
-func is_running_out(resource: ResourceDef, storage: CampStorage) -> bool:
-	return per_minute.get(resource, 0.0) <= 0.0 \
-			and storage.get_amount(resource.id) < 0.2 * storage.get_capacity(resource)
+## Whether no more is coming of something and there is little left: a fifth of what
+## fits, or less than [param enough].
+func is_running_out(resource: ResourceDef, storage: CampStorage, enough := INF) -> bool:
+	return per_minute.get(resource, 0.0) <= 0.0 and storage.get_amount(resource.id) \
+			< minf(0.2 * storage.get_capacity(resource), enough)
 
 
 func _note_possible(output: Dictionary[ResourceDef, float]) -> void:

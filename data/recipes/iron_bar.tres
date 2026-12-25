@@ -5,6 +5,8 @@
 [ext_resource type="Resource" uid="uid://qsxdxoh2et7h" path="res://data/resources/iron_ore.tres" id="3_iron_ore"]
 [ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="4_coal"]
 [ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="5_iron_bar"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="new_discovery_def"]
+[ext_resource type="Resource" uid="uid://b0wm4qs8x6ogk" path="res://data/discoveries/iron_smithing.tres" id="new_iron_smithing"]
 
 [resource]
 script = ExtResource("2_recipe")
@@ -18,3 +20,4 @@ ExtResource("5_iron_bar"): 1.0
 seconds = 12.0
 id = &"smelt_iron"
 display_name = "Smelt Iron"
+discovery_req = Array[ExtResource("new_discovery_def")]([ExtResource("new_iron_smithing")])

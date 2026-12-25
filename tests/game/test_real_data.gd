@@ -55,20 +55,24 @@ func test_full_storage_always_pays_for_the_next_storehouse() -> void:
 		game.current.buildings.build(storehouse, Vector2i(100 + x, 0))
 
 
-## A player who happens to find iron last has to get there without any. Full storage
-## always pays for more of it, so the amounts don't matter, only what it takes.
-func test_the_way_to_iron_never_needs_iron() -> void:
+## A player who happens to find an ore last has to get there without its metal. Full
+## storage always pays for more of the rest, so the amounts don't matter.
+func test_the_way_to_a_metal_never_needs_that_metal() -> void:
+	var bronze := catalog.resources[&"bronze_bar"]
 	var iron := catalog.resources[&"iron_bar"]
-	var way: Array[DataDef] = [catalog.discoveries[&"metalworking"],
-			catalog.buildings[&"forge"], catalog.buildings[&"mines"],
-			catalog.buildings[&"watchtower"], catalog.buildings[&"storehouse"],
-			catalog.buildings[&"quarry"], catalog.buildings[&"brickworks"]]
-	for def in way:
-		check(not def.cost.has(iron), "price of %s" % def.id)
-	for building: BuildingDef in [catalog.buildings[&"mines"], catalog.buildings[&"watchtower"],
-			catalog.buildings[&"storehouse"], catalog.buildings[&"quarry"]]:
-		check(building.later_costs.all(func(later: LaterCost) -> bool:
-			return later.resource != iron), "later ones of %s" % building.id)
+	var on_the_way: Array[StringName] = [&"mines", &"watchtower", &"storehouse", &"quarry",
+			&"brickworks", &"forge"]
+	for id in on_the_way:
+		var building := catalog.buildings[id]
+		check(not building.cost.has(bronze) and not building.cost.has(iron), "price of %s" % id)
+		# One of these is enough; of the others it may take many.
+		if id not in [&"brickworks", &"forge"]:
+			check(building.later_costs.all(func(later: LaterCost) -> bool:
+				return later.resource != bronze and later.resource != iron), "later %s" % id)
+	for id: StringName in [&"prospecting", &"masonry", &"metalworking"]:
+		check(not catalog.discoveries[id].cost.has(bronze), "%s takes no bronze" % id)
+	for id: StringName in [&"bronze_smithing", &"iron_smithing"]:
+		check(not catalog.discoveries[id].cost.has(iron), "%s takes no iron" % id)
 
 
 func test_new_maps_are_playable() -> void:

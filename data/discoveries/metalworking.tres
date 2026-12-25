@@ -5,15 +5,17 @@
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="2_qcosc"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="3_i7hr0"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="5_n83jq"]
+[ext_resource type="Resource" uid="uid://5y7rkw4jliqw" path="res://data/discoveries/prospecting.tres" id="new_prospecting"]
 
 [resource]
 script = ExtResource("2_qcosc")
-hex = Vector2i(-1, 1)
+hex = Vector2i(-1, 2)
 cost = Dictionary[ExtResource("1_u2trq"), float]({
 ExtResource("2_a8c3s"): 1300.0,
 ExtResource("3_i7hr0"): 600.0
 })
 id = &"metalworking"
+discovery_req = Array[ExtResource("2_qcosc")]([ExtResource("new_prospecting")])
 display_name = "Metalworking"
-description = "Learn how to use metal to produce things"
+description = "Forges smelt copper and coal into bronze"
 metadata/_custom_type_script = "uid://cd17nwy288k42"

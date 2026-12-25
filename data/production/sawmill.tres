@@ -12,8 +12,8 @@
 [ext_resource type="Resource" uid="uid://bp60ubysfmlk1" path="res://data/recipes/planks.tres" id="5_x5a5w"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_vu7ra"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="8_dtuec"]
-[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="9_iaf5l"]
 [ext_resource type="Resource" uid="uid://sx1ldpyn6bo7" path="res://data/production/timber_yard.tres" id="14_82i1c"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="new_bronze_bar"]
 
 [sub_resource type="Resource" id="Resource_af6un"]
 script = ExtResource("7_vu7ra")
@@ -23,7 +23,7 @@ amount = 40.0
 
 [sub_resource type="Resource" id="Resource_ohse2"]
 script = ExtResource("7_vu7ra")
-resource = ExtResource("9_iaf5l")
+resource = ExtResource("new_bronze_bar")
 amount = 40.0
 
 [sub_resource type="Resource" id="Resource_s3qqf"]

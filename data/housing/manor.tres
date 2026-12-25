@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="9_jcqw8"]
 [ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="new_bread"]
 [ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
+[ext_resource type="Resource" uid="uid://c6dcivub6bvo0" path="res://data/resources/jewelry.tres" id="new_jewelry"]
 
 [sub_resource type="Resource" id="Resource_e0rn5"]
 script = ExtResource("4_ethti")
@@ -28,7 +29,8 @@ upkeep = Dictionary[ExtResource("1_xx1x3"), float]({
 ExtResource("3_2jhtp"): 600.0,
 ExtResource("new_bread"): 130.0,
 ExtResource("2_1ltdd"): 100.0,
-ExtResource("8_ethti"): 50.0
+ExtResource("8_ethti"): 50.0,
+ExtResource("new_jewelry"): 1.0
 })
 warmth = 0.1
 cost = Dictionary[ExtResource("1_xx1x3"), float]({
@@ -36,7 +38,8 @@ ExtResource("3_2jhtp"): 800000.0,
 ExtResource("2_1ltdd"): 150000.0,
 ExtResource("new_brick"): 40000.0,
 ExtResource("4_lwwag"): 60000.0,
-ExtResource("5_y4x8i"): 15000.0
+ExtResource("5_y4x8i"): 8000.0,
+ExtResource("new_jewelry"): 5000.0
 })
 cost_growth = 1.2
 housing = SubResource("Resource_e0rn5")

@@ -7,10 +7,12 @@
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="5_g5fkj"]
 [ext_resource type="Script" uid="uid://8561sgpoljn2" path="res://data/_definitions/rules/exploration_rules.gd" id="6_ga7ku"]
 [ext_resource type="Resource" uid="uid://ckb7bfx4i8x5d" path="res://data/tiles/field.tres" id="7_dpt4o"]
+[ext_resource type="Resource" uid="uid://5y7rkw4jliqw" path="res://data/discoveries/prospecting.tres" id="new_prospecting"]
 
 [resource]
 script = ExtResource("6_ga7ku")
 starting_tile = ExtResource("7_dpt4o")
+cave_discovery = ExtResource("new_prospecting")
 ruins_reward = Dictionary[ExtResource("1_bd5ig"), float]({
 ExtResource("2_dcfiy"): 40.0,
 ExtResource("5_g5fkj"): 10.0,

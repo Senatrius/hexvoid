@@ -5,12 +5,12 @@
 [ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="3_nneq6"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_t7k2m"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_udst1"]
-[ext_resource type="Resource" uid="uid://hkf5uvdcscwl" path="res://data/discoveries/metalworking.tres" id="6_i6ean"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="7_3m8ks"]
+[ext_resource type="Resource" uid="uid://b0wm4qs8x6ogk" path="res://data/discoveries/iron_smithing.tres" id="new_iron_smithing"]
 
 [resource]
 script = ExtResource("5_udst1")
-hex = Vector2i(-1, 2)
+hex = Vector2i(0, 3)
 cost = Dictionary[ExtResource("1_eto51"), float]({
 ExtResource("2_siv3e"): 12000.0,
 ExtResource("3_nneq6"): 4500.0,
@@ -19,4 +19,4 @@ ExtResource("4_t7k2m"): 4500.0
 id = &"supply_routes"
 display_name = "Supply routes"
 description = "Gathering buildings can send to the nearest building that uses their goods"
-discovery_req = Array[ExtResource("5_udst1")]([ExtResource("6_i6ean")])
+discovery_req = Array[ExtResource("5_udst1")]([ExtResource("new_iron_smithing")])

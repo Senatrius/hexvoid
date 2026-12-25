@@ -6,7 +6,6 @@
 [ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="3_v8gc1"]
 [ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="4_a35ob"]
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="4_h71u8"]
-[ext_resource type="Resource" uid="uid://dfnkjjnwfp30j" path="res://data/recipes/gold_bar.tres" id="5_odmls"]
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="6_p2eaw"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_xg6oq"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="7_8iim6"]
@@ -16,11 +15,12 @@
 [ext_resource type="Resource" uid="uid://dlmu21cn1v6op" path="res://data/resources/copper_ore.tres" id="9_1a2l1"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="9_mtiwp"]
 [ext_resource type="Resource" uid="uid://vnmev72qtbva" path="res://data/resources/silver_ore.tres" id="10_gupeu"]
-[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="10_kbwed"]
 [ext_resource type="Resource" uid="uid://c0068sud1ldak" path="res://data/resources/gold_ore.tres" id="11_ovvce"]
 [ext_resource type="Script" uid="uid://cays5dv5rf5" path="res://data/_definitions/storage_spec.gd" id="12_mkbqv"]
 [ext_resource type="Resource" uid="uid://bktgwe73yfi76" path="res://data/recipes/iron_bar.tres" id="13_iron"]
 [ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
+[ext_resource type="Resource" uid="uid://ci3svi5vqqv52" path="res://data/recipes/bronze_bar.tres" id="new_bronze_recipe"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="new_bronze_bar"]
 
 [sub_resource type="Resource" id="Resource_iheld"]
 script = ExtResource("8_26f5p")
@@ -30,12 +30,12 @@ amount = 40.0
 
 [sub_resource type="Resource" id="Resource_51yj8"]
 script = ExtResource("8_26f5p")
-resource = ExtResource("10_kbwed")
+resource = ExtResource("new_bronze_bar")
 amount = 40.0
 
 [sub_resource type="Resource" id="Resource_s3qqf"]
 script = ExtResource("6_p2eaw")
-recipes = Array[ExtResource("4_a35ob")]([ExtResource("13_iron"), ExtResource("5_odmls")])
+recipes = Array[ExtResource("4_a35ob")]([ExtResource("new_bronze_recipe"), ExtResource("13_iron")])
 metadata/_custom_type_script = "uid://lvuuce1c4q47"
 
 [sub_resource type="Resource" id="Resource_cxklj"]

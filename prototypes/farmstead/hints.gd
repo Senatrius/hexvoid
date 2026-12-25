@@ -47,7 +47,7 @@ static func _get_later_hint(world: World) -> String:
 		return "You have idle workers. Click a building and use + on the right to send them there."
 	if settlement.buildings.get_homes().is_empty():
 		return "The camp has little room. Homes make room for more workers; they need wood."
-	if world.map.explored_caves.is_empty() \
+	if world.map.explored_caves.is_empty() and world.exploration.knows_caves() \
 			and settlement.storage.is_known(world.exploration.get_cave_cost()):
 		return "With tools, someone could explore the caves in the mountains. Build outward to find some."
 	if not settlement.construction.get_rebuildable_hexes().is_empty():

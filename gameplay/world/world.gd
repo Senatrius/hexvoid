@@ -27,7 +27,7 @@ func _init(terrain: TerrainMap, layout: StartingLayout, all_data: Catalog) -> vo
 	modifiers = Modifiers.new(map)
 	discoveries = Discoveries.new(catalog.discoveries.values(), modifiers, _has_place)
 	research = Research.new(catalog.research.values(), modifiers, discoveries)
-	exploration = Exploration.new(map, catalog.rules.exploration)
+	exploration = Exploration.new(map, catalog.rules.exploration, discoveries)
 	visits = TravellerVisits.new(self)
 
 

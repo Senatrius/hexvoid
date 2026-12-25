@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://dfjflv5pge3pl"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="4_bronze_b"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="5_modifier"]
+[ext_resource type="Resource" uid="uid://hkf5uvdcscwl" path="res://data/discoveries/metalworking.tres" id="6_metalwor"]
+
+[sub_resource type="Resource" id="Resource_speed"]
+script = ExtResource("5_modifier")
+stat = 3
+amount = 0.25
+
+[sub_resource type="Resource" id="Resource_harvest"]
+script = ExtResource("5_modifier")
+stat = 1
+amount = 0.25
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(0, 2)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 4000.0,
+ExtResource("4_bronze_b"): 800.0
+})
+modifiers = Array[ExtResource("5_modifier")]([SubResource("Resource_speed"), SubResource("Resource_harvest")])
+id = &"bronze_smithing"
+display_name = "Bronze smithing"
+description = "Proper tools: everyone works 25% faster and harvests give 25% more. Workshops can use bronze"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_metalwor")])

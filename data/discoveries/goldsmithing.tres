@@ -4,17 +4,17 @@
 [ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="2_01unk"]
 [ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="3_48jdr"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="4_fdwmm"]
-[ext_resource type="Resource" uid="uid://hkf5uvdcscwl" path="res://data/discoveries/metalworking.tres" id="5_avj0l"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="6_passh"]
+[ext_resource type="Resource" uid="uid://b0wm4qs8x6ogk" path="res://data/discoveries/iron_smithing.tres" id="new_iron_smithing"]
 
 [resource]
 script = ExtResource("4_fdwmm")
-hex = Vector2i(-2, 1)
+hex = Vector2i(-2, 3)
 cost = Dictionary[ExtResource("1_gvaej"), float]({
 ExtResource("2_01unk"): 90000.0,
 ExtResource("3_48jdr"): 40000.0
 })
 id = &"goldsmithing"
 display_name = "Goldsmithing"
-description = "Forges can smelt gold"
-discovery_req = Array[ExtResource("4_fdwmm")]([ExtResource("5_avj0l")])
+description = "A goldsmith smelts gold and silver and makes jewelry"
+discovery_req = Array[ExtResource("4_fdwmm")]([ExtResource("new_iron_smithing")])

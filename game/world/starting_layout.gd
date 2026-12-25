@@ -15,7 +15,7 @@ const MIN_TREES := 3
 const FIRST_RUIN_DISTANCE := 4
 const RUIN_COUNT := 5
 const RUIN_SPACING := 7
-const CAVE_COUNT := 6
+const CAVE_COUNT := 10
 ## Caves have to be looked for, so none is in the first view.
 const CAVE_MIN_DISTANCE := 5
 ## Landmarks are found by exploring, never in the first view of the camp.

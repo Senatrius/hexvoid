@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="5_5rpjj"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_fxp3w"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_qrrtx"]
+[ext_resource type="Resource" uid="uid://5y7rkw4jliqw" path="res://data/discoveries/prospecting.tres" id="new_prospecting"]
 
 [resource]
 script = ExtResource("2_lxmcx")
@@ -24,6 +25,7 @@ ExtResource("5_5rpjj"): 30.0
 })
 cost_growth = 1.5
 id = &"watchtower"
+discovery_req = Array[ExtResource("6_fxp3w")]([ExtResource("new_prospecting")])
 display_name = "Watchtower"
 map_color = Color(0.4084535, 0.74191254, 0.6425885, 1)
 map_symbol = "Wt"

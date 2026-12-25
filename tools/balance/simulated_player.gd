@@ -237,7 +237,8 @@ func _wish_for_knowledge(wishes: Array[Wish]) -> void:
 			wishes.append(Wish.new(discovery.id, discovery.cost, NEW,
 					_world.discoveries.make.bind(discovery, storage)))
 	for hex: Vector2i in _world.map.deposits:
-		if _world.map.is_unexplored_cave(hex) and storage.is_known(
+		if _world.exploration.knows_caves() and _world.map.is_unexplored_cave(hex) \
+				and storage.is_known(
 				_world.exploration.get_cave_cost()):
 			wishes.append(Wish.new("cave", _world.exploration.get_cave_cost(), 4.0,
 					_world.exploration.explore_cave.bind(hex, storage)))

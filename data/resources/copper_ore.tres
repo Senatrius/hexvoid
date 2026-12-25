@@ -4,8 +4,16 @@
 
 [resource]
 script = ExtResource("1_ctbur")
+storage_scale = 1.0
+trade_value = 6.0
+dig_seconds = 8.0
+occurance = 3.0
+is_mandatory = true
+max_camp_distance = 8
 id = &"copper_ore"
 display_name = "Copper Ore"
-description = "Can be smelted into usable copper bars"
+description = "Smelted with coal into bronze"
+map_color = Color(0.72, 0.45, 0.2, 1)
+map_symbol = "Cu"
 tags = Array[int]([5, 3])
 metadata/_custom_type_script = "uid://byabai1exl6mu"

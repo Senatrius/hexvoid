@@ -260,12 +260,16 @@ func _describe_landmark(hex: Vector2i) -> String:
 
 
 func _describe_mountain(hex: Vector2i) -> String:
+	if _world.map.is_unexplored_cave(hex) and not _world.exploration.knows_caves():
+		return "Unknown cave\nNobody here knows how to explore it yet"
 	if _world.map.is_unexplored_cave(hex):
 		return "Unknown cave\nClick to explore: " + CostText.cost(
 				_world.exploration.get_cave_cost())
 	var deposit := _world.map.get_known_deposit(hex)
 	if deposit == null:
 		return "Mountain"
+	var mine := _world.catalog.get_mine()
+	if not _settlement.construction.is_known(mine):
+		return "Cave with %s\nNobody here can build a mine yet" % CostText.resource_name(deposit)
 	return "Cave with %s\nClick to build a mine: %s" % [CostText.resource_name(deposit),
-			CostText.cost(_settlement.construction.prices.get_building_cost(
-					_world.catalog.get_mine(), hex))]
+			CostText.cost(_settlement.construction.prices.get_building_cost(mine, hex))]
