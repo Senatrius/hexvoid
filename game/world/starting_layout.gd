@@ -16,6 +16,8 @@ const FIRST_RUIN_DISTANCE := 4
 const RUIN_COUNT := 5
 const RUIN_SPACING := 7
 const CAVE_COUNT := 6
+## Caves have to be looked for, so none is in the first view.
+const CAVE_MIN_DISTANCE := 5
 ## Landmarks are found by exploring, never in the first view of the camp.
 const LANDMARK_MIN_DISTANCE := 6
 const LANDMARK_SPACING := 5
@@ -115,6 +117,12 @@ static func _shape_land(layout: StartingLayout, terrain: TerrainMap, hex: Vector
 			for near in HexMath.hexes_in_range(hex, kind.reach):
 				if terrain.soil.has(near):
 					terrain.soil[near] = TerrainMap.Soil.RICH
+		LandmarkDef.Effect.WARM_LAND:
+			for near in HexMath.hexes_in_range(hex, kind.reach):
+				if terrain.soil.has(near):
+					terrain.ground[near] = TerrainMap.Ground.SOIL
+					if terrain.soil[near] == TerrainMap.Soil.FROZEN:
+						terrain.soil[near] = TerrainMap.Soil.NORMAL
 		LandmarkDef.Effect.OLD_ROAD:
 			layout.old_roads = _find_old_road(layout, terrain, hex, roundi(kind.amount))
 		LandmarkDef.Effect.FROZEN_LAKE:
@@ -141,29 +149,42 @@ static func _find_old_road(layout: StartingLayout, terrain: TerrainMap, start: V
 	return best
 
 
-# The minerals every map is sure to have go into the caves nearest to the camp,
-# together with one random one, so finding the basic metals never takes forever.
+# Every map is sure to have some minerals, the basic ones within a certain distance
+# of the camp, so finding them never takes forever. Chance fills the other caves.
 static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
 		minerals: Array[ResourceDef], rng: RandomNumberGenerator) -> void:
-	var cave_hexes := _shuffled(terrain.mountains.keys(), rng).slice(0, CAVE_COUNT)
-	cave_hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		var distance_a := HexMath.distance(a, layout.settlement_hex)
-		var distance_b := HexMath.distance(b, layout.settlement_hex)
-		return a < b if distance_a == distance_b else distance_a < distance_b)
-	var contents := _pick_cave_contents(minerals, cave_hexes.size(), rng)
-	var guaranteed := 0
+	if minerals.is_empty():
+		return
+	var free := _shuffled(terrain.mountains.keys(), rng)
+	var weights := PackedFloat32Array()
 	for mineral in minerals:
-		if mineral.is_mandatory and mineral.is_near_camp:
-			guaranteed += 1
-	var swap_with := rng.randi_range(0, mini(guaranteed, contents.size() - 1))
-	for i in contents.size():
-		# Moving the random one to any of the first places hides which is which.
-		var source := i
-		if i == swap_with:
-			source = mini(guaranteed, contents.size() - 1)
-		elif i == guaranteed:
-			source = swap_with
-		layout.deposits[cave_hexes[i]] = contents[source]
+		weights.append(mineral.occurance)
+	var contents := minerals.filter(
+			func(mineral: ResourceDef) -> bool: return mineral.is_mandatory)
+	# Those with a limit choose first, or chance could use up the caves in range.
+	contents.sort_custom(func(a: ResourceDef, b: ResourceDef) -> bool:
+		return a.max_camp_distance > 0 and (b.max_camp_distance == 0
+				or a.max_camp_distance < b.max_camp_distance))
+	while contents.size() < CAVE_COUNT:
+		contents.append(minerals[rng.rand_weighted(weights)])
+	for i in mini(contents.size(), free.size()):
+		var hex := _pick_cave(layout, free, contents[i].max_camp_distance
+				if contents[i].is_mandatory else 0)
+		free.erase(hex)
+		layout.deposits[hex] = contents[i]
+
+
+# The first one of [param free] outside the first view and within the limit. If there
+# is none, the nearest to the camp.
+static func _pick_cave(layout: StartingLayout, free: Array[Vector2i], limit: int) -> Vector2i:
+	var nearest := free[0]
+	for hex in free:
+		var distance := HexMath.distance(hex, layout.settlement_hex)
+		if distance >= CAVE_MIN_DISTANCE and (limit == 0 or distance <= limit):
+			return hex
+		if distance < HexMath.distance(nearest, layout.settlement_hex):
+			nearest = hex
+	return nearest
 
 
 func to_save_data() -> Dictionary:
@@ -196,29 +217,6 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> StartingLayout
 	for hex: Vector2i in data.ice:
 		layout.ice.append(hex)
 	return layout
-
-
-# The minerals guaranteed near the camp come first. The others follow in random
-# order, including those that only have to be somewhere.
-static func _pick_cave_contents(minerals: Array[ResourceDef], count: int,
-		rng: RandomNumberGenerator) -> Array[ResourceDef]:
-	var contents: Array[ResourceDef] = []
-	if minerals.is_empty():
-		return contents
-	var weights := PackedFloat32Array()
-	var elsewhere: Array[ResourceDef] = []
-	for mineral in minerals:
-		weights.append(mineral.occurance)
-		if mineral.is_mandatory and mineral.is_near_camp:
-			contents.append(mineral)
-		elif mineral.is_mandatory:
-			elsewhere.append(mineral)
-	while contents.size() + elsewhere.size() < count:
-		elsewhere.append(minerals[rng.rand_weighted(weights)])
-	# Drawing them one by one shuffles with the layout's own random numbers.
-	while not elsewhere.is_empty():
-		contents.append(elsewhere.pop_at(rng.randi_range(0, elsewhere.size() - 1)))
-	return contents.slice(0, count)
 
 
 static func _count_trees_near(terrain: TerrainMap, center: Vector2i) -> int:

@@ -39,8 +39,8 @@ placement_rules = Array[int]([1])
 tier_upgrade = ExtResource("14_82i1c")
 built_after = ExtResource("1_tk8y1")
 cost = Dictionary[ExtResource("1_y2pt3"), float]({
-ExtResource("2_303ai"): 300.0,
-ExtResource("3_fexko"): 50.0
+ExtResource("2_303ai"): 550.0,
+ExtResource("3_fexko"): 75.0
 })
 cost_growth = 4.0
 later_costs = Array[ExtResource("7_vu7ra")]([SubResource("Resource_af6un"), SubResource("Resource_ohse2")])

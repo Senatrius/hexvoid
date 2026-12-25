@@ -35,9 +35,9 @@ reveal_radius = 2
 placement_rules = Array[int]([2])
 tier_upgrade = ExtResource("12_uehpn")
 cost = Dictionary[ExtResource("1_68uqy"), float]({
-ExtResource("2_t7jys"): 400.0,
-ExtResource("3_jejrm"): 60.0,
-ExtResource("4_w4j8x"): 12.0
+ExtResource("2_t7jys"): 1000.0,
+ExtResource("3_jejrm"): 100.0,
+ExtResource("4_w4j8x"): 20.0
 })
 cost_growth = 2.2
 later_costs = Array[ExtResource("8_bh0sg")]([SubResource("Resource_sirfe"), SubResource("Resource_s7tax")])

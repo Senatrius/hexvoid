@@ -12,9 +12,9 @@
 script = ExtResource("5_udst1")
 hex = Vector2i(-1, 2)
 cost = Dictionary[ExtResource("1_eto51"), float]({
-ExtResource("2_siv3e"): 150.0,
-ExtResource("3_nneq6"): 30.0,
-ExtResource("4_t7k2m"): 40.0
+ExtResource("2_siv3e"): 600.0,
+ExtResource("3_nneq6"): 150.0,
+ExtResource("4_t7k2m"): 200.0
 })
 id = &"supply_routes"
 display_name = "Supply routes"

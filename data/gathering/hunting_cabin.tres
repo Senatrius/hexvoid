@@ -24,8 +24,8 @@ reveal_radius = 2
 placement_rules = Array[int]([1])
 built_after = ExtResource("1_nyimn")
 cost = Dictionary[ExtResource("2_ympsj"), float]({
-ExtResource("3_jd3rj"): 300.0,
-ExtResource("4_ol8p7"): 40.0
+ExtResource("3_jd3rj"): 800.0,
+ExtResource("4_ol8p7"): 50.0
 })
 cost_growth = 3.0
 level_price = 100.0

@@ -1,0 +1,274 @@
+class_name SimulatedPlayer extends RefCounted
+## Plays like a sensible person, not like a perfect machine: looks at everything on
+## offer, saves for what is worth it, buys one thing at a time and only clicks for a
+## while. Uses the same rules as the real game and gets nothing for free.
+
+signal bought(wish: Wish)
+
+## People don't act every second.
+const SECONDS_BETWEEN_PURCHASES := 4.0
+const SECONDS_BETWEEN_PLANS := 20.0
+## Clicks per second, and for how long someone keeps that up in the first session.
+const CLICKS_PER_SECOND := 3.0
+const CLICKING_SECONDS := 20.0 * 60.0
+## What something new is worth compared with one more of the same, which is around 1.
+## People play for the next unlock.
+const NEW := 12.0
+## Things that cost less than this share of the stock are bought on the side, even
+## while saving for something big.
+const SMALL_CHANGE := 0.1
+
+var _world: World
+var _settlement: Settlement
+var _catalog: Catalog
+var _sites: SitePicker
+var _planner: WorkerPlanner
+var _food: ResourceDef
+var _field: TileDef
+var _played := 0.0
+var _clicks := 0.0
+var _next_purchase := 0.0
+var _next_plan := 0.0
+# Wishes that turned out to be impossible, such as no site, with when to try again.
+var _given_up: Dictionary[String, float] = {}
+## Things it doesn't look at, by wish id. Used while their price is being decided.
+var held_back: Dictionary[String, bool] = {}
+
+
+func _init(world: World) -> void:
+	_world = world
+	_settlement = world.current
+	_catalog = world.catalog
+	_field = _catalog.rules.exploration.starting_tile
+	_food = _catalog.rules.travellers.currency
+	_sites = SitePicker.new(world)
+	_planner = WorkerPlanner.new(_settlement, _food)
+
+
+func play(delta: float) -> void:
+	_played += delta
+	if _played < CLICKING_SECONDS:
+		_click(delta)
+	if _played >= _next_purchase:
+		_next_purchase = _played + SECONDS_BETWEEN_PURCHASES
+		_do_free_things()
+		_buy_something()
+	if _played >= _next_plan:
+		_next_plan = _played + SECONDS_BETWEEN_PLANS
+		_plan_workers()
+
+
+## Everything it can see and doesn't have, the best first.
+func get_wishes() -> Array[Wish]:
+	var wishes: Array[Wish] = []
+	_wish_for_people(wishes)
+	_wish_for_buildings(wishes)
+	_wish_for_knowledge(wishes)
+	_wish_for_better_buildings(wishes)
+	wishes = wishes.filter(func(wish: Wish) -> bool:
+		return not held_back.has(wish.id) and _given_up.get(wish.id, 0.0) <= _played)
+	var income := Income.new(_settlement)
+	var scores: Dictionary[Wish, float] = {}
+	for wish in wishes:
+		scores[wish] = (income.get_minutes_until(wish.cost, _settlement.storage) + 1.0) / wish.value
+	wishes.sort_custom(func(a: Wish, b: Wish) -> bool: return scores[a] < scores[b])
+	return wishes
+
+
+# --- Acting ---
+
+# Clicks whatever is ripest: fields first, trees while wood is short.
+func _click(delta: float) -> void:
+	_clicks += delta * CLICKS_PER_SECOND
+	while _clicks >= 1.0:
+		_clicks -= 1.0
+		var best := WorldMap.NOWHERE
+		var most := -1.0
+		for hex in _settlement.land.get_hexes(_field):
+			var amount := _settlement.land.get_amount(_field, hex)
+			if amount > most:
+				best = hex
+				most = amount
+		if best != WorldMap.NOWHERE:
+			_settlement.click(best)
+
+
+func _do_free_things() -> void:
+	for hex: Vector2i in _world.map.ruins.keys():
+		_world.exploration.explore_ruins(hex, _settlement.workforce, _settlement.storage)
+	var visit := _world.visits.current
+	if visit != null and _world.visits.can_accept(_settlement):
+		var is_cheap := visit.wants.keys().all(func(resource: ResourceDef) -> bool:
+			return visit.wants[resource] <= 0.3 * _settlement.storage.get_amount(resource.id))
+		if is_cheap:
+			_world.visits.accept(_world)
+
+
+func _buy_something() -> void:
+	var wishes := get_wishes()
+	if wishes.is_empty():
+		return
+	if _try(wishes[0]):
+		return
+	# Saving for that one, but small things that don't delay it are fine.
+	for wish in wishes.slice(1):
+		if _is_small_change(wish, wishes[0]) and _try(wish):
+			return
+
+
+func _try(wish: Wish) -> bool:
+	if not _settlement.storage.can_pay(wish.cost):
+		return false
+	if not wish.buy.call():
+		_given_up[wish.id] = _played + 600.0
+		return false
+	bought.emit(wish)
+	return true
+
+
+func _is_small_change(wish: Wish, goal: Wish) -> bool:
+	return wish.cost.keys().all(func(resource: ResourceDef) -> bool:
+		var stock := _settlement.storage.get_amount(resource.id)
+		var spare: float = stock - goal.cost.get(resource, 0.0)
+		return wish.cost[resource] <= maxf(stock * SMALL_CHANGE, spare))
+
+
+func _plan_workers() -> void:
+	var recipes: Array[RecipeDef] = []
+	for building in _settlement.buildings.get_all():
+		if building.definition.production != null:
+			for recipe in _settlement.production.get_recipes(building):
+				if not recipes.has(recipe):
+					recipes.append(recipe)
+	_planner.assign(get_wishes().slice(0, 5), recipes)
+
+
+# --- Wishes ---
+
+func _wish_for_people(wishes: Array[Wish]) -> void:
+	var workforce := _settlement.workforce
+	if workforce.is_hiring() and workforce.has_room():
+		wishes.append(Wish.new("worker", workforce.get_cost(), 4.0, workforce.hire))
+	var farms := _settlement.land.get_gatherers_of(_field)
+	if _settlement.construction.is_tile_known(_field) \
+			and _settlement.land.count_planted() < 12 * farms.size():
+		wishes.append(Wish.new("field", _settlement.construction.prices.get_tile_cost(_field),
+				4.0 if _is_short_of_food() else 1.5, func() -> bool:
+					var hex := _sites.pick_field()
+					return hex != WorldMap.NOWHERE \
+							and _settlement.construction.plant(_field, hex)))
+
+
+func _wish_for_buildings(wishes: Array[Wish]) -> void:
+	for building: BuildingDef in _catalog.buildings.values():
+		if building.tier > 1 or not _settlement.construction.is_known(building):
+			continue
+		var value := _get_building_value(building)
+		if value > 0.0:
+			wishes.append(Wish.new(building.id,
+					_settlement.construction.prices.get_building_cost(building), value,
+					_build.bind(building)))
+
+
+# The first of a kind is always welcome, later ones only for a reason.
+func _get_building_value(building: BuildingDef) -> float:
+	var count := _settlement.buildings.count(building)
+	if building.is_mine():
+		return _get_mine_value(_sites.pick(building))
+	if count == 0:
+		return NEW
+	if building.housing != null:
+		return 4.0 if not _settlement.workforce.has_room() and not _is_short_of_food() else 0.0
+	if building.storage != null and building.production == null:
+		return 4.0 if _is_storage_too_small() else 0.0
+	if building.reveal_radius >= 4:
+		return 4.0 if _needs_to_explore() else 0.0
+	if building.gathering != null:
+		if building.gathering.resource_tiles.has(_field):
+			return 4.0 if _is_short_of_food() \
+					and _settlement.land.count_planted() >= 4 * count else 0.0
+		return 2.0 if _are_full(building) else 0.0
+	return 0.0
+
+
+# A mineral it has none of is worth a lot, more of the same only a little.
+func _get_mine_value(site: Vector2i) -> float:
+	if site == WorldMap.NOWHERE:
+		return 0.0
+	return 1.0 if _sites.is_mined(_world.map.get_known_deposit(site)) else NEW
+
+
+func _wish_for_knowledge(wishes: Array[Wish]) -> void:
+	var storage := _settlement.storage
+	for discovery in _world.discoveries.get_all():
+		if _world.discoveries.is_revealed(discovery) and _world.discoveries.is_available(discovery):
+			wishes.append(Wish.new(discovery.id, discovery.cost, NEW,
+					_world.discoveries.make.bind(discovery, storage)))
+	for hex: Vector2i in _world.map.deposits:
+		if _world.map.is_unexplored_cave(hex) and storage.is_known(
+				_world.exploration.get_cave_cost()):
+			wishes.append(Wish.new("cave", _world.exploration.get_cave_cost(), 4.0,
+					_world.exploration.explore_cave.bind(hex, storage)))
+			break
+	var one := BuyAmount.levels(1)
+	for research in _world.research.get_all():
+		if _world.research.is_known(research, storage) \
+				and not _world.research.is_finished(research):
+			var level := _world.research.get_level(research)
+			wishes.append(Wish.new("research " + research.id,
+					_world.research.get_cost(level, research), 2.0 / (1.0 + 0.2 * level),
+					func() -> bool: return _world.research.buy(research, one, storage) > 0))
+
+
+func _wish_for_better_buildings(wishes: Array[Wish]) -> void:
+	for building in _settlement.buildings.get_all():
+		var hex := building.position
+		var next := _settlement.construction.get_next_tier(hex)
+		if next != null and not (next.housing != null and _is_short_of_food()):
+			wishes.append(Wish.new(next.id,
+					_settlement.construction.prices.get_building_cost(next, hex),
+					NEW if _settlement.buildings.count(next) == 0 else 3.0,
+					_settlement.construction.rebuild.bind(hex)))
+		if _settlement.upgrades.can_have_levels(building):
+			wishes.append(Wish.new("upgrade " + building.definition.id,
+					_settlement.upgrades.get_cost(building.level, building), 0.5,
+					func() -> bool:
+						return _settlement.upgrades.buy(building, BuyAmount.levels(1)) > 0))
+
+
+func _build(building: BuildingDef) -> bool:
+	var hex := _sites.pick(building)
+	return hex != WorldMap.NOWHERE and _settlement.construction.build(building, hex)
+
+
+# --- Judging the situation ---
+
+func _is_short_of_food() -> bool:
+	var made := 0.0
+	for farm in _settlement.land.get_gatherers_of(_field):
+		var before := farm.worker_count
+		farm.worker_count = _settlement.gathering.get_useful_worker_count(farm)
+		made += Income.get_output(_settlement, farm).get(_food, 0.0)
+		farm.worker_count = before
+	return made < 60.0 + 2.0 * _settlement.upkeep.get_all_needs().get(_food, 0.0)
+
+
+func _is_storage_too_small() -> bool:
+	var full := _catalog.resources.values().filter(func(resource: ResourceDef) -> bool:
+		return _settlement.storage.get_amount(resource.id) \
+				>= 0.9 * _settlement.storage.get_capacity(resource))
+	return full.size() >= 2 or full.has(_food)
+
+
+# Every map has some minerals, so a player keeps looking for those that are missing.
+func _needs_to_explore() -> bool:
+	return not _world.map.deposits.keys().any(_world.map.is_unexplored_cave) \
+			and _catalog.get_deposits().any(func(resource: ResourceDef) -> bool:
+				return resource.is_mandatory and not _settlement.storage.known.has(resource.id))
+
+
+func _are_full(definition: BuildingDef) -> bool:
+	return _settlement.buildings.get_of_kind(definition).all(
+			func(building: BuildingInstance) -> bool:
+				return building.worker_count \
+						>= _settlement.gathering.get_useful_worker_count(building))

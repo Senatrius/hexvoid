@@ -29,10 +29,10 @@ ExtResource("8_ethti"): 50.0
 })
 warmth = 0.1
 cost = Dictionary[ExtResource("1_xx1x3"), float]({
-ExtResource("2_1ltdd"): 450.0,
-ExtResource("3_2jhtp"): 5000.0,
-ExtResource("4_lwwag"): 40.0,
-ExtResource("5_y4x8i"): 10.0
+ExtResource("2_1ltdd"): 3000.0,
+ExtResource("3_2jhtp"): 15000.0,
+ExtResource("4_lwwag"): 500.0,
+ExtResource("5_y4x8i"): 150.0
 })
 cost_growth = 1.2
 housing = SubResource("Resource_e0rn5")

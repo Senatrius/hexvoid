@@ -37,15 +37,15 @@ pop_capacity = 2
 reveal_radius = 1
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_og46y"), float]({
-ExtResource("3_laesn"): 40.0,
+ExtResource("3_laesn"): 26.0,
 ExtResource("2_jbbrg"): 2.0
 })
 warmth = 0.1
 tier_upgrade = ExtResource("6_umgns")
 built_after = ExtResource("1_8a7gm")
 cost = Dictionary[ExtResource("1_og46y"), float]({
-ExtResource("2_jbbrg"): 20.0,
-ExtResource("3_laesn"): 140.0
+ExtResource("2_jbbrg"): 15.0,
+ExtResource("3_laesn"): 150.0
 })
 cost_growth = 2.2
 later_costs = Array[ExtResource("7_at4sf")]([SubResource("Resource_ay0lh"), SubResource("Resource_423yj")])

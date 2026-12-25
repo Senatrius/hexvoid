@@ -1,0 +1,75 @@
+class_name BalanceReport extends RefCounted
+## Writes down what a simulated player got, when, and what share of its stock that
+## took. Prints the state of the settlement now and then.
+
+const STATE_MINUTES: Array[int] = [5, 10, 20, 30, 45, 60, 90, 120]
+
+var hours := 0.0
+## For tests, which only care about the result.
+var is_quiet := false
+
+var _world: World
+var _counts: Dictionary[String, int] = {}
+var _next_state := 0
+
+
+func _init(world: World) -> void:
+	_world = world
+
+
+func note_time(now: float) -> void:
+	hours = now
+	if _next_state < STATE_MINUTES.size() and hours * 60.0 >= STATE_MINUTES[_next_state]:
+		_next_state += 1
+		print_state("playing")
+
+
+## Called after paying, so the price is added back to the stock.
+func note_purchase(wish: Wish) -> void:
+	_counts[wish.id] = _counts.get(wish.id, 0) + 1
+	# Everyday purchases are only counted.
+	if wish.id in ["worker", "field"] or wish.id.begins_with("upgrade") \
+			or (wish.id.begins_with("research") and _counts[wish.id] > 1):
+		return
+	var parts := PackedStringArray()
+	for resource in wish.cost:
+		var had := _world.current.storage.get_amount(resource.id) + wish.cost[resource]
+		parts.append("%s %d (%d%%)" % [resource.id, wish.cost[resource],
+				roundi(100.0 * wish.cost[resource] / maxf(had, 1.0))])
+	_say("  %s  %s %d: %s" % [_get_time(), wish.id, _counts[wish.id], ", ".join(parts)])
+
+
+func note_break(hours_away: float) -> void:
+	_say("  %s  away for %.1f h" % [_get_time(), hours_away])
+
+
+func print_state(label: String) -> void:
+	var settlement := _world.current
+	var income := Income.new(settlement)
+	var stocks := PackedStringArray()
+	for resource: ResourceDef in _world.catalog.resources.values():
+		if settlement.storage.known.has(resource.id):
+			stocks.append("%s %d/%d %+.1f" % [resource.id,
+					settlement.storage.get_amount(resource.id),
+					settlement.storage.get_capacity(resource),
+					income.per_minute.get(resource, 0.0)])
+	_say("= %s %s: %d/%d workers, %d buildings, %d fields, speed %d%%, %d of %d hexes seen" % [
+			_get_time(), label, settlement.workforce.count, settlement.workforce.get_housing(),
+			settlement.buildings.get_all().size(), settlement.land.count_planted(),
+			roundi(settlement.upkeep.get_settlement_speed() * 100.0),
+			_world.map.revealed.size(), _world.map.terrain.soil.size()])
+	_say("    " + ", ".join(stocks))
+
+
+func print_summary() -> void:
+	print("Bought: ", _counts)
+
+
+func _get_time() -> String:
+	var minutes := floori(hours * 60.0)
+	return "%02d:%02d" % [floori(minutes / 60.0), minutes % 60]
+
+
+func _say(line: String) -> void:
+	if not is_quiet:
+		print(line)

@@ -22,6 +22,21 @@ func test_every_map_has_the_same_shares() -> void:
 		check(first.soil.has(hex), "forests grow on land")
 
 
+func test_basic_minerals_are_near_but_not_in_view() -> void:
+	var catalog := Catalog.load_all()
+	for map_seed in 12:
+		var layout := StartingLayout.generate(_generate(map_seed), map_seed, catalog)
+		for resource in catalog.get_deposits():
+			if resource.max_camp_distance == 0:
+				continue
+			var distances := layout.deposits.keys().filter(func(hex: Vector2i) -> bool:
+				return layout.deposits[hex] == resource).map(func(hex: Vector2i) -> int:
+					return HexMath.distance(hex, layout.settlement_hex))
+			check(distances.min() <= resource.max_camp_distance, "map %d: %s is near"
+					% [map_seed, resource.id])
+			check(distances.min() >= StartingLayout.CAVE_MIN_DISTANCE, "but has to be found")
+
+
 func test_landmarks_find_fitting_spots_away_from_the_camp() -> void:
 	var catalog := Catalog.load_all()
 	for map_seed in 5:
@@ -45,6 +60,10 @@ func test_landmarks_shape_the_land() -> void:
 		match landmark.effect:
 			LandmarkDef.Effect.DEPOSIT, LandmarkDef.Effect.OLD_DELVE:
 				check(layout.deposits[hex] == landmark.mineral, "%s holds it" % landmark.id)
+			LandmarkDef.Effect.WARM_LAND:
+				for near in HexMath.hexes_in_range(hex, landmark.reach):
+					check(not terrain.soil.has(near) or catalog.tiles[&"grain_field"].fits(
+							terrain, near, TerrainMap.Climate.TEMPERATE), "crops fit at %s" % near)
 			LandmarkDef.Effect.FROZEN_LAKE:
 				check(not layout.ice.is_empty(), "ice")
 			LandmarkDef.Effect.OLD_ROAD:

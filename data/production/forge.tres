@@ -59,9 +59,9 @@ ExtResource("3_v8gc1"): 20.0
 warmth = 0.3
 built_after = ExtResource("1_i15ur")
 cost = Dictionary[ExtResource("1_2nijh"), float]({
-ExtResource("3_jby13"): 800.0,
-ExtResource("4_h71u8"): 120.0,
-ExtResource("3_v8gc1"): 300.0
+ExtResource("3_jby13"): 4000.0,
+ExtResource("4_h71u8"): 600.0,
+ExtResource("3_v8gc1"): 200.0
 })
 cost_growth = 4.0
 later_costs = Array[ExtResource("8_26f5p")]([SubResource("Resource_iheld"), SubResource("Resource_51yj8")])

@@ -11,8 +11,8 @@
 script = ExtResource("4_dxv5m")
 hex = Vector2i(-2, 2)
 cost = Dictionary[ExtResource("1_fu6gh"), float]({
-ExtResource("2_ucuyl"): 120.0,
-ExtResource("3_j3fyh"): 20.0
+ExtResource("2_ucuyl"): 600.0,
+ExtResource("3_j3fyh"): 60.0
 })
 id = &"deep_mining"
 display_name = "Deep mining"

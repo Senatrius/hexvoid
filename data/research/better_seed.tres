@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="Resource_c5vjb"]
 script = ExtResource("4_21sj3")
 stat = 1
-amount = 1.0
+amount = 0.4
 targets = Array[StringName]([&"grain_field"])
 
 [resource]
@@ -22,4 +22,4 @@ ExtResource("2_paid"): 15.0
 cost_growth = 3.0
 id = &"better_seed"
 display_name = "Better seed"
-description = "Fields give 100% more grain"
+description = "Fields give 40% more grain"

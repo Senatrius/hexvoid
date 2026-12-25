@@ -18,11 +18,11 @@ placement_rules = Array[int]([4, 1])
 tier_upgrade = ExtResource("3_lxmcx")
 built_after = ExtResource("1_egsvw")
 cost = Dictionary[ExtResource("1_etlhn"), float]({
-ExtResource("3_idtvg"): 400.0,
-ExtResource("4_0jc3i"): 150.0,
-ExtResource("5_5rpjj"): 30.0
+ExtResource("3_idtvg"): 500.0,
+ExtResource("4_0jc3i"): 50.0,
+ExtResource("5_5rpjj"): 10.0
 })
-cost_growth = 2.0
+cost_growth = 1.5
 id = &"watchtower"
 display_name = "Watchtower"
 map_color = Color(0.4084535, 0.74191254, 0.6425885, 1)

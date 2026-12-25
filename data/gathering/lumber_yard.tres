@@ -42,7 +42,7 @@ ExtResource("3_xs40s"): 40.0
 })
 cost_growth = 3.0
 first_cost = Dictionary[ExtResource("1_5d8yj"), float]({
-ExtResource("2_hnk0g"): 360.0
+ExtResource("2_hnk0g"): 90.0
 })
 later_costs = Array[ExtResource("9_g14i3")]([SubResource("Resource_5b75k"), SubResource("Resource_hqqav")])
 level_price = 30.0

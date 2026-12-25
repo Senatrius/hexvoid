@@ -11,6 +11,6 @@ spot = 1
 effect = 0
 id = &"hot_spring"
 display_name = "Hot spring"
-description = "Warm water from the mountain: the cold land within 2 hexes is as mild as temperate land, so fields grow at full speed and homes burn no extra fuel"
+description = "Warm water from the mountain: within 2 hexes the frozen ground is soil and as mild as temperate land, so fields grow at full speed and homes burn no extra fuel"
 map_color = Color(0.95, 0.55, 0.45, 1)
 map_symbol = "Hs"

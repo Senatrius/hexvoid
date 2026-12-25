@@ -17,9 +17,9 @@ amount = 0.25
 script = ExtResource("5_j0y8d")
 hex = Vector2i(-3, 3)
 cost = Dictionary[ExtResource("1_ebydt"), float]({
-ExtResource("2_yinq7"): 300.0,
-ExtResource("3_ql3sa"): 50.0,
-ExtResource("4_iale2"): 40.0
+ExtResource("2_yinq7"): 2500.0,
+ExtResource("3_ql3sa"): 600.0,
+ExtResource("4_iale2"): 300.0
 })
 needs_place = 4
 landmark_id = &"meteor_crater"

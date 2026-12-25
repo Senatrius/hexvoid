@@ -21,7 +21,8 @@ enum Spot {
 ## ones are never used again.
 enum Effect {
 	## Freezing and cold land within reach counts as temperate: fields grow at full
-	## speed and homes burn no extra fuel.
+	## speed and homes burn no extra fuel. Frozen and rocky ground there is normal
+	## soil from the start.
 	WARM_LAND = 0,
 	## Land within reach is rich soil from the start.
 	RICH_SOIL = 2,

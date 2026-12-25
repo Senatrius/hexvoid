@@ -20,8 +20,8 @@ enum Tags {FARM, FOOD, CONSTRUCTION, PRODUCTION, WOOD, ORE, STONE, FUEL}
 @export var occurance := 1.0
 ## Every map has a cave with it.
 @export var is_mandatory := false
-## That cave is among the ones nearest to the camp.
-@export var is_near_camp := false
+## That cave is at most this many hexes from the camp. 0 means anywhere.
+@export var max_camp_distance := 0
 
 
 func is_deposit() -> bool:

@@ -11,8 +11,8 @@
 script = ExtResource("4_fdwmm")
 hex = Vector2i(-2, 1)
 cost = Dictionary[ExtResource("1_gvaej"), float]({
-ExtResource("2_01unk"): 120.0,
-ExtResource("3_48jdr"): 20.0
+ExtResource("2_01unk"): 750.0,
+ExtResource("3_48jdr"): 80.0
 })
 id = &"goldsmithing"
 display_name = "Goldsmithing"
