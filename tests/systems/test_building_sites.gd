@@ -82,6 +82,20 @@ func test_fields_spread_from_farms_on_fitting_soil() -> void:
 	check(not sites.can_plant(field, Vector2i(2, 0)), "nothing grows on sand")
 
 
+func test_nothing_is_planted_where_the_climate_is_too_harsh() -> void:
+	var field := game.data.tile(&"field")
+	field.allowed_climate = [TerrainMap.Climate.TEMPERATE]
+	var spring := LandmarkDef.new()
+	spring.effect = LandmarkDef.Effect.WARM_LAND
+	spring.reach = 1
+	game.with_landmark(Vector2i(3, -4), spring)
+	_start()
+	game.put(&"farm", Vector2i(0, -4))
+	game.put(&"farm", Vector2i(1, -4))
+	check(not sites.can_plant(field, Vector2i(-1, -4)), "too cold")
+	check(sites.can_plant(field, Vector2i(2, -4)), "a hot spring warms the land")
+
+
 func test_groves_and_ice_stay_as_they_are() -> void:
 	var grove := LandmarkDef.new()
 	grove.effect = LandmarkDef.Effect.PROTECTED_FOREST

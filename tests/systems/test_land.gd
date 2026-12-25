@@ -31,17 +31,39 @@ func test_clicks_grow_and_the_last_one_harvests() -> void:
 	check_equal(land.get_amount(field, FIELD), 0.0, "grows again")
 
 
-func test_soil_and_bonuses_decide_the_yield() -> void:
+func test_only_bonuses_change_what_a_harvest_gives() -> void:
 	_start()
 	var grain := game.data.resource(&"grain")
-	game.terrain.soil[Vector2i(0, 2)] = TerrainMap.Soil.POOR
-	game.terrain.soil[Vector2i(0, 1)] = TerrainMap.Soil.RICH
-	check_equal(land.get_yield(field, Vector2i(0, 2))[grain], 1.0, "poor")
-	check_equal(land.get_yield(field, Vector2i(0, 1))[grain], 4.0, "rich")
+	var rich := Vector2i(0, 1)
+	game.terrain.soil[rich] = TerrainMap.Soil.RICH
+	check_equal(land.get_yield(field, rich)[grain], 2.0, "rich")
+	check_equal(land.get_yield(field, FIELD)[grain], 2.0, "normal")
 	game.world.modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
 			[TestData.modifier(ModifierDef.Stat.YIELD_SHARE, 0.5, [&"field"]),
 			TestData.modifier(ModifierDef.Stat.YIELD, 1.0, [&"field"])])
-	check_equal(land.get_yield(field, Vector2i(0, 1))[grain], 7.5, "(4 + 1) x 1.5")
+	check_equal(land.get_yield(field, rich)[grain], 4.5, "(2 + 1) x 1.5")
+
+
+func test_soil_decides_how_fast_fields_grow() -> void:
+	game.terrain.soil[Vector2i(0, 2)] = TerrainMap.Soil.POOR
+	game.terrain.soil[Vector2i(0, 1)] = TerrainMap.Soil.RICH
+	_start()
+	check_near(land.get_expected_grow_seconds(field, Vector2i(0, 1)), 5.0, "known before planting")
+	game.put(&"farm", Vector2i(1, 1))
+	game.plant([Vector2i(0, 1), Vector2i(0, 2)])
+	check_near(land.get_grow_seconds(field, Vector2i(0, 1)), 5.0, "rich")
+	check_near(land.get_grow_seconds(field, Vector2i(0, 2)), 20.0, "poor")
+	check_near(land.get_grow_seconds(field, FIELD), 10.0, "normal")
+
+
+func test_better_soil_speeds_up_what_already_grows() -> void:
+	game.terrain.soil[FIELD] = TerrainMap.Soil.POOR
+	_start()
+	game.put(&"farm", Vector2i(4, 0))
+	check_near(land.get_grow_seconds(field, FIELD), 20.0, "poor")
+	game.terrain.soil[FIELD] = TerrainMap.Soil.NORMAL
+	game.world.map.land_changed.emit()
+	check_near(land.get_grow_seconds(field, FIELD), 10.0, "after clover made it better")
 
 
 func test_climate_and_bonuses_change_growth_but_not_clicks() -> void:

@@ -138,12 +138,11 @@ func gather(tile: TileDef, hex: Vector2i) -> Dictionary[ResourceDef, float]:
 
 ## What one harvest gives there, or would give.
 func get_yield(tile: TileDef, hex: Vector2i) -> Dictionary[ResourceDef, float]:
-	var soil: float = tile.soil_yield.get(_map.terrain.soil.get(hex), 1.0)
 	var extra := _modifiers.get_sum(ModifierDef.Stat.YIELD, tile, hex)
 	var factor := _modifiers.get_factor(ModifierDef.Stat.YIELD_SHARE, tile, hex)
 	var result: Dictionary[ResourceDef, float] = {}
 	for resource in tile.yields:
-		result[resource] = (tile.yields[resource] * soil + extra) * factor
+		result[resource] = (tile.yields[resource] + extra) * factor
 	return result
 
 
@@ -171,6 +170,13 @@ func click(tile: TileDef, hex: Vector2i) -> Dictionary[ResourceDef, float]:
 ## Seconds for one harvest to grow there. INF if it doesn't grow by itself.
 func get_grow_seconds(tile: TileDef, hex: Vector2i) -> float:
 	var speed := get_growth_per_second(tile, hex)
+	return INF if speed <= 0.0 else 1.0 / speed
+
+
+## The same for a tile that is looked after, whether something is planted there and
+## in reach already or not. Tells the player what a place is worth.
+func get_expected_grow_seconds(tile: TileDef, hex: Vector2i) -> float:
+	var speed := _get_natural_growth(tile, hex)
 	return INF if speed <= 0.0 else 1.0 / speed
 
 
@@ -266,7 +272,12 @@ func _work_out_growth(tile: TileDef, hex: Vector2i) -> float:
 	var care := 1.0
 	for building in gatherers:
 		care = maxf(care, building.definition.gathering.growth_factor)
-	return care * tile.climate_growth.get(_map.get_climate(hex), 1.0) \
+	return care * _get_natural_growth(tile, hex)
+
+
+# Harvests per second, by the land and all bonuses but no building.
+func _get_natural_growth(tile: TileDef, hex: Vector2i) -> float:
+	return tile.get_land_growth(_map.terrain.soil[hex], _map.get_climate(hex)) \
 			* _modifiers.get_factor(ModifierDef.Stat.GROWTH_SPEED, tile, hex) / tile.grow_seconds
 
 

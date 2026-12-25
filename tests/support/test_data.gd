@@ -73,7 +73,7 @@ func _add_tiles() -> void:
 	field.clicks = 5
 	field.needs_gatherer = true
 	field.yields = amounts({&"grain": 2})
-	field.soil_yield = {TerrainMap.Soil.POOR: 0.5, TerrainMap.Soil.RICH: 2.0}
+	field.soil_growth = {TerrainMap.Soil.POOR: 0.5, TerrainMap.Soil.RICH: 2.0}
 	field.climate_growth = {TerrainMap.Climate.COLD: 0.5}
 	field.work_seconds = 2.0
 	catalog.add(field)

@@ -34,7 +34,7 @@ func get_sites(definition: BuildingDef) -> Array[Vector2i]:
 ## Planted tiles spread out from the buildings that gather them. A forest in the
 ## way is cleared.
 func can_plant(tile: TileDef, hex: Vector2i) -> bool:
-	if not is_free(hex) or not tile.fits(_map.terrain, hex):
+	if not is_free(hex) or not tile.fits(_map.terrain, hex, _map.get_climate(hex)):
 		return false
 	var gatherers := _land.get_gatherers_of(tile)
 	if gatherers.is_empty():

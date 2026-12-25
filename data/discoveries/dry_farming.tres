@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="Resource_ubvgk"]
 script = ExtResource("6_7mxjn")
-amount = 0.3
+amount = 0.5
 targets = Array[StringName]([&"grain_field"])
 climates = Array[int]([2, 4])
 
@@ -24,5 +24,5 @@ needs_place = 2
 modifiers = Array[ExtResource("6_7mxjn")]([SubResource("Resource_ubvgk")])
 id = &"dry_farming"
 display_name = "Dry farming"
-description = "Fields in the heat grow 30% faster on their own"
+description = "Fields in the heat grow 50% faster on their own"
 discovery_req = Array[ExtResource("4_8iger")]([ExtResource("5_upymq")])

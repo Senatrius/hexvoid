@@ -7,6 +7,9 @@ enum Origin {
 	FORESTS, ## On every forest from the start, and gone once that is cleared.
 }
 
+## Why the land doesn't allow a tile.
+enum Obstacle { NONE, CLIMATE, GROUND, SOIL }
+
 @export var origin := Origin.PLANTED
 
 @export_group("Where")
@@ -32,20 +35,35 @@ enum Origin {
 @export var needs_gatherer := false
 ## Times the normal speed, by climate. Those not listed grow normally.
 @export var climate_growth: Dictionary[TerrainMap.Climate, float] = {}
+## The same by soil. The land only decides how fast something grows; how much a
+## harvest gives is the same everywhere, until bonuses add to it.
+@export var soil_growth: Dictionary[TerrainMap.Soil, float] = {}
 
 @export_group("Harvest")
 ## What one harvest gives.
 @export var yields: Dictionary[ResourceDef, float] = {}
-## Times that amount, by soil. Those not listed give the normal amount.
-@export var soil_yield: Dictionary[TerrainMap.Soil, float] = {}
 ## Seconds one worker needs for one harvest.
 @export var work_seconds := 2.0
 ## What clearing a full one gives, once.
 @export var clearing_yield: Dictionary[ResourceDef, float] = {}
 
 
-## Whether the land itself allows it, whatever stands there.
-func fits(terrain: TerrainMap, hex: Vector2i) -> bool:
-	return terrain.soil.has(hex) and allowed_soil.has(terrain.soil[hex]) \
-			and allowed_ground.has(terrain.ground.get(hex, TerrainMap.Ground.SOIL)) \
-			and allowed_climate.has(terrain.get_climate(hex))
+## What keeps it from growing on land, whatever stands there. The climate is passed
+## in, because landmarks can change it.
+func get_obstacle(terrain: TerrainMap, hex: Vector2i, climate: TerrainMap.Climate) -> Obstacle:
+	if not allowed_climate.has(climate):
+		return Obstacle.CLIMATE
+	if not allowed_ground.has(terrain.ground.get(hex, TerrainMap.Ground.SOIL)):
+		return Obstacle.GROUND
+	if not terrain.soil.has(hex) or not allowed_soil.has(terrain.soil[hex]):
+		return Obstacle.SOIL
+	return Obstacle.NONE
+
+
+func fits(terrain: TerrainMap, hex: Vector2i, climate: TerrainMap.Climate) -> bool:
+	return get_obstacle(terrain, hex, climate) == Obstacle.NONE
+
+
+## How fast the land lets it grow, compared to the normal speed.
+func get_land_growth(soil: TerrainMap.Soil, climate: TerrainMap.Climate) -> float:
+	return soil_growth.get(soil, 1.0) * climate_growth.get(climate, 1.0)

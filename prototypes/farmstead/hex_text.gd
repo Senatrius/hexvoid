@@ -194,8 +194,7 @@ func _describe_land(hex: Vector2i, placing: DataDef) -> String:
 			SOIL_NAMES[_world.map.terrain.soil[hex]], _describe_ground(hex)])
 	for tile in land.tiles:
 		if tile.origin == TileDef.Origin.PLANTED:
-			lines.append("%s: %s" % [tile.display_name, _describe_harvest(tile, hex)
-					if tile.fits(_world.map.terrain, hex) else "can't grow here"])
+			lines.append("%s: %s" % [tile.display_name, _describe_prospect(tile, hex)])
 		elif land.has(tile, hex):
 			lines.append(_describe_wild(tile, hex))
 	if _world.map.is_protected_forest(hex):
@@ -213,6 +212,19 @@ func _describe_wild(tile: TileDef, hex: Vector2i) -> String:
 	return "%s: %s" % [tile.display_name, _describe_harvest(tile, hex)
 			if not _settlement.land.get_gatherers(tile, hex).is_empty()
 			else "needs a building nearby that gathers it"]
+
+
+# What planting there would bring, or why it can't be done.
+func _describe_prospect(tile: TileDef, hex: Vector2i) -> String:
+	var climate := _world.map.get_climate(hex)
+	match tile.get_obstacle(_world.map.terrain, hex, climate):
+		TileDef.Obstacle.CLIMATE:
+			return "too %s to grow here" % ("cold" if climate in [
+					TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD] else "hot")
+		TileDef.Obstacle.GROUND, TileDef.Obstacle.SOIL:
+			return "nothing grows on this ground"
+	return "%s, would ripen in %.1f s" % [_describe_harvest(tile, hex),
+			_settlement.land.get_expected_grow_seconds(tile, hex)]
 
 
 func _describe_harvest(tile: TileDef, hex: Vector2i) -> String:

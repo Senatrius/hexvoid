@@ -60,6 +60,8 @@ func _check_file(path: String) -> void:
 			_check_building(path, resource)
 		&"DiscoveryDef":
 			_check_discovery(path, resource)
+		&"TileDef":
+			_check_tile(path, resource)
 
 
 func _get_kind(resource: Resource) -> StringName:
@@ -125,6 +127,14 @@ func _check_targets() -> void:
 			if not GROUPS.has(target) and not _ids.has("BuildingDef/%s" % target) \
 					and not _ids.has("TileDef/%s" % target):
 				_report(path, "has a bonus for '%s', which doesn't exist" % target)
+
+
+## A tile the player pays for must not stand still wherever it may be planted.
+func _check_tile(path: String, tile: Resource) -> void:
+	for pair: Array in [[&"allowed_climate", &"climate_growth"], [&"allowed_soil", &"soil_growth"]]:
+		for kind: int in tile.get(pair[0]):
+			if tile.get(pair[1]).get(kind, 1.0) <= 0.0:
+				_report(path, "allows %d in %s but never grows there" % [kind, pair[0]])
 
 
 func _check_discovery(path: String, discovery: Resource) -> void:
