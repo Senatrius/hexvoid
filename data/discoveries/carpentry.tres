@@ -16,5 +16,5 @@ ExtResource("3_a2i5j"): 30.0
 })
 id = &"carpentry"
 display_name = "Carpentry"
-description = "Huts can become houses, and sawmills timber yards"
+description = "Sawmills can become timber yards"
 discovery_req = Array[ExtResource("4_ac3ed")]([ExtResource("5_lq462")])

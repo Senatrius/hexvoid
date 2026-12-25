@@ -9,6 +9,8 @@ enum Tags {FARM, FOOD, CONSTRUCTION, PRODUCTION, WOOD, ORE, STONE, FUEL}
 @export var tags: Array[Tags]
 ## Homes use this up before the other one, such as meat before grain.
 @export var replaces: ResourceDef
+## How much of the other one a single one of it stands for.
+@export var replaces_amount := 1.0
 ## What one is worth in grain to travellers. 0 means it is worked out from the
 ## recipe that makes it.
 @export var trade_value := 0.0

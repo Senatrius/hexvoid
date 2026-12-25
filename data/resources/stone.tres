@@ -6,7 +6,8 @@
 script = ExtResource("1_nqij1")
 id = &"stone"
 display_name = "Stone"
-description = "Useless by itself, can be used to make bricks"
+description = "For millstones and bricks"
 storage_scale = 1.0
+trade_value = 3.0
 tags = Array[int]([3])
 metadata/_custom_type_script = "uid://byabai1exl6mu"

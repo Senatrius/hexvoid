@@ -31,7 +31,8 @@ warmth = 0.1
 built_after = ExtResource("1_4e6q6")
 cost = Dictionary[ExtResource("1_5oip6"), float]({
 ExtResource("2_kjfyu"): 1000.0,
-ExtResource("3_qakkc"): 300.0
+ExtResource("3_qakkc"): 300.0,
+ExtResource("7_mjfrj"): 50.0
 })
 housing = SubResource("Resource_e0rn5")
 id = &"inn"

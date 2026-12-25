@@ -16,6 +16,7 @@ var stores: Stores
 var gathering: Gathering
 var mining: Mining
 var production: Production
+var steady_income: SteadyIncome
 var goods: BuildingGoods
 var roads: Roads
 var ways: Ways
@@ -28,6 +29,7 @@ func _init(camp_hex: Vector2i, map: WorldMap, modifiers: Modifiers, discoveries:
 		catalog: Catalog) -> void:
 	var rules := catalog.rules
 	buildings = Buildings.new(camp_hex)
+	buildings.build(rules.camp, camp_hex)
 	storage = CampStorage.new(buildings, map, rules.storage)
 	land = Land.new(catalog.tiles.values(), map, buildings, modifiers)
 	workforce = Workforce.new(buildings, storage, modifiers, rules.workers)
@@ -39,6 +41,7 @@ func _init(camp_hex: Vector2i, map: WorldMap, modifiers: Modifiers, discoveries:
 	mining = Mining.new(map, buildings, stores, work_speed, catalog.get_deposits())
 	production = Production.new(
 			buildings, storage, stores, upkeep, work_speed, modifiers, discoveries)
+	steady_income = SteadyIncome.new(buildings, storage)
 	goods = BuildingGoods.new(mining, production)
 	roads = Roads.new(map.lasting_roads, rules.transport)
 	ways = Ways.new(map, buildings, land, roads, modifiers, goods, rules.transport)
@@ -60,6 +63,7 @@ func tick(delta: float) -> void:
 	mining.tick(delta)
 	carriers.tick(delta)
 	production.tick(delta)
+	steady_income.tick(delta)
 
 
 ## One click on a hex: grows a field or forest, or works in a building.

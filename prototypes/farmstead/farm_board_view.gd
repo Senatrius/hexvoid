@@ -29,7 +29,6 @@ const CLIMATE_TINTS: Dictionary[TerrainMap.Climate, Color] = {
 	TerrainMap.Climate.SCORCHING: Color(1.0, 0.43, 0.16, 0.3),
 }
 const HOVER_LINE := Color("ffffff")
-const SETTLEMENT := Color("2f6fb3")
 const MOUNTAIN := Color("565c66")
 const ROCK_GROUND := Color("747b85")
 const SAND_GROUND := Color("c4a06b")
@@ -43,6 +42,8 @@ const IN_REACH := Color("ff9d5c")
 const ICE := Color(0.8, 0.92, 1.0, 0.55)
 const FIELD_EDGE := Color("e8d9a8")
 const SPROUT := Color("7fb04f")
+const STONES := Color("9aa1ab")
+const STONES_IN_REACH := Color("dfe5ee")
 const TREE := Color("1f5c3a")
 const TREE_IN_REACH := Color("35a35f")
 const PLACEABLE := Color("8dff9c")
@@ -146,7 +147,6 @@ func _draw() -> void:
 	_draw_roads()
 	for hex in _map.deposits:
 		_draw_deposit(hex)
-	_draw_building(_settlement.buildings.center, SETTLEMENT, "C")
 	for building in _settlement.buildings.get_all():
 		_draw_building_instance(building)
 	for hex in _map.ruins:
@@ -188,10 +188,13 @@ func _draw_tile_layer(tile: TileDef) -> void:
 	for hex in _settlement.land.get_hexes(tile):
 		if not _map.revealed.has(hex):
 			continue
-		if tile.origin == TileDef.Origin.PLANTED:
-			_draw_planted(tile, hex)
-		else:
-			_draw_forest(tile, hex)
+		match tile.origin:
+			TileDef.Origin.PLANTED:
+				_draw_planted(tile, hex)
+			TileDef.Origin.FORESTS:
+				_draw_forest(tile, hex)
+			TileDef.Origin.ROCKS:
+				_draw_stones(tile, hex)
 
 
 # A dashed edge means nothing in reach takes care of it, so only clicks make it
@@ -255,6 +258,15 @@ func _draw_forest(tile: TileDef, hex: Vector2i) -> void:
 			center + Vector2(0.8, 0.7) * tree_size,
 			center + Vector2(-0.8, 0.7) * tree_size,
 		]), color)
+
+
+# Three stones that get smaller as they are taken.
+func _draw_stones(tile: TileDef, hex: Vector2i) -> void:
+	var color := STONES if _settlement.land.get_gatherers(tile, hex).is_empty() \
+			else STONES_IN_REACH
+	var radius := hex_size * lerpf(0.06, 0.18, _settlement.land.get_amount(tile, hex))
+	for offset: Vector2 in [Vector2(-0.3, 0.16), Vector2(0.28, 0.22), Vector2(0.02, -0.26)]:
+		draw_circle(HexMath.to_pixel(hex, hex_size) + offset * hex_size, radius, color)
 
 
 func _draw_mountain(hex: Vector2i) -> void:

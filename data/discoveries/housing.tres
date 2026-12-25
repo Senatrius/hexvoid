@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://dv0eu5mbjaph7"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="4_brick"]
+[ext_resource type="Resource" uid="uid://e5gaeq73r7tp" path="res://data/discoveries/masonry.tres" id="5_masonry"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(1, -2)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 60.0,
+ExtResource("4_brick"): 20.0
+})
+id = &"housing"
+display_name = "Housing"
+description = "Huts can be rebuilt into houses of brick"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("5_masonry")])

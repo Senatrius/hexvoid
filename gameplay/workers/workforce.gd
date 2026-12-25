@@ -37,7 +37,7 @@ func get_room(definition: BuildingDef, hex := WorldMap.NOWHERE) -> int:
 
 
 func get_housing() -> int:
-	var housing := _rules.camp_housing
+	var housing := 0
 	for building in _buildings.get_all():
 		housing += get_room(building.definition, building.position)
 	return housing

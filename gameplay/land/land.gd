@@ -39,9 +39,8 @@ func _init(tile_defs: Array[TileDef], map: WorldMap, buildings: Buildings,
 	for tile in tiles:
 		_amounts[tile] = {}
 		_growing[tile] = {}
-		if tile.origin == TileDef.Origin.FORESTS:
-			for hex in map.terrain.forests:
-				_amounts[tile][hex] = float(tile.capacity)
+		for hex in _get_wild_hexes(tile):
+			_amounts[tile][hex] = float(tile.capacity)
 	buildings.changed.connect(_forget)
 	modifiers.changed.connect(_forget)
 
@@ -156,10 +155,10 @@ func get_clickable(hex: Vector2i) -> TileDef:
 	return null
 
 
-## One click grows a tile by a fixed share, and gathers it right away if that
-## makes it ready. Returns what that gave.
+## One click grows a tile by a fixed share, more with better tools, and gathers it
+## right away if that makes it ready. Returns what that gave.
 func click(tile: TileDef, hex: Vector2i) -> Dictionary[ResourceDef, float]:
-	var amount := get_amount(tile, hex) + 1.0 / tile.clicks
+	var amount := get_amount(tile, hex) + _get_click_strength() / tile.clicks
 	# Fractions can add up to just short of 1.0, which would cost another click.
 	set_amount(tile, hex, 1.0 if absf(amount - 1.0) < Stockpile.CLOSE_ENOUGH else amount)
 	return gather(tile, hex)
@@ -239,8 +238,11 @@ func to_save_data() -> Dictionary:
 
 func load_save_data(data: Dictionary) -> void:
 	for tile in tiles:
-		# A kind of tile that is newer than the save keeps its fresh start.
+		# A kind of tile that is newer than the save keeps its fresh start, but not
+		# below what has been built since.
 		if not data.has(String(tile.id)):
+			for building in _buildings.get_all():
+				_amounts[tile].erase(building.position)
 			continue
 		_amounts[tile].clear()
 		_growing[tile].clear()
@@ -248,6 +250,26 @@ func load_save_data(data: Dictionary) -> void:
 		for hex: Vector2i in saved:
 			set_amount(tile, hex, saved[hex])
 	_forget()
+
+
+# Where a kind of tile is from the start.
+func _get_wild_hexes(tile: TileDef) -> Array[Vector2i]:
+	var terrain := _map.terrain
+	match tile.origin:
+		TileDef.Origin.FORESTS:
+			return terrain.forests.keys()
+		TileDef.Origin.ROCKS:
+			return terrain.soil.keys().filter(func(hex: Vector2i) -> bool:
+				return terrain.ground.get(hex) == TerrainMap.Ground.ROCK \
+						and hex != _buildings.center)
+	return []
+
+
+func _get_click_strength() -> float:
+	var strength := 1.0
+	for building in _buildings.get_all():
+		strength = maxf(strength, building.definition.click_strength)
+	return strength
 
 
 func _grow(tile: TileDef, delta: float) -> void:

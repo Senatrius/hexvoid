@@ -10,5 +10,5 @@ tags = Array[int]([0, 1])
 trade_value = 1.0
 id = &"grain"
 display_name = "Grain"
-description = "Fast growing grain. Can be turned to flour in &granary or malt in &brewery"
+description = "Fast growing grain. A mill turns it into bread"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

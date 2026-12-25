@@ -7,6 +7,7 @@ enum Problem {
 	NOTHING_THERE,
 	LAST_FIELD, ## Without any field there could never be a farmstead again.
 	WORKERS_NEED_ROOM,
+	CAMP, ## Everything else is built around it.
 }
 
 var sites: BuildingSites
@@ -45,7 +46,7 @@ func _init(map: WorldMap, buildings: Buildings, land: Land, storage: CampStorage
 ## Whether the player can see that a kind of building exists: discovered, what has
 ## to stand first does, and everything it costs has been seen before.
 func is_known(definition: BuildingDef) -> bool:
-	return _discoveries.allow(definition) \
+	return _discoveries.allow(definition) and not definition.placement_rules.is_empty() \
 			and (definition.built_after == null or _buildings.count(definition.built_after) > 0) \
 			and _storage.is_known(definition.cost if definition.first_cost.is_empty()
 					else definition.first_cost)
@@ -137,6 +138,8 @@ func get_problem(hex: Vector2i) -> Problem:
 	var building := _buildings.get_at(hex)
 	if building == null:
 		return Problem.NOTHING_THERE
+	if hex == _buildings.center:
+		return Problem.CAMP
 	if _workforce.get_housing() - _workforce.get_room(building.definition, hex) \
 			< _workforce.count and building.definition.pop_capacity > 0:
 		return Problem.WORKERS_NEED_ROOM

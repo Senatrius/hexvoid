@@ -10,7 +10,7 @@
 script = ExtResource("4_4ud32")
 stat = 3
 amount = 0.25
-targets = Array[StringName]([&"mines", &"deep_mine"])
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry"])
 
 [resource]
 script = ExtResource("1_g5x1d")
@@ -22,4 +22,4 @@ ExtResource("2_paid"): 5.0
 cost_growth = 1.8
 id = &"iron_picks"
 display_name = "Iron picks"
-description = "Miners dig 25% faster"
+description = "Miners and quarry workers dig 25% faster"

@@ -66,6 +66,17 @@ func test_meat_stands_in_for_grain() -> void:
 	check_near(upkeep.get_supply(game.data.resource(&"grain")), 1.0, "nobody is hungry")
 
 
+func test_one_stand_in_can_count_for_several() -> void:
+	game.data.resource(&"bar").replaces = game.data.resource(&"grain")
+	game.data.resource(&"bar").replaces_amount = 3.0
+	_start({&"grain": 60, &"meat": 60, &"bar": 60, &"wood": 10})
+	game.put(&"hut", HOME)
+	upkeep.consume(60.0)
+	# Worth 60 + 60 + 180, of which 60 are eaten: a fifth of each.
+	for id: StringName in [&"grain", &"meat", &"bar"]:
+		check_near(game.get_amount(id), 48.0, id)
+
+
 func test_workplaces_only_need_upkeep_while_someone_works() -> void:
 	game.data.building(&"smith").upkeep = game.data.amounts({&"coal": 60})
 	_start({&"coal": 10})

@@ -15,7 +15,13 @@ enum Placement {
 @export var max_level := 0
 @export var pop_capacity := 0
 @export var reveal_radius := 0
+## Empty for what stands from the start and can only be rebuilt.
 @export var placement_rules: Array[Placement] = []
+## Made per minute all by itself, without any workers.
+@export var income: Dictionary[ResourceDef, float] = {}
+## Times more that each click on the land around does, once this stands. Only the
+## best one counts.
+@export var click_strength := 1.0
 ## Used up per minute: always in homes, elsewhere only while someone works there.
 @export var upkeep: Dictionary[ResourceDef, float] = {}
 ## Share less fuel that homes next to it burn.

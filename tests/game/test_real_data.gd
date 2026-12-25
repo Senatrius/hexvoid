@@ -39,7 +39,7 @@ func test_everything_can_be_built_in_some_order() -> void:
 					have[resource] = true
 	var missing := catalog.buildings.values().filter(
 			func(building: BuildingDef) -> bool: return not built.has(building))
-	# The inn waits for bricks and glass, which nothing makes yet.
+	# The inn waits for glass, which nothing makes yet.
 	check_equal(missing.map(func(building: BuildingDef) -> StringName: return building.id),
 			[&"inn"], "buildings nobody can ever build")
 
@@ -61,11 +61,12 @@ func test_the_way_to_iron_never_needs_iron() -> void:
 	var iron := catalog.resources[&"iron_bar"]
 	var way: Array[DataDef] = [catalog.discoveries[&"metalworking"],
 			catalog.buildings[&"forge"], catalog.buildings[&"mines"],
-			catalog.buildings[&"watchtower"], catalog.buildings[&"storehouse"]]
+			catalog.buildings[&"watchtower"], catalog.buildings[&"storehouse"],
+			catalog.buildings[&"quarry"], catalog.buildings[&"brickworks"]]
 	for def in way:
 		check(not def.cost.has(iron), "price of %s" % def.id)
 	for building: BuildingDef in [catalog.buildings[&"mines"], catalog.buildings[&"watchtower"],
-			catalog.buildings[&"storehouse"]]:
+			catalog.buildings[&"storehouse"], catalog.buildings[&"quarry"]]:
 		check(building.later_costs.all(func(later: LaterCost) -> bool:
 			return later.resource != iron), "later ones of %s" % building.id)
 
@@ -80,6 +81,10 @@ func test_new_maps_are_playable() -> void:
 				"map %d has room for a farmstead" % map_seed)
 		check(not _get_visible_ruins(world).is_empty(),
 				"map %d shows ruins" % map_seed)
+		check(settlement.land.get_hexes(catalog.tiles[&"rocks"]).any(
+				func(hex: Vector2i) -> bool:
+					return HexMath.distance(hex, settlement.buildings.center) <= 10),
+				"map %d has stone near the camp" % map_seed)
 		var held := world.map.deposits.values()
 		for resource in catalog.get_deposits():
 			check(not resource.is_mandatory or held.has(resource),
@@ -92,6 +97,17 @@ func test_the_same_seed_gives_the_same_map() -> void:
 	for part: String in ["terrain", "layout"]:
 		check(data[0][part] == data[1][part], "same %s" % part)
 		check(data[0][part] != data[2][part], "different %s" % part)
+
+
+func test_the_camp_can_be_improved_step_by_step() -> void:
+	var settlement := _start_game(3).current
+	var steps := 0
+	for resource: ResourceDef in [catalog.resources[&"grain"], catalog.resources[&"wood"]]:
+		settlement.storage.add(resource.id, 1000.0)
+	while settlement.construction.rebuild(settlement.buildings.center):
+		steps += 1
+	check_equal(steps, 3, "stone tools, fire and shelters")
+	check(not settlement.steady_income.get_per_minute().is_empty(), "teaches something")
 
 
 ## Click, farmstead, worker, ruins, logging, lumber yard, hut: the way every game

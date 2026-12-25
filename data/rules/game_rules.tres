@@ -8,9 +8,11 @@
 [ext_resource type="Resource" uid="uid://c5gm66tv1s5rn" path="res://data/rules/transport.tres" id="6_woajw"]
 [ext_resource type="Resource" uid="uid://dhsl7ruqeur1i" path="res://data/rules/travellers.tres" id="7_l7csh"]
 [ext_resource type="Resource" uid="uid://dknce487h71wk" path="res://data/rules/workers.tres" id="8_4knxj"]
+[ext_resource type="Resource" uid="uid://djjqg1ivx5jus" path="res://data/camp/camp.tres" id="new_camp"]
 
 [resource]
 script = ExtResource("4_d8yrf")
+camp = ExtResource("new_camp")
 workers = ExtResource("8_4knxj")
 homes = ExtResource("3_mvxsd")
 buildings = ExtResource("1_wgor1")

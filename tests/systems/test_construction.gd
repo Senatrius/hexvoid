@@ -13,7 +13,7 @@ func test_building_pays_reveals_and_clears() -> void:
 	check_equal(game.get_amount(&"wood"), 9.0, "15 - 10 + 4 from the trees")
 	check(game.settlement.buildings.get_at(SITE).is_in_town, "part of the town")
 	check(not construction.build(game.data.building(&"hut"), Vector2i(0, 1)), "20 is too much")
-	check_equal(game.settlement.buildings.get_all().size(), 1, "nothing built")
+	check_equal(game.settlement.buildings.count(game.data.building(&"hut")), 1, "nothing built")
 
 
 func test_buildings_extend_the_view() -> void:
@@ -97,7 +97,7 @@ func test_a_new_climate_teaches_once() -> void:
 	game.put(&"farm", SITE)
 	for hex: Vector2i in [Vector2i(0, -4), Vector2i(2, -4)]:
 		construction.build(game.data.building(&"farm"), hex)
-	check_equal(game.settlement.buildings.get_all().size(), 3, "both built")
+	check_equal(game.settlement.buildings.count(game.data.building(&"farm")), 3, "both built")
 	check_equal(game.get_amount(&"knowledge"), 7.0, "only the first")
 
 

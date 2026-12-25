@@ -1,6 +1,8 @@
 class_name GameRules extends Resource
 ## Numbers that belong to no single thing in data/. Each system only gets its own.
 
+## What every settlement starts with, at its center.
+@export var camp: BuildingDef
 @export var workers: WorkerRules
 @export var homes: HomeRules
 @export var buildings: BuildingRules

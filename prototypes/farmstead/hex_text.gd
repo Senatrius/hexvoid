@@ -27,8 +27,6 @@ func _init(world: World) -> void:
 
 ## [param placing] is what the player is about to put there, or null.
 func describe(hex: Vector2i, placing: DataDef = null) -> String:
-	if hex == _settlement.buildings.center:
-		return "Your camp: room for %d workers" % _world.catalog.rules.workers.camp_housing
 	if _settlement.buildings.get_at(hex) != null:
 		return describe_building(hex) + "\nClick for details"
 	if _world.map.ruins.has(hex):
@@ -58,6 +56,10 @@ func describe_building(hex: Vector2i) -> String:
 		lines.append_array(_describe_gathering(building))
 	elif not definition.description.is_empty():
 		lines.append(definition.description)
+	if definition.housing == null and definition.pop_capacity > 0:
+		lines.append("Room for %d workers" % _settlement.workforce.get_room(definition, hex))
+	if not definition.income.is_empty():
+		lines.append("Brings %s" % CostText.per_minute(definition.income))
 	if building.needs_carrier():
 		lines.append(_describe_carrier(hex))
 	return "\n".join(lines)
@@ -110,6 +112,8 @@ func describe_demolition(hex: Vector2i) -> String:
 	match _settlement.construction.get_problem(hex):
 		Construction.Problem.LAST_FIELD:
 			return "Your last field has to stay"
+		Construction.Problem.CAMP:
+			return "The camp has to stay"
 		Construction.Problem.WORKERS_NEED_ROOM:
 			return "Can't be taken down: its workers have nowhere else to live"
 	var refund := _settlement.construction.spending.get_refund(hex)

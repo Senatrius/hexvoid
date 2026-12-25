@@ -16,8 +16,8 @@ var _workforce: Workforce
 var _heating: Heating
 var _modifiers: Modifiers
 var _rules: GameRules
-# What can fill in for a resource, such as meat for grain.
-var _stand_ins: Dictionary[ResourceDef, ResourceDef] = {}
+# What can fill in for a resource, such as meat and bread for grain.
+var _stand_ins: Dictionary[ResourceDef, Array] = {}
 var _seconds_since_beat := 0.0
 # The part of what was needed that was there lately, from 0.0 to 1.0.
 var _shares: Dictionary[ResourceDef, float] = {}
@@ -39,7 +39,7 @@ func _init(buildings: Buildings, storage: CampStorage, workforce: Workforce, hea
 	_rules = catalog.rules
 	for resource: ResourceDef in catalog.resources.values():
 		if resource.replaces != null:
-			_stand_ins[resource.replaces] = resource
+			_stand_ins.get_or_add(resource.replaces, []).append(resource)
 	buildings.changed.connect(_on_changed)
 	modifiers.changed.connect(_on_changed)
 
@@ -162,16 +162,18 @@ func _uses_upkeep(building: BuildingInstance) -> bool:
 	return building.definition.housing != null or building.worker_count > 0
 
 
-# A stand-in is used along with the real thing, each by how much of it there is, so
-# neither runs out while there is plenty of the other.
+# Stand-ins are used along with the real thing, each by how much of it there is, so
+# none runs out while there is plenty of the others.
 func _take(resource: ResourceDef, needed: float) -> float:
+	var stand_ins: Array = _stand_ins.get(resource, [])
 	var there := _storage.get_amount(resource.id)
-	var stand_in: ResourceDef = _stand_ins.get(resource)
-	var other := 0.0 if stand_in == null else _storage.get_amount(stand_in.id)
-	var taken := minf(needed, there + other)
+	for other: ResourceDef in stand_ins:
+		there += _storage.get_amount(other.id) * other.replaces_amount
+	var taken := minf(needed, there)
 	if taken <= 0.0:
 		return 0.0
-	_storage.add(resource.id, -taken * there / (there + other))
-	if other > 0.0:
-		_storage.add(stand_in.id, -taken * other / (there + other))
+	for used: ResourceDef in [resource] + stand_ins:
+		var amount := _storage.get_amount(used.id)
+		if amount > 0.0:
+			_storage.add(used.id, -amount * taken / there)
 	return taken

@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://cg6ayuywb3snc"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_grain"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="4_wood"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="5_tools"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="6_planks"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_later_co"]
+[ext_resource type="Resource" uid="uid://gym7j6c0y5id" path="res://data/tiles/rocks.tres" id="8_rocks"]
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="9_tile_def"]
+[ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/_definitions/gathering_spec.gd" id="10_gatherin"]
+[ext_resource type="Resource" uid="uid://e5gaeq73r7tp" path="res://data/discoveries/masonry.tres" id="11_masonry"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="12_discover"]
+
+[sub_resource type="Resource" id="Resource_planks"]
+script = ExtResource("7_later_co")
+resource = ExtResource("6_planks")
+first_at = 2
+amount = 30.0
+
+[sub_resource type="Resource" id="Resource_reach"]
+script = ExtResource("10_gatherin")
+tile_range = 2
+resource_tiles = Array[ExtResource("9_tile_def")]([ExtResource("8_rocks")])
+
+[resource]
+script = ExtResource("1_building")
+tier = 1
+reveal_radius = 2
+placement_rules = Array[int]([1])
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_grain"): 350.0,
+ExtResource("4_wood"): 40.0,
+ExtResource("5_tools"): 10.0
+})
+cost_growth = 3.0
+later_costs = Array[ExtResource("7_later_co")]([SubResource("Resource_planks")])
+level_price = 30.0
+gathering = SubResource("Resource_reach")
+id = &"quarry"
+display_name = "Quarry"
+description = "Breaks stone from rocky ground nearby. There is always more below"
+map_color = Color(0.62, 0.6, 0.56, 1)
+map_symbol = "Q"
+discovery_req = Array[ExtResource("12_discover")]([ExtResource("11_masonry")])

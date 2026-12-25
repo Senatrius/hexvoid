@@ -88,6 +88,29 @@ func test_wild_tiles_can_only_be_clicked_near_a_building() -> void:
 	check_equal(game.get_amount(&"wood"), 1.0, "a full tree falls at the first click")
 
 
+func test_rocky_ground_is_worked_where_nothing_stands_on_it() -> void:
+	var rocks := game.data.add_rocks()
+	for hex: Vector2i in [TestWorld.CAMP, Vector2i(0, 3), Vector2i(1, 3)]:
+		game.terrain.ground[hex] = TerrainMap.Ground.ROCK
+	game.with_deposit(Vector2i(4, 0), &"ore")
+	_start()
+	check_equal(land.get_hexes(rocks), [Vector2i(0, 3), Vector2i(1, 3)] as Array[Vector2i],
+			"neither mountains nor the camp")
+	check_equal(land.gather(rocks, Vector2i(0, 3)), game.data.amounts({&"ore": 1}), "stone")
+	check(not land.has_forest(Vector2i(1, 3)), "can be built on")
+
+
+func test_better_tools_make_clicks_count_for_more() -> void:
+	_start()
+	game.settlement.click(FIELD)
+	check_near(land.get_amount(field, FIELD), 0.2, "a fifth")
+	game.data.catalog.rules.camp.click_strength = 2.0
+	game.settlement.click(FIELD)
+	check_near(land.get_amount(field, FIELD), 0.6, "two fifths more")
+	game.settlement.click(FIELD)
+	check_equal(game.get_amount(&"grain"), 2.0, "harvested once, nothing kept")
+
+
 func test_some_tiles_hold_several_harvests() -> void:
 	_start()
 	check_equal(land.get_amount(wildlife, TREE), 3.0, "full")

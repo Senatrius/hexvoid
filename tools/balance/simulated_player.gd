@@ -217,7 +217,9 @@ func _get_building_value(building: BuildingDef) -> float:
 		if building.gathering.resource_tiles.has(_field):
 			return 4.0 if _is_short_of_food() \
 					and _settlement.land.count_planted() >= 4 * count else 0.0
-		return 2.0 if _are_full(building) else 0.0
+		if not _are_full(building):
+			return 0.0
+		return 4.0 if _is_running_out_of_what_it_gathers(building) else 2.0
 	return 0.0
 
 
@@ -287,6 +289,13 @@ func _is_short_of_food() -> bool:
 		made += Income.get_output(_settlement, farm).get(_food, 0.0)
 		farm.worker_count = before
 	return made < 60.0 + 2.0 * _settlement.upkeep.get_all_needs().get(_food, 0.0)
+
+
+func _is_running_out_of_what_it_gathers(building: BuildingDef) -> bool:
+	var income := Income.new(_settlement)
+	return building.gathering.resource_tiles.any(func(tile: TileDef) -> bool:
+		return tile.yields.keys().any(func(resource: ResourceDef) -> bool:
+			return income.is_running_out(resource, _settlement.storage)))
 
 
 func _is_storage_too_small() -> bool:

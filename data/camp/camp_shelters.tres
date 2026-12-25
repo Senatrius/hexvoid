@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://c04mioxrglv3n"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="4_grain"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="5_wood"]
+
+[resource]
+script = ExtResource("1_building")
+tier = 4
+pop_capacity = 4
+income = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 2.0
+})
+click_strength = 2.0
+warmth = 0.35
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("4_grain"): 300.0,
+ExtResource("5_wood"): 60.0
+})
+id = &"camp_shelters"
+display_name = "Camp with shelters"
+description = "Simple shelters make room for two more"
+map_color = Color(0.18431373, 0.43529412, 0.7019608, 1)
+map_symbol = "C"

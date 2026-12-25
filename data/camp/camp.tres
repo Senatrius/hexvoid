@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://djjqg1ivx5jus"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Resource" uid="uid://dt8ymeb505y2i" path="res://data/camp/camp_tools.tres" id="2_camp_too"]
+
+[resource]
+script = ExtResource("1_building")
+tier = 1
+pop_capacity = 2
+warmth = 0.25
+tier_upgrade = ExtResource("2_camp_too")
+id = &"camp"
+display_name = "Camp"
+description = "The heart of the settlement. Everything is brought here"
+map_color = Color(0.18431373, 0.43529412, 0.7019608, 1)
+map_symbol = "C"

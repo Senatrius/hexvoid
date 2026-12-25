@@ -20,6 +20,7 @@ func _init(settlement: Settlement) -> void:
 			var batches := building.worker_count * 60.0 / recipe.seconds \
 					* settlement.work_speed.get_speed(building)
 			Amounts.add_all(per_minute, Amounts.times(recipe.input, -batches))
+	Amounts.add_all(per_minute, settlement.steady_income.get_per_minute())
 	Amounts.add_all(per_minute, Amounts.times(settlement.upkeep.get_all_needs(), -1.0))
 
 
@@ -53,6 +54,12 @@ func get_minutes_until(cost: Dictionary[ResourceDef, float], storage: CampStorag
 			var gain := maxf(per_minute.get(resource, 0.0), _possible.get(resource, 0.0))
 			minutes = maxf(minutes, NEVER if gain <= 0.0 else missing / gain)
 	return minutes
+
+
+## Whether there is little left of something and no more is coming.
+func is_running_out(resource: ResourceDef, storage: CampStorage) -> bool:
+	return per_minute.get(resource, 0.0) <= 0.0 \
+			and storage.get_amount(resource.id) < 0.2 * storage.get_capacity(resource)
 
 
 func _note_possible(output: Dictionary[ResourceDef, float]) -> void:

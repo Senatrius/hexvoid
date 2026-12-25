@@ -20,6 +20,7 @@
 [ext_resource type="Resource" uid="uid://c0068sud1ldak" path="res://data/resources/gold_ore.tres" id="11_ovvce"]
 [ext_resource type="Script" uid="uid://cays5dv5rf5" path="res://data/_definitions/storage_spec.gd" id="12_mkbqv"]
 [ext_resource type="Resource" uid="uid://bktgwe73yfi76" path="res://data/recipes/iron_bar.tres" id="13_iron"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
 
 [sub_resource type="Resource" id="Resource_iheld"]
 script = ExtResource("8_26f5p")
@@ -61,7 +62,8 @@ built_after = ExtResource("1_i15ur")
 cost = Dictionary[ExtResource("1_2nijh"), float]({
 ExtResource("3_jby13"): 24000.0,
 ExtResource("4_h71u8"): 4500.0,
-ExtResource("3_v8gc1"): 2500.0
+ExtResource("3_v8gc1"): 2500.0,
+ExtResource("new_brick"): 1200.0
 })
 cost_growth = 4.0
 later_costs = Array[ExtResource("8_26f5p")]([SubResource("Resource_iheld"), SubResource("Resource_51yj8")])

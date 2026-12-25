@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TileDef" format=3 uid="uid://gym7j6c0y5id"]
+
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="1_tile_def"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="3_stone"]
+
+[resource]
+script = ExtResource("1_tile_def")
+origin = 2
+grow_seconds = 25.0
+clicks = 25
+yields = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_stone"): 1.0
+})
+work_seconds = 8.0
+clearing_yield = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_stone"): 4.0
+})
+id = &"rocks"
+display_name = "Rocks"

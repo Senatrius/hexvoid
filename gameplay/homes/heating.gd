@@ -19,9 +19,7 @@ func get_factor(hex: Vector2i) -> float:
 	var warmth := 0.0
 	for near in HexMath.neighbors(hex):
 		var building := _buildings.get_at(near)
-		if near == _buildings.center:
-			warmth += _rules.camp_warmth
-		elif building != null:
+		if building != null:
 			warmth += building.definition.warmth
 	return _rules.climate_heating.get(_map.get_climate(hex), 1.0) \
 			* _modifiers.get_factor(ModifierDef.Stat.HEATING, null, hex) \

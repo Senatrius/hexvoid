@@ -22,6 +22,8 @@ static func _get_opening_hint(world: World) -> String:
 			if building.gathering != null and settlement.construction.can_afford(building):
 				return "Enough for a %s. Build it near the field." \
 						% building.display_name.to_lower()
+		if settlement.construction.can_rebuild(settlement.buildings.center):
+			return "Enough to improve your camp (C). Click it, then Rebuild on the right."
 		return "An abandoned field lies near your camp (C). Click it to work the land."
 	if settlement.workforce.count == 0:
 		return "The field grows on its own now, but you still harvest it. Save up for a worker."

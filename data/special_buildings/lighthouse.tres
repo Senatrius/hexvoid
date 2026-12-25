@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_p1rn1"]
 [ext_resource type="Resource" uid="uid://ch6sbyc2og6nq" path="res://data/discoveries/carpentry.tres" id="6_d5dj1"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_dcqoe"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
 
 [resource]
 script = ExtResource("2_u4jd2")
@@ -17,7 +18,8 @@ placement_rules = Array[int]([4, 1])
 cost = Dictionary[ExtResource("1_4fkl8"), float]({
 ExtResource("2_nm63k"): 900000.0,
 ExtResource("3_1fyn0"): 80000.0,
-ExtResource("4_iqxee"): 80000.0
+ExtResource("4_iqxee"): 80000.0,
+ExtResource("new_brick"): 40000.0
 })
 cost_growth = 2.0
 id = &"lighthouse"

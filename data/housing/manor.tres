@@ -11,6 +11,8 @@
 [ext_resource type="Resource" uid="uid://dinbfjxy3a0w5" path="res://data/discoveries/architecture.tres" id="7_rdhov"]
 [ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="8_ethti"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="9_jcqw8"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="new_bread"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
 
 [sub_resource type="Resource" id="Resource_e0rn5"]
 script = ExtResource("4_ethti")
@@ -23,14 +25,16 @@ pop_capacity = 15
 reveal_radius = 1
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_xx1x3"), float]({
-ExtResource("3_2jhtp"): 1000.0,
+ExtResource("3_2jhtp"): 600.0,
+ExtResource("new_bread"): 130.0,
 ExtResource("2_1ltdd"): 100.0,
 ExtResource("8_ethti"): 50.0
 })
 warmth = 0.1
 cost = Dictionary[ExtResource("1_xx1x3"), float]({
-ExtResource("2_1ltdd"): 150000.0,
 ExtResource("3_2jhtp"): 800000.0,
+ExtResource("2_1ltdd"): 150000.0,
+ExtResource("new_brick"): 40000.0,
 ExtResource("4_lwwag"): 60000.0,
 ExtResource("5_y4x8i"): 15000.0
 })

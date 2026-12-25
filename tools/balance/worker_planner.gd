@@ -6,6 +6,8 @@ class_name WorkerPlanner extends RefCounted
 const FOOD_MARGIN := 1.3
 ## Below this part of its cap, a stock is worth filling even without a plan for it.
 const COMFORTABLE_FILL := 0.6
+## Minutes of everything homes use that should be in stock.
+const UPKEEP_MINUTES := 20.0
 
 var _settlement: Settlement
 var _food: ResourceDef
@@ -59,8 +61,7 @@ func _is_using_up(building: BuildingInstance) -> bool:
 	var income := Income.new(_settlement)
 	return _settlement.goods.get_ingredients(building).any(
 			func(resource: ResourceDef) -> bool:
-				return income.per_minute.get(resource, 0.0) <= 0.0 and _settlement.storage \
-						.get_amount(resource.id) < 0.2 * _settlement.storage.get_capacity(resource))
+				return income.is_running_out(resource, _settlement.storage))
 
 
 # How much more of everything it takes, ingredients of ingredients included.
@@ -69,6 +70,8 @@ func _get_missing(wishes: Array[Wish],
 	var wanted: Dictionary[ResourceDef, float] = {}
 	for i in wishes.size():
 		Amounts.add_all(wanted, Amounts.times(wishes[i].cost, 1.0 / (i + 1)))
+	# Homes want more than grain, and a home that lacks something slows everyone.
+	Amounts.add_all(wanted, Amounts.times(_settlement.upkeep.get_all_needs(), UPKEEP_MINUTES))
 	for building in _settlement.buildings.get_workplaces():
 		for resource in _settlement.goods.get_products(building):
 			Amounts.add(wanted, resource, COMFORTABLE_FILL * 0.1

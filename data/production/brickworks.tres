@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://c1yko6ut7qnjp"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Resource" uid="uid://cmlao43c5ro7y" path="res://data/housing/hut.tres" id="2_hut"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="4_grain"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="5_wood"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="6_stone"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_planks"]
+[ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="8_later_co"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="9_iron_bar"]
+[ext_resource type="Resource" uid="uid://riswdpsoft1g" path="res://data/recipes/bricks.tres" id="10_bricks"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="11_recipe_d"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="12_producti"]
+[ext_resource type="Resource" uid="uid://e5gaeq73r7tp" path="res://data/discoveries/masonry.tres" id="13_masonry"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="14_discover"]
+
+[sub_resource type="Resource" id="Resource_planks"]
+script = ExtResource("8_later_co")
+resource = ExtResource("7_planks")
+first_at = 2
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_bars"]
+script = ExtResource("8_later_co")
+resource = ExtResource("9_iron_bar")
+amount = 40.0
+
+[sub_resource type="Resource" id="Resource_work"]
+script = ExtResource("12_producti")
+recipes = Array[ExtResource("11_recipe_d")]([ExtResource("10_bricks")])
+
+[resource]
+script = ExtResource("1_building")
+tier = 1
+reveal_radius = 1
+placement_rules = Array[int]([0])
+built_after = ExtResource("2_hut")
+cost = Dictionary[ExtResource("3_resource"), float]({
+ExtResource("4_grain"): 500.0,
+ExtResource("5_wood"): 60.0,
+ExtResource("6_stone"): 40.0
+})
+cost_growth = 4.0
+later_costs = Array[ExtResource("8_later_co")]([SubResource("Resource_planks"), SubResource("Resource_bars")])
+level_price = 10.0
+production = SubResource("Resource_work")
+id = &"brickworks"
+display_name = "Brickworks"
+description = "Shapes stone into bricks"
+map_color = Color(0.70, 0.36, 0.26, 1)
+map_symbol = "Bw"
+discovery_req = Array[ExtResource("14_discover")]([ExtResource("13_masonry")])

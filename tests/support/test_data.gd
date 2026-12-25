@@ -34,6 +34,16 @@ func tile(id: StringName) -> TileDef:
 	return catalog.tiles[id]
 
 
+## Rocky ground that gives ore, for tests about it.
+func add_rocks() -> TileDef:
+	var rocks := TileDef.new()
+	rocks.id = &"rocks"
+	rocks.origin = TileDef.Origin.ROCKS
+	rocks.yields = amounts({&"ore": 1})
+	catalog.add(rocks)
+	return rocks
+
+
 ## Amounts by resource, written with ids.
 func amounts(by_id: Dictionary) -> Dictionary[ResourceDef, float]:
 	var result: Dictionary[ResourceDef, float] = {}
@@ -187,12 +197,17 @@ func _add_discoveries() -> void:
 
 func _add_rules() -> void:
 	var rules := GameRules.new()
+	# Not in the catalog, because nobody can build one.
+	rules.camp = BuildingDef.new()
+	rules.camp.id = &"center"
+	rules.camp.tier = 1
+	rules.camp.pop_capacity = 2
+	rules.camp.warmth = 0.2
 	rules.workers = WorkerRules.new()
 	rules.workers.cost = amounts({&"grain": 10})
 	rules.workers.cost_growth = 2.0
 	rules.homes = HomeRules.new()
 	rules.homes.climate_heating = {TerrainMap.Climate.COLD: 2.0}
-	rules.homes.camp_warmth = 0.2
 	rules.buildings = BuildingRules.new()
 	rules.buildings.speed_per_level = 0.1
 	rules.buildings.level_cost_growth = 1.5
