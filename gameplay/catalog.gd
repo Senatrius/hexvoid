@@ -33,6 +33,12 @@ func get_deposits() -> Array[ResourceDef]:
 			func(resource: ResourceDef) -> bool: return resource.is_deposit())
 
 
+## What wagons can carry: everything but knowledge.
+func get_wares() -> Array[ResourceDef]:
+	return resources.values().filter(func(resource: ResourceDef) -> bool:
+		return resource != rules.travellers.knowledge)
+
+
 ## The building that is put on explored caves.
 func get_mine() -> BuildingDef:
 	for building: BuildingDef in buildings.values():

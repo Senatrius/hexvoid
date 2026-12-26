@@ -1,10 +1,12 @@
 class_name JourneyLayer extends MapLayer
-## Everyone who travels through the world: scouts, there and back, and wagons with
-## settlers. Drawn every frame.
+## Everyone who travels through the world: scouts, there and back, settlers, and the
+## wagons of trade routes. At sea, wagons go by boat. Drawn every frame.
 
 const SCOUT := Color("e2b75f")
 const SETTLER := Color("e9dcc0")
 const PERSON_SIZE := 1.15
+## Big enough to be seen between trees.
+const WAGON_SIZE := 1.6
 
 
 func _process(delta: float) -> void:
@@ -19,14 +21,29 @@ func _add_all() -> void:
 		var place := _get_place(scouts.way, 1.0 - absf(scouts.get_progress() * 2.0 - 1.0))
 		for offset: Vector3 in [Vector3(-0.12, 0, 0.3), Vector3(0.08, 0, 0.42),
 				Vector3(0.2, 0, 0.22)]:
-			_add_person(place + offset, SCOUT)
-	var wagons := _world.expeditions.journey
-	if wagons != null:
-		var place := _get_place(wagons.way, wagons.get_progress())
-		for offset: Vector3 in [Vector3(-0.25, 0, 0.3), Vector3(0.2, 0, 0.36)]:
-			add(_library.get_plain(WorldModels.wagon),
-					Transform3D(Basis.IDENTITY, place + offset))
-			_add_person(place + offset + Vector3(0.26, 0, 0.02), SETTLER)
+			_add_person(place.origin + offset, SCOUT)
+	var settlers := _world.expeditions.journey
+	if settlers != null:
+		var place := _get_place(settlers.way, settlers.get_progress())
+		for offset: Vector3 in [Vector3(-0.32, 0, 0.3), Vector3(0.32, 0, 0.3)]:
+			_add_wagon(place.translated_local(offset))
+			if not _is_at_sea(place.origin):
+				_add_person(place.translated_local(offset + Vector3(0, 0, 0.26)).origin, SETTLER)
+	for route in _world.trade.routes:
+		if route.journey == null:
+			continue
+		# Everyone keeps to the right, so nobody meets head-on.
+		var place := _get_place(route.journey.way, route.journey.get_progress()) \
+				.translated_local(Vector3(0, 0, 0.16))
+		_add_wagon(place)
+		if route.cargo > 0.0:
+			add(_library.get_plain(WorldModels.lump),
+					place.translated_local(Vector3(-0.36, 0.02, 0)), route.resource.map_color)
+
+
+func _add_wagon(place: Transform3D) -> void:
+	add(_library.get_plain(WorldModels.boat if _is_at_sea(place.origin)
+			else WorldModels.wagon), place.scaled_local(Vector3.ONE * WAGON_SIZE))
 
 
 func _add_person(place: Vector3, clothes: Color) -> void:
@@ -34,8 +51,17 @@ func _add_person(place: Vector3, clothes: Color) -> void:
 			Transform3D(Basis.from_scale(Vector3.ONE * PERSON_SIZE), place), clothes)
 
 
-# Where on the way someone is, from 0.0 at the start to 1.0 at the target.
-static func _get_place(way: Array[Vector2i], along: float) -> Vector3:
+func _is_at_sea(place: Vector3) -> bool:
+	var region := _world.map.get_region(HexMath.from_pixel(Vector2(place.x, place.z), 1.0))
+	return region != null and region.kind.is_sea()
+
+
+# Where on the way someone is, from 0.0 at the start to 1.0 at the target, with +X
+# pointing ahead.
+static func _get_place(way: Array[Vector2i], along: float) -> Transform3D:
 	var steps := along * (way.size() - 1)
 	var step := mini(floori(steps), way.size() - 2)
-	return get_center(way[step]).lerp(get_center(way[step + 1]), steps - step)
+	var from := get_center(way[step])
+	var to := get_center(way[step + 1])
+	return Transform3D(Basis(Vector3.UP, atan2(from.z - to.z, to.x - from.x)),
+			from.lerp(to, steps - step))

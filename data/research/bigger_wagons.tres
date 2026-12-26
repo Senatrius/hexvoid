@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://bd23dafoampgy"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_research"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="5_iron_bar"]
+[ext_resource type="Resource" uid="uid://dcch8r4keo4s7" path="res://data/discoveries/logistics.tres" id="6_logistic"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="7_discover"]
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("2_modifier")
+stat = 18
+amount = 0.5
+
+[resource]
+script = ExtResource("1_research")
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_bonus1")])
+max_level = 0
+cost = Dictionary[ExtResource("3_resource"), float]({
+ExtResource("4_planks"): 20000.0,
+ExtResource("5_iron_bar"): 10000.0
+})
+cost_growth = 1.6
+id = &"bigger_wagons"
+display_name = "Bigger wagons"
+description = "Every wagon takes 50% more"
+discovery_req = Array[ExtResource("7_discover")]([ExtResource("6_logistic")])

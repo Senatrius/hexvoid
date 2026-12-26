@@ -10,6 +10,7 @@ const SCENERY_SIZE := 0.9
 func _watch() -> void:
 	_connections.add(_world.scouting.returned, func(_region: WorldRegion) -> void: forget())
 	_connections.add(_world.projects.changed, forget)
+	_connections.add(_world.trade.changed, forget)
 	_connections.add(_world.expeditions.arrived,
 			func(_settlement: Settlement, _is_new: bool) -> void: forget())
 
@@ -29,6 +30,22 @@ func _add_all() -> void:
 			_add_settlement(region)
 		else:
 			_add_scenery(region)
+	_add_roads()
+
+
+# Where wagons go again and again, except over the sea.
+func _add_roads() -> void:
+	var drawn: Dictionary[Array, bool] = {}
+	for route in _world.trade.routes:
+		var way := _world.map.get_way(route.from, route.to, _world.scouting.has_boats())
+		for i in way.size() - 1:
+			for step: Array in [[way[i], way[i + 1]], [way[i + 1], way[i]]]:
+				if drawn.has(step) or _world.map.get_region(step[0]).kind.is_sea():
+					continue
+				drawn[step] = true
+				var ahead := get_center(step[1]) - get_center(step[0])
+				add(_library.get_plain(LandModels.road), at(step[0], atan2(ahead.x, ahead.z)),
+						_style.road)
 
 
 func _add_settlement(region: WorldRegion) -> void:

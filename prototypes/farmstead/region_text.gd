@@ -9,10 +9,13 @@ const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 }
 
 
-static func describe(region: WorldRegion) -> String:
+## Shorter with [param is_settled]: whoever lives there knows what the land is like.
+static func describe(region: WorldRegion, is_settled := false) -> String:
 	if region.hex == World.HOME:
 		return "Where it all began."
-	var lines := PackedStringArray([region.kind.display_name, region.kind.description + "."])
+	var lines := PackedStringArray([region.kind.display_name])
+	if not is_settled:
+		lines.append(region.kind.description + ".")
 	if region.kind.is_sea():
 		return "\n".join(lines)
 	if not region.is_scouted:

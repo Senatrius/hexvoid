@@ -46,6 +46,16 @@ static func wagon() -> ArrayMesh:
 	return model.build()
 
 
+## With one square sail. Lies a little in the water.
+static func boat() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.box(Vector3(0, -0.02, 0), Vector3(0.34, 0.1, 0.16), P.DARK_WOOD)
+	model.box(Vector3(0.2, 0.02, 0), Vector3(0.1, 0.07, 0.1), P.DARK_WOOD)
+	model.box(Vector3(0, 0.08, 0), Vector3(0.025, 0.36, 0.025), P.WOOD)
+	model.box(Vector3(0.02, 0.18, 0), Vector3(0.02, 0.22, 0.26), P.CLOTH)
+	return model.build()
+
+
 static func leafy_woods() -> ArrayMesh:
 	return _woods(false)
 

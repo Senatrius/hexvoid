@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TradeRules" format=3 uid="uid://badnlc4kk6b1w"]
+
+[ext_resource type="Script" uid="uid://blo0cdsj0wge4" path="res://data/_definitions/rules/trade_rules.gd" id="1_trade_ru"]
+[ext_resource type="Resource" uid="uid://dcch8r4keo4s7" path="res://data/discoveries/logistics.tres" id="2_logistic"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="5_iron_bar"]
+
+[resource]
+script = ExtResource("1_trade_ru")
+trade_discovery = ExtResource("2_logistic")
+wagon_cost = Dictionary[ExtResource("3_resource"), float]({
+ExtResource("4_planks"): 3000.0,
+ExtResource("5_iron_bar"): 1500.0
+})

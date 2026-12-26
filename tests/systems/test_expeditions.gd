@@ -17,7 +17,7 @@ func _init() -> void:
 	rules.settling_discovery = game.data.catalog.discoveries[&"metal"]
 	rules.most_wagons = 3
 	rules.most_settlers = 4
-	rules.wagon_load = 10.0
+	game.data.catalog.rules.trade.wagon_load = 10.0
 	rules.wagon_cost = game.data.amounts({&"wood": 2})
 	rules.travel_food = game.data.amounts({&"meat": 1})
 	rules.founding_cost = game.data.amounts({&"bar": 5})
@@ -92,7 +92,7 @@ func test_wagons_bring_goods_to_a_settlement() -> void:
 
 
 func test_more_than_the_camp_holds_is_kept() -> void:
-	game.data.catalog.rules.world.wagon_load = 50.0
+	game.data.catalog.rules.trade.wagon_load = 50.0
 	game.data.catalog.rules.storage.base_capacity = 60.0
 	_start()
 	plan.change_wagons(_get(&"ore"), 2)

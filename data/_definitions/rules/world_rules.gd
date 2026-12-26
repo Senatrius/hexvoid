@@ -34,8 +34,7 @@ class_name WorldRules extends Resource
 @export var settling_discovery: DiscoveryDef
 @export_range(1, 50) var most_settlers := 10
 @export_range(1, 50) var most_wagons := 12
-## How much one wagon takes, times the usual amount of a resource.
-@export var wagon_load := 1000.0
+## For every wagon that goes along.
 @export var wagon_cost: Dictionary[ResourceDef, float] = {}
 ## For every settler and wagon, for every region on the way.
 @export var travel_food: Dictionary[ResourceDef, float] = {}

@@ -308,4 +308,5 @@ func _add_rules() -> void:
 	rules.travellers.guide_wants = resource(&"wood")
 	rules.sky = SkyRules.new()
 	rules.world = WorldRules.new()
+	rules.trade = TradeRules.new()
 	catalog.rules = rules

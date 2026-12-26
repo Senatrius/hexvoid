@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://dcch8r4keo4s7"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="4_bronze_b"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="5_bread"]
+[ext_resource type="Resource" uid="uid://crp6ynj8gyhad" path="res://data/discoveries/colonising.tres" id="6_colonisi"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(1, -6)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 410000.0,
+ExtResource("4_bronze_b"): 150000.0,
+ExtResource("5_bread"): 150000.0
+})
+id = &"logistics"
+display_name = "Logistics"
+description = "Wagons run between your settlements by themselves: say once what goes where, and how full the stores there should be"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_colonisi")])

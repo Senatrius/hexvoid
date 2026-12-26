@@ -5,6 +5,10 @@ class_name World extends RefCounted
 
 ## Where the first settlement is on the map of the world.
 const HOME := Vector2i.ZERO
+## Settlements that trade live on what the others send. So time away passes for all of
+## them in pieces of about this length, but not in more pieces than that.
+const AWAY_PIECE_SECONDS := 1800.0
+const MAX_AWAY_PIECES := 24
 
 var catalog: Catalog
 ## What research, discoveries and projects give everywhere.
@@ -18,6 +22,8 @@ var projects: Projects
 var map: WorldMap
 var scouting: Scouting
 var expeditions: Expeditions
+var wagons: Wagons
+var trade: TradeRoutes
 var settlements: Array[Settlement] = []
 ## The one the player looks at. It pays for shared things and meets travellers.
 var current: Settlement
@@ -38,7 +44,10 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	sky = SkyWatch.new(catalog, bonuses)
 	projects = Projects.new(bonuses, discoveries, catalog)
 	scouting = Scouting.new(map, catalog.rules.world, discoveries, projects)
-	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting)
+	wagons = Wagons.new(catalog.rules.trade, _modifiers)
+	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
+			wagons)
+	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons)
 
 
 ## [param world_seed] decides what lies beyond the first settlement.
@@ -85,6 +94,7 @@ func tick(delta: float) -> void:
 	sky.tick(self, delta)
 	scouting.tick(self, delta)
 	expeditions.tick(self, delta)
+	trade.tick(self, delta)
 	for settlement in settlements:
 		settlement.tick(delta)
 
@@ -95,10 +105,15 @@ func pass_time(seconds: float) -> void:
 		return
 	visits.pass_time(self, seconds)
 	sky.pass_time()
-	for settlement in settlements:
-		TimeAway.apply(settlement, seconds)
-	scouting.tick(self, seconds)
-	expeditions.tick(self, seconds)
+	var are_linked := trade.is_running() or expeditions.journey != null
+	var pieces := clampi(ceili(seconds / AWAY_PIECE_SECONDS), 1, MAX_AWAY_PIECES) \
+			if are_linked else 1
+	for i in pieces:
+		for settlement in settlements:
+			TimeAway.apply(settlement, seconds / pieces, pieces)
+		scouting.tick(self, seconds / pieces)
+		expeditions.tick(self, seconds / pieces)
+		trade.tick(self, seconds / pieces)
 
 
 func to_save_data() -> Dictionary:
@@ -111,6 +126,8 @@ func to_save_data() -> Dictionary:
 		"world_map": map.to_save_data(),
 		"scouting": scouting.to_save_data(),
 		"expeditions": expeditions.to_save_data(),
+		"wagons": wagons.to_save_data(),
+		"trade": trade.to_save_data(),
 		"current": current.region,
 		"settlements": settlements.map(func(settlement: Settlement) -> Dictionary:
 			return settlement.to_save_data()),
@@ -129,6 +146,8 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 	world.projects.load_save_data(data.get("projects", {}), all_data)
 	world.scouting.load_save_data(data.get("scouting", {}))
 	world.expeditions.load_save_data(data.get("expeditions", {}), all_data)
+	world.wagons.load_save_data(data.get("wagons", {}))
+	world.trade.load_save_data(data.get("trade", {}), all_data)
 	for saved in _get_saved_settlements(data):
 		world._add_settlement(saved.region, TerrainMap.from_save_data(saved.terrain),
 				StartingLayout.from_save_data(saved.layout, all_data)) \

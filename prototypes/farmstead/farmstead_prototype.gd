@@ -142,6 +142,14 @@ func _connect_world_map() -> void:
 			_world_screen.clear_plan()
 			_refresh())
 	_world_screen.settlement_picked.connect(_look_at)
+	_world_screen.wagon_built.connect(func() -> void:
+		_after(_world.wagons.build(_settlement.storage)))
+	_world_screen.route_opened.connect(
+			func(from: Vector2i, to: Vector2i, resource: ResourceDef) -> void:
+				_after(_world.trade.open(from, to, resource)))
+	_world_screen.route_closed.connect(func(route: TradeRoute) -> void:
+		_world.trade.close(route, _world)
+		_refresh())
 	_settlement_picker.picked.connect(_look_at)
 	add_child(_world_screen)
 	_world_button.pressed.connect(_open_world_map)

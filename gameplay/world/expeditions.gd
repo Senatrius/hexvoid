@@ -17,14 +17,16 @@ var _map: WorldMap
 var _rules: WorldRules
 var _discoveries: Discoveries
 var _scouting: Scouting
+var _wagons: Wagons
 
 
 func _init(map: WorldMap, rules: WorldRules, discoveries: Discoveries,
-		scouting: Scouting) -> void:
+		scouting: Scouting, wagons: Wagons) -> void:
 	_map = map
 	_rules = rules
 	_discoveries = discoveries
 	_scouting = scouting
+	_wagons = wagons
 
 
 ## Whether the player knows how to settle elsewhere.
@@ -40,14 +42,9 @@ func get_way(from: Vector2i, region: WorldRegion) -> Array[Vector2i]:
 	return _map.get_way(from, region.hex, _scouting.has_boats())
 
 
-## How much of something fits on one wagon.
-func get_load(resource: ResourceDef) -> float:
-	return _rules.wagon_load * resource.storage_scale
-
-
 func can_add_wagon(plan: ExpeditionPlan, resource: ResourceDef, from: Settlement) -> bool:
 	return plan.get_wagon_count() < _rules.most_wagons and from.storage.has(
-			resource.id, get_load(resource) * (plan.wagons.get(resource, 0) + 1))
+			resource.id, _wagons.get_load(resource) * (plan.wagons.get(resource, 0) + 1))
 
 
 func can_add_worker(plan: ExpeditionPlan, from: Settlement) -> bool:
@@ -137,7 +134,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 func _get_goods(plan: ExpeditionPlan) -> Dictionary[ResourceDef, float]:
 	var loaded: Dictionary[ResourceDef, float] = {}
 	for resource in plan.wagons:
-		loaded[resource] = get_load(resource) * plan.wagons[resource]
+		loaded[resource] = _wagons.get_load(resource) * plan.wagons[resource]
 	return loaded
 
 

@@ -6,9 +6,14 @@ signal scouts_sent(region: WorldRegion)
 signal expedition_sent(plan: ExpeditionPlan, region: WorldRegion)
 ## The player wants to see one of the settlements.
 signal settlement_picked(settlement: Settlement)
+signal wagon_built
+signal route_opened(from: Vector2i, to: Vector2i, resource: ResourceDef)
+signal route_closed(route: TradeRoute)
 signal closed
 
 const PANEL_WIDTH := 320.0
+const TRADE_TAB := 0
+const EXPEDITION_TAB := 1
 
 var _world: World
 var _view: WorldMapView
@@ -19,6 +24,8 @@ var _status_label := Label.new()
 var _send_button := Button.new()
 var _visit_button := Button.new()
 var _expedition_box := ExpeditionBox.new()
+var _trade_box := TradeBox.new()
+var _tabs := TabContainer.new()
 var _back_button := Button.new()
 
 
@@ -54,11 +61,20 @@ func setup(view: WorldMapView) -> void:
 	_visit_button.pressed.connect(func() -> void:
 		settlement_picked.emit(_world.get_settlement(_selected.hex)))
 	_expedition_box.sent.connect(expedition_sent.emit)
+	_trade_box.wagon_built.connect(wagon_built.emit)
+	_trade_box.route_opened.connect(route_opened.emit)
+	_trade_box.route_closed.connect(route_closed.emit)
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tabs.focus_mode = Control.FOCUS_NONE
+	_tabs.add_child(_trade_box)
+	_tabs.add_child(_expedition_box)
+	_tabs.set_tab_title(TRADE_TAB, "Trade")
+	_tabs.set_tab_title(EXPEDITION_TAB, "Expedition")
 	_send_button.pressed.connect(func() -> void: scouts_sent.emit(_selected))
 	for label: Label in [_details_label, _status_label]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for child: Control in [_title_label, _details_label, _visit_button, _send_button,
-			_status_label, _expedition_box]:
+			_status_label, _tabs]:
 		rows.add_child(child)
 
 
@@ -100,12 +116,13 @@ func refresh(world: World) -> void:
 	_title_label.text = "The world" if _selected == null else _selected.display_name
 	_details_label.text = "Click a region to see what is known about it.\n\n" \
 			+ "Move: WASD or middle mouse\nZoom: mouse wheel" if _selected == null \
-			else RegionText.describe(_selected)
+			else RegionText.describe(
+					_selected, _world.get_settlement(_selected.hex) != null)
 	# Buttons are shown in one go: hiding one for a moment would cancel a click on it.
 	_visit_button.visible = _selected != null and _world.current.region != _selected.hex \
 			and _world.get_settlement(_selected.hex) != null
 	_refresh_scouts()
-	_refresh_expedition()
+	_refresh_tabs()
 
 
 ## Forgets what was packed, once it is on its way.
@@ -135,12 +152,22 @@ func _refresh_scouts() -> void:
 	_status_label.visible = not _status_label.text.is_empty()
 
 
-func _refresh_expedition() -> void:
+# Trade where there are settlements, expeditions where people can go.
+func _refresh_tabs() -> void:
 	var expeditions := _world.expeditions
-	_expedition_box.visible = _selected != null and expeditions.is_known() \
-			and expeditions.journey == null \
+	var can_trade := _world.trade.is_known() and (_selected == null
+			or _world.get_settlement(_selected.hex) != null)
+	var can_go := _selected != null and expeditions.is_known() and expeditions.journey == null \
 			and not expeditions.get_way(_world.current.region, _selected).is_empty()
-	if _expedition_box.visible:
+	_tabs.visible = can_trade or can_go
+	_tabs.set_tab_hidden(TRADE_TAB, not can_trade)
+	_tabs.set_tab_hidden(EXPEDITION_TAB, not can_go)
+	# None is chosen after both were hidden.
+	if _tabs.visible and _tabs.current_tab == -1:
+		_tabs.current_tab = TRADE_TAB if can_trade else EXPEDITION_TAB
+	if can_trade:
+		_trade_box.refresh(_world, _selected)
+	if can_go:
 		_expedition_box.refresh(_world, _selected)
 
 

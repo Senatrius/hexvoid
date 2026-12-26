@@ -55,7 +55,7 @@ func refresh(world: World, region: WorldRegion) -> void:
 			from.workforce.get_idle_count()], _plan.workers > 0,
 			expeditions.can_add_worker(_plan, from))
 	_wagons_label.text = "Wagons: %d of %d" % [_plan.get_wagon_count(), rules.most_wagons]
-	for resource: ResourceDef in world.catalog.resources.values():
+	for resource in world.catalog.get_wares():
 		_refresh_row(world, resource)
 
 	var steps := expeditions.get_way(from.region, region).size() - 1
@@ -78,16 +78,13 @@ func _describe_trip(world: World, steps: int, is_founding: bool) -> String:
 
 
 func _refresh_row(world: World, resource: ResourceDef) -> void:
-	# Knowledge travels by itself sooner or later, not on wagons.
-	if resource == world.catalog.rules.travellers.knowledge:
-		return
 	if not _rows.has(resource):
 		_rows[resource] = StepperRow.new()
 		_rows[resource].added.connect(func() -> void: _plan.change_wagons(resource, 1))
 		_rows[resource].removed.connect(func() -> void: _plan.change_wagons(resource, -1))
 		_list.add_child(_rows[resource])
 	var count: int = _plan.wagons.get(resource, 0)
-	var on_one := world.expeditions.get_load(resource)
+	var on_one := world.wagons.get_load(resource)
 	var row := _rows[resource]
 	row.visible = count > 0 or world.current.storage.has(resource.id, on_one)
 	row.show_state("%s (%s)" % [resource.display_name, CostText.amount(on_one)], count > 0,

@@ -17,10 +17,11 @@ var _storage: CampStorage
 var _gathered: Array[Dictionary] = []
 
 
-## Moves [param settlement] on by [param seconds].
-static func apply(settlement: Settlement, seconds: float) -> void:
+## Moves [param settlement] on by [param seconds]. For a longer time that is worked
+## out in pieces, [param pieces] is how many, so all together don't take longer.
+static func apply(settlement: Settlement, seconds: float, pieces := 1) -> void:
 	if seconds > 0.0:
-		TimeAway.new(settlement)._run(seconds)
+		TimeAway.new(settlement)._run(seconds, maxi(MAX_STEPS / pieces, 1))
 
 
 func _init(settlement: Settlement) -> void:
@@ -28,13 +29,13 @@ func _init(settlement: Settlement) -> void:
 	_storage = settlement.storage
 
 
-func _run(seconds: float) -> void:
+func _run(seconds: float, max_steps: int) -> void:
 	_settlement.carriers.deliver_everything()
 	_pave_roads(seconds)
 	var passes := _get_passes()
 	for step in SPEED_STEPS + 1:
 		_gathered.append(_get_gathered_per_second(float(step) / SPEED_STEPS))
-	var step_seconds := maxf(seconds / MAX_STEPS, 1.0)
+	var step_seconds := maxf(seconds / max_steps, 1.0)
 	var remaining := seconds
 	while remaining > 0.0:
 		var delta := minf(step_seconds, remaining)
