@@ -93,7 +93,7 @@ func test_a_load_for_a_building_that_is_gone_goes_to_the_camp() -> void:
 
 func test_research_makes_loads_bigger() -> void:
 	_start()
-	game.world.modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a",
 			[TestData.modifier(ModifierDef.Stat.CARRIER_LOAD, 0.5),
 			TestData.modifier(ModifierDef.Stat.CARRIER_SPEED, 1.0)])
 	game.put(&"mine", MINE)

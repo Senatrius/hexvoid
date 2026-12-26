@@ -1,7 +1,8 @@
 class_name DiscoveryPlaces extends RefCounted
 ## Looks for what some discoveries need on the map before they can be made.
 
-static func has_place(discovery: DiscoveryDef, settlement: Settlement, map: WorldMap) -> bool:
+static func has_place(discovery: DiscoveryDef, settlement: Settlement) -> bool:
+	var map := settlement.map
 	match discovery.needs_place:
 		DiscoveryDef.Place.HOME_IN_COLD:
 			return settlement.buildings.get_homes().any(func(home: BuildingInstance) -> bool:

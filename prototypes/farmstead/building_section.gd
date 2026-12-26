@@ -81,7 +81,7 @@ func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 
 
 func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> void:
-	var site := world.projects.get_at(hex)
+	var site := world.projects.get_at(world.current.region, hex)
 	for child: Control in get_children():
 		child.visible = (child == _project) == (site != null)
 	if site != null:

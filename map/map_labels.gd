@@ -42,11 +42,11 @@ func _draw() -> void:
 	_draw_labels(_is_pointed_at)
 	if Input.is_action_pressed(&"map_labels"):
 		_draw_labels(func(_hex: Vector2i) -> bool: return true)
-	for site in _world.projects.get_sites():
+	for site in _world.projects.get_sites_in(_settlement.region):
 		if not site.is_finished():
 			_draw_project(site)
-	for hex in _world.map.deposits:
-		if _world.map.is_unexplored_cave(hex):
+	for hex in _settlement.map.deposits:
+		if _settlement.map.is_unexplored_cave(hex):
 			_draw_label(hex, "?")
 
 
@@ -56,16 +56,16 @@ func _draw_labels(is_wanted: Callable) -> void:
 		if is_wanted.call(building.position):
 			_draw_route(building.position)
 			_draw_building(building)
-	for site in _world.projects.get_sites():
+	for site in _world.projects.get_sites_in(_settlement.region):
 		if site.get_hexes().any(is_wanted):
 			_draw_project(site)
-	for hex in _world.map.deposits:
-		if _world.map.explored_caves.has(hex) and _settlement.buildings.get_at(hex) == null \
+	for hex in _settlement.map.deposits:
+		if _settlement.map.explored_caves.has(hex) and _settlement.buildings.get_at(hex) == null \
 				and is_wanted.call(hex):
-			_draw_label(hex, _world.map.deposits[hex].display_name)
-	for hex in _world.map.landmarks:
-		if _world.map.revealed.has(hex) and is_wanted.call(hex):
-			_draw_label(hex, _world.map.landmarks[hex].display_name)
+			_draw_label(hex, _settlement.map.deposits[hex].display_name)
+	for hex in _settlement.map.landmarks:
+		if _settlement.map.revealed.has(hex) and is_wanted.call(hex):
+			_draw_label(hex, _settlement.map.landmarks[hex].display_name)
 
 
 func _is_pointed_at(hex: Vector2i) -> bool:
@@ -116,6 +116,6 @@ func _draw_label(hex: Vector2i, text: String, progress := -1.0) -> void:
 # A line from a building to the one it supplies.
 func _draw_route(hex: Vector2i) -> void:
 	var target := _settlement.ways.get_target(hex)
-	if target != WorldMap.NOWHERE:
+	if target != RegionMap.NOWHERE:
 		draw_dashed_line(_camera.get_screen_point(HexMath.to_pixel(hex, 1.0)),
 				_camera.get_screen_point(HexMath.to_pixel(target, 1.0)), ROUTE, 2.0, 7.0)

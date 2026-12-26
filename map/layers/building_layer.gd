@@ -27,7 +27,7 @@ func _add_all() -> void:
 		add(_library.get_building(building.definition), at(building.position,
 				_get_turn(building)))
 	_project_progress = _get_project_progress()
-	for site in _world.projects.get_sites():
+	for site in _world.projects.get_sites_in(_settlement.region):
 		_add_project(site)
 
 
@@ -74,6 +74,6 @@ func _add_project(site: ProjectSite) -> void:
 
 func _get_project_progress() -> float:
 	var progress := 0.0
-	for site in _world.projects.get_sites():
+	for site in _world.projects.get_sites_in(_settlement.region):
 		progress += site.get_progress() + PROJECT_STEP * 2.0
 	return progress

@@ -40,7 +40,7 @@ class_name MapStyle extends Resource
 @export var mountain_model: PackedScene
 
 
-func get_ground_color(map: WorldMap, hex: Vector2i) -> Color:
+func get_ground_color(map: RegionMap, hex: Vector2i) -> Color:
 	var climate := map.get_climate(hex)
 	match map.get_ground(hex):
 		TerrainMap.Ground.ROCK:

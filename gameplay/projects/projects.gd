@@ -1,25 +1,24 @@
 class_name Projects extends RefCounted
 ## The great projects of the world: each stands at most once, and only one is built
-## at a time. Settlements deliver to it, and whatever no longer fits into a full
-## camp goes there by itself.
+## at a time. The settlement it stands in delivers to it, and whatever no longer fits
+## into its full camp goes there by itself.
 
+## One was started, finished or given up.
+signal changed
 signal finished(site: ProjectSite)
 
 ## The one being built, or null.
 var current: ProjectSite
 
-var _map: WorldMap
-var _modifiers: Modifiers
+var _bonuses: Bonuses
 var _discoveries: Discoveries
 var _rules: BuildingRules
 var _all: Array[ProjectDef] = []
 var _finished: Array[ProjectSite] = []
 
 
-func _init(map: WorldMap, modifiers: Modifiers, discoveries: Discoveries,
-		catalog: Catalog) -> void:
-	_map = map
-	_modifiers = modifiers
+func _init(bonuses: Bonuses, discoveries: Discoveries, catalog: Catalog) -> void:
+	_bonuses = bonuses
 	_discoveries = discoveries
 	_rules = catalog.rules.buildings
 	_all = catalog.projects.values()
@@ -31,9 +30,18 @@ func get_sites() -> Array[ProjectSite]:
 	return _finished if current == null else _finished + ([current] as Array[ProjectSite])
 
 
-## The project that covers a hex, or null.
-func get_at(hex: Vector2i) -> ProjectSite:
-	for site in get_sites():
+## Only those on the land of one settlement.
+func get_sites_in(region: Vector2i) -> Array[ProjectSite]:
+	return get_sites().filter(func(site: ProjectSite) -> bool: return site.region == region)
+
+
+func is_building_in(region: Vector2i) -> bool:
+	return current != null and current.region == region
+
+
+## The project that covers a hex on the land of one settlement, or null.
+func get_at(region: Vector2i, hex: Vector2i) -> ProjectSite:
+	for site in get_sites_in(region):
 		if site.get_hexes().has(hex):
 			return site
 	return null
@@ -60,11 +68,11 @@ func can_place(definition: ProjectDef, hex: Vector2i, settlement: Settlement) ->
 	return is_available(definition) \
 			and definition.get_hexes(hex).all(settlement.construction.sites.is_free) \
 			and (not definition.carries_water
-					or definition.get_hexes(hex).any(_map.is_waterside))
+					or definition.get_hexes(hex).any(settlement.map.is_waterside))
 
 
 func get_places(definition: ProjectDef, settlement: Settlement) -> Array[Vector2i]:
-	return _map.revealed.keys().filter(func(hex: Vector2i) -> bool:
+	return settlement.map.revealed.keys().filter(func(hex: Vector2i) -> bool:
 		return can_place(definition, hex, settlement))
 
 
@@ -72,17 +80,17 @@ func get_places(definition: ProjectDef, settlement: Settlement) -> Array[Vector2
 func start(definition: ProjectDef, hex: Vector2i, settlement: Settlement) -> bool:
 	if not can_place(definition, hex, settlement):
 		return false
-	current = ProjectSite.new(definition, hex)
+	current = ProjectSite.new(definition, settlement.region, hex)
 	for covered in current.get_hexes():
 		settlement.storage.store_all(settlement.land.clear(covered))
-	_update_map()
+	changed.emit()
 	return true
 
 
-## Brings what the site needs out of a settlement's stock, at most
+## Brings what the site needs out of the stock of its settlement, at most
 ## [param share] of each. Returns whether there was anything to bring.
 func deliver_from(storage: CampStorage, share := 1.0) -> bool:
-	if current == null:
+	if not is_building_in(storage.region):
 		return false
 	var did_deliver := false
 	# The stage can end on the way, so it is only asked once what it needs.
@@ -111,7 +119,7 @@ func deliver(resource: ResourceDef, amount: float) -> float:
 		current = null
 		_finished.append(site)
 		_give(site)
-		_update_map()
+		changed.emit()
 		finished.emit(site)
 	return taken
 
@@ -122,7 +130,7 @@ func abandon(storage: CampStorage) -> void:
 		return
 	var refund := Amounts.times(current.get_spent(), _rules.refund_share)
 	current = null
-	_update_map()
+	changed.emit()
 	storage.store_all(refund)
 
 
@@ -143,22 +151,8 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 			_give(site)
 		else:
 			current = site
-	_update_map()
+	changed.emit()
 
 
 func _give(site: ProjectSite) -> void:
-	_modifiers.set_source(Modifiers.Source.PROJECT, site.definition.id, site.definition.modifiers)
-	for hex in site.get_hexes():
-		_map.reveal_around(hex, site.definition.reveal_radius)
-
-
-func _update_map() -> void:
-	var channels: Array[Vector2i] = []
-	_map.project_hexes.clear()
-	for site in get_sites():
-		for hex in site.get_hexes():
-			_map.project_hexes[hex] = true
-		if site.definition.carries_water and site.is_finished():
-			channels.append_array(site.get_hexes())
-	_map.set_land_works(&"projects", [], channels)
-	_map.land_changed.emit()
+	_bonuses.set_source(Bonuses.Source.PROJECT, site.definition.id, site.definition.modifiers)

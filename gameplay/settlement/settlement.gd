@@ -5,6 +5,15 @@ class_name Settlement extends RefCounted
 ## Systems get the parts they need, never the settlement itself. That keeps them
 ## testable on their own, and keeps this file small.
 
+## Something worth telling came into sight.
+signal landmark_found(landmark: LandmarkDef)
+
+## Which one it is: its place on the map of the world.
+var region: Vector2i
+var map: RegionMap
+## What all bonuses come to on this land.
+var modifiers: Modifiers
+var exploration: Exploration
 var buildings: Buildings
 var storage: CampStorage
 var land: Land
@@ -26,18 +35,26 @@ var carriers: Carriers
 var construction: Construction
 var upgrades: BuildingUpgrades
 
+var _layout: StartingLayout
 
-func _init(camp_hex: Vector2i, map: WorldMap, modifiers: Modifiers, discoveries: Discoveries,
-		projects: Projects, catalog: Catalog) -> void:
+
+func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bonuses: Bonuses,
+		discoveries: Discoveries, projects: Projects, catalog: Catalog) -> void:
 	var rules := catalog.rules
-	buildings = Buildings.new(camp_hex)
-	buildings.build(rules.camp, camp_hex)
-	storage = CampStorage.new(buildings, map, projects, rules.storage)
+	region = in_region
+	_layout = layout
+	map = RegionMap.new(terrain, layout)
+	map.landmark_found.connect(_on_landmark_found)
+	modifiers = Modifiers.new(bonuses, map)
+	exploration = Exploration.new(map, rules.exploration, discoveries)
+	buildings = Buildings.new(layout.settlement_hex)
+	buildings.build(rules.camp, layout.settlement_hex)
+	storage = CampStorage.new(buildings, map, projects, region, rules.storage)
 	land = Land.new(catalog.tiles.values(), map, buildings, modifiers)
 	workforce = Workforce.new(buildings, storage, modifiers, rules.workers)
 	heating = Heating.new(map, buildings, modifiers, rules.homes)
 	upkeep = Upkeep.new(buildings, storage, workforce, heating, modifiers, catalog)
-	land_works = LandWorks.new(map, buildings, upkeep)
+	land_works = LandWorks.new(map, buildings, upkeep, projects, region)
 	work_speed = WorkSpeed.new(upkeep, modifiers, rules.buildings)
 	stores = Stores.new(buildings, modifiers, rules.transport)
 	gathering = Gathering.new(buildings, land, stores, work_speed)
@@ -50,16 +67,23 @@ func _init(camp_hex: Vector2i, map: WorldMap, modifiers: Modifiers, discoveries:
 	ways = Ways.new(map, buildings, land, roads, modifiers, goods, rules.transport)
 	production.recipe_changed.connect(ways.forget)
 	carriers = Carriers.new(buildings, storage, stores, ways, roads, production, upkeep)
-	sight = Sight.new(map, buildings, modifiers, rules.exploration)
+	sight = Sight.new(map, buildings, modifiers, projects, region, rules.exploration)
 	construction = Construction.new(map, buildings, land, storage, workforce, discoveries,
 			projects, modifiers, sight, rules)
 	upgrades = BuildingUpgrades.new(storage, construction.spending, goods, rules.buildings)
+
+
+## Puts down what a new settlement begins with. A loaded one has it already.
+func begin(rules: ExplorationRules) -> void:
+	land.plant(rules.starting_tile, _layout.field_hex)
 	sight.look_from_all()
+	sight.look_from_tile(_layout.field_hex)
 
 
 ## Call with a fixed timestep. Upkeep comes before production, so homes take what
 ## they need before anything is crafted.
 func tick(delta: float) -> void:
+	map.tick(delta)
 	roads.tick(delta)
 	land.tick(delta)
 	upkeep.tick(delta)
@@ -84,7 +108,11 @@ func click(hex: Vector2i) -> bool:
 
 func to_save_data() -> Dictionary:
 	return {
-		"camp": buildings.center,
+		"region": region,
+		"terrain": map.terrain.to_save_data(),
+		"layout": _layout.to_save_data(),
+		"map": map.to_save_data(),
+		"exploration": exploration.to_save_data(),
 		"buildings": buildings.to_save_data(),
 		"storage": storage.to_save_data(),
 		"land": land.to_save_data(),
@@ -102,8 +130,12 @@ func to_save_data() -> Dictionary:
 	}
 
 
-## Buildings come first, because the others look things up there.
+## The terrain and the layout went in when it was created. The map comes first, so
+## nothing in sight counts as found again, then buildings, because the others look
+## things up there.
 func load_save_data(data: Dictionary, catalog: Catalog) -> void:
+	map.load_save_data(data.map)
+	exploration.load_save_data(data.exploration)
 	buildings.load_save_data(data.buildings, catalog)
 	storage.load_save_data(data.storage)
 	land.load_save_data(data.land)
@@ -118,3 +150,11 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	ways.load_save_data(data.ways)
 	carriers.load_save_data(data.carriers, catalog)
 	construction.load_save_data(data.construction, catalog)
+
+
+func _on_landmark_found(hex: Vector2i) -> void:
+	var landmark := map.landmarks[hex]
+	storage.store_all(exploration.get_landmark_reward(landmark))
+	if landmark.effect == LandmarkDef.Effect.LOOKOUT:
+		map.reveal_around(hex, landmark.reach)
+	landmark_found.emit(landmark)

@@ -4,7 +4,7 @@ class_name PlaceLayer extends MapLayer
 func _watch() -> void:
 	_map.sight_grew.connect(forget)
 	_settlement.buildings.changed.connect(forget)
-	_world.exploration.explored.connect(func(_hex: Vector2i) -> void: forget())
+	_settlement.exploration.explored.connect(func(_hex: Vector2i) -> void: forget())
 
 
 func _add_all() -> void:

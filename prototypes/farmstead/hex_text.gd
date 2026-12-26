@@ -27,22 +27,22 @@ func _init(world: World) -> void:
 
 ## [param placing] is what the player is about to put there, or null.
 func describe(hex: Vector2i, placing: DataDef = null) -> String:
-	if _world.projects.get_at(hex) != null:
-		return ProjectSection.describe(_world.projects.get_at(hex)) + "\nClick for details"
+	if _world.projects.get_at(_settlement.region, hex) != null:
+		return ProjectSection.describe(_world.projects.get_at(_settlement.region, hex)) + "\nClick for details"
 	if _settlement.buildings.get_at(hex) != null:
 		return describe_building(hex) + "\nClick for details"
-	if _world.map.ruins.has(hex):
+	if _settlement.map.ruins.has(hex):
 		return "Ancient ruins\n%s" % ("Click to explore" if _settlement.workforce.count > 0
 				else "You need a worker to explore them")
-	if _world.map.landmarks.has(hex):
+	if _settlement.map.landmarks.has(hex):
 		return _describe_landmark(hex)
-	if _world.map.is_ice(hex):
+	if _settlement.map.is_ice(hex):
 		return _with_wild("Ice: nothing can be built here, but carriers cross it as fast as on road",
 				hex)
-	if _world.map.is_open_water(hex):
+	if _settlement.map.is_open_water(hex):
 		return _with_wild("Water: %s" % ("carriers cross it on bridges, as fast as on road"
 				if _settlement.ways.has_bridges() else "carriers can wade through, slowly"), hex)
-	if _world.map.terrain.mountains.has(hex):
+	if _settlement.map.terrain.mountains.has(hex):
 		return _describe_mountain(hex)
 	return _describe_land(hex, placing)
 
@@ -76,8 +76,8 @@ func describe_field(hex: Vector2i) -> String:
 	var tile := _settlement.land.get_planted(hex)
 	var seconds := _settlement.land.get_grow_seconds(tile, hex)
 	return "%s on %s, %s land%s\n%s, %s" % [tile.display_name,
-			SOIL_NAMES[_world.map.get_soil(hex)],
-			CLIMATE_NAMES[_world.map.get_climate(hex)].to_lower(), _describe_water(hex),
+			SOIL_NAMES[_settlement.map.get_soil(hex)],
+			CLIMATE_NAMES[_settlement.map.get_climate(hex)].to_lower(), _describe_water(hex),
 			_describe_harvest(tile, hex),
 			"only grows when clicked" if is_inf(seconds) else "ripens in %.1f s" % seconds]
 
@@ -134,7 +134,7 @@ func _describe_home(building: BuildingInstance) -> PackedStringArray:
 	var lines := PackedStringArray([
 		"Room for %d workers" % _settlement.workforce.get_room(building.definition, hex),
 		"Uses " + CostText.per_minute(_settlement.upkeep.get_needs(building.definition, hex)),
-		"%s, heating %d%%" % [CLIMATE_NAMES[_world.map.get_climate(hex)],
+		"%s, heating %d%%" % [CLIMATE_NAMES[_settlement.map.get_climate(hex)],
 				roundi(_settlement.heating.get_factor(hex) * 100.0)],
 	])
 	if building.definition.housing.accept_travellers:
@@ -148,7 +148,7 @@ func _describe_home(building: BuildingInstance) -> PackedStringArray:
 func _describe_land_works(building: BuildingInstance) -> PackedStringArray:
 	var definition := building.definition
 	if definition.carries_water:
-		return ["Full of water" if _world.map.has_water(building.position)
+		return ["Full of water" if _settlement.map.has_water(building.position)
 				else "Dry: no other channel links it to a river or lake"]
 	return ["Uses " + CostText.per_minute(definition.upkeep),
 			"Out of fuel: the land around it is cold and rests"
@@ -220,16 +220,16 @@ func _describe_land(hex: Vector2i, placing: DataDef) -> String:
 		lines.append(describe_field(hex))
 		lines.append("Right-click for details")
 		return "\n".join(lines)
-	lines.append("%s, %s%s%s" % [CLIMATE_NAMES[_world.map.get_climate(hex)],
-			SOIL_NAMES[_world.map.get_soil(hex)], _describe_ground(hex), _describe_water(hex)])
+	lines.append("%s, %s%s%s" % [CLIMATE_NAMES[_settlement.map.get_climate(hex)],
+			SOIL_NAMES[_settlement.map.get_soil(hex)], _describe_ground(hex), _describe_water(hex)])
 	for tile in land.tiles:
 		if tile.origin == TileDef.Origin.PLANTED:
 			lines.append("%s: %s" % [tile.display_name, _describe_prospect(tile, hex)])
 		elif land.has(tile, hex):
 			lines.append(_describe_wild(tile, hex))
-	if _world.map.is_protected_forest(hex):
+	if _settlement.map.is_protected_forest(hex):
 		lines.append("Kept by the ancient grove: can't be cleared")
-	var discount := 1.0 - _world.modifiers.get_factor(ModifierDef.Stat.BUILD_PRICE, null, hex)
+	var discount := 1.0 - _settlement.modifiers.get_factor(ModifierDef.Stat.BUILD_PRICE, null, hex)
 	if discount > 0.0:
 		lines.append("Building here costs %s%% less" % CostText.percent(discount))
 	return "\n".join(lines)
@@ -254,8 +254,8 @@ func _describe_wild(tile: TileDef, hex: Vector2i) -> String:
 
 # What planting there would bring, or why it can't be done.
 func _describe_prospect(tile: TileDef, hex: Vector2i) -> String:
-	var climate := _world.map.get_climate(hex)
-	match _world.map.get_obstacle(tile, hex):
+	var climate := _settlement.map.get_climate(hex)
+	match _settlement.map.get_obstacle(tile, hex):
 		TileDef.Obstacle.CLIMATE:
 			return "too %s to grow here" % ("cold" if TerrainMap.is_cold(climate) else "hot")
 		TileDef.Obstacle.GROUND, TileDef.Obstacle.SOIL:
@@ -273,7 +273,7 @@ func _describe_harvest(tile: TileDef, hex: Vector2i) -> String:
 
 
 func _describe_ground(hex: Vector2i) -> String:
-	match _world.map.get_ground(hex):
+	match _settlement.map.get_ground(hex):
 		TerrainMap.Ground.ROCK:
 			return ", rocky"
 		TerrainMap.Ground.SAND:
@@ -282,22 +282,22 @@ func _describe_ground(hex: Vector2i) -> String:
 
 
 func _describe_water(hex: Vector2i) -> String:
-	return ", watered" if _world.map.is_watered(hex) else ""
+	return ", watered" if _settlement.map.is_watered(hex) else ""
 
 
 func _describe_landmark(hex: Vector2i) -> String:
-	var landmark := _world.map.landmarks[hex]
+	var landmark := _settlement.map.landmarks[hex]
 	var text := "%s\n%s" % [landmark.display_name, landmark.description]
-	return text + "\n" + _describe_mountain(hex) if _world.map.terrain.mountains.has(hex) else text
+	return text + "\n" + _describe_mountain(hex) if _settlement.map.terrain.mountains.has(hex) else text
 
 
 func _describe_mountain(hex: Vector2i) -> String:
-	if _world.map.is_unexplored_cave(hex) and not _world.exploration.knows_caves():
+	if _settlement.map.is_unexplored_cave(hex) and not _settlement.exploration.knows_caves():
 		return "Unknown cave\nNobody here knows how to explore it yet"
-	if _world.map.is_unexplored_cave(hex):
+	if _settlement.map.is_unexplored_cave(hex):
 		return "Unknown cave\nClick to explore: " + CostText.cost(
-				_world.exploration.get_cave_cost())
-	var deposit := _world.map.get_known_deposit(hex)
+				_settlement.exploration.get_cave_cost())
+	var deposit := _settlement.map.get_known_deposit(hex)
 	if deposit == null:
 		return "Mountain"
 	var mine := _world.catalog.get_mine()

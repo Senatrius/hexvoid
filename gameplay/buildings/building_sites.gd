@@ -1,12 +1,12 @@
 class_name BuildingSites extends RefCounted
 ## Where something may be built. Says nothing about prices.
 
-var _map: WorldMap
+var _map: RegionMap
 var _buildings: Buildings
 var _land: Land
 
 
-func _init(map: WorldMap, buildings: Buildings, land: Land) -> void:
+func _init(map: RegionMap, buildings: Buildings, land: Land) -> void:
 	_map = map
 	_buildings = buildings
 	_land = land

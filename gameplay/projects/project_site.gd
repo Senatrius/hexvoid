@@ -3,6 +3,8 @@ class_name ProjectSite extends RefCounted
 ## delivered so far.
 
 var definition: ProjectDef
+## The settlement whose land it stands on, by [member Settlement.region].
+var region: Vector2i
 ## The hex the player picked.
 var position: Vector2i
 ## The stage that is being built. As many as there are once it is finished.
@@ -11,8 +13,9 @@ var stage := 0
 var delivered: Dictionary[ResourceDef, float] = {}
 
 
-func _init(def: ProjectDef, at: Vector2i) -> void:
+func _init(def: ProjectDef, in_region: Vector2i, at: Vector2i) -> void:
 	definition = def
+	region = in_region
 	position = at
 
 
@@ -69,8 +72,8 @@ func get_spent() -> Dictionary[ResourceDef, float]:
 
 
 func to_save_data() -> Dictionary:
-	return {"id": String(definition.id), "position": position, "stage": stage,
-			"delivered": Amounts.to_save_data(delivered)}
+	return {"id": String(definition.id), "region": region, "position": position,
+			"stage": stage, "delivered": Amounts.to_save_data(delivered)}
 
 
 ## Null if the project no longer exists in the game.
@@ -78,7 +81,7 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> ProjectSite:
 	var def: ProjectDef = catalog.projects.get(StringName(data.id))
 	if def == null:
 		return null
-	var site := ProjectSite.new(def, data.position)
+	var site := ProjectSite.new(def, data.get("region", World.HOME), data.position)
 	site.stage = int(data.stage)
 	site.delivered = Amounts.from_save_data(data.delivered, catalog)
 	return site

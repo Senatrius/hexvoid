@@ -16,7 +16,7 @@ func test_a_vent_thaws_the_land_around_it() -> void:
 	game.terrain.soil[NEXT_TO_VENT] = TerrainMap.Soil.FROZEN
 	game.terrain.ground[NEXT_TO_VENT] = TerrainMap.Ground.ROCK
 	game.start().give({&"coal": 100})
-	var map := game.world.map
+	var map := game.settlement.map
 	check(map.get_obstacle(field, NEXT_TO_VENT) != TileDef.Obstacle.NONE, "too cold before")
 	game.put(&"vent", VENT)
 	check_equal(map.get_climate(NEXT_TO_VENT), TerrainMap.Climate.TEMPERATE, "mild")
@@ -37,17 +37,17 @@ func test_vents_burn_fuel_and_go_out_without_it() -> void:
 	check(not game.settlement.land_works.is_resting(vent), "still going")
 	TestWorld.advance(game.settlement, 60.0)
 	check(game.settlement.land_works.is_resting(vent), "out")
-	check(TerrainMap.is_cold(game.world.map.get_climate(NEXT_TO_VENT)), "the land gets cold")
+	check(TerrainMap.is_cold(game.settlement.map.get_climate(NEXT_TO_VENT)), "the land gets cold")
 	game.give({&"coal": 500})
 	TestWorld.advance(game.settlement, 60.0)
 	check(not game.settlement.land_works.is_resting(vent), "goes on with new coal")
-	check(not TerrainMap.is_cold(game.world.map.get_climate(NEXT_TO_VENT)), "warm again")
+	check(not TerrainMap.is_cold(game.settlement.map.get_climate(NEXT_TO_VENT)), "warm again")
 
 
 func test_vents_only_stand_on_cold_land_but_may_overlap() -> void:
 	var vent := game.data.add_vent()
 	game.start().give({&"coal": 100})
-	game.world.map.reveal_around(TestWorld.CAMP, 8)
+	game.settlement.map.reveal_around(TestWorld.CAMP, 8)
 	var sites := game.settlement.construction.sites
 	check(sites.can_place(vent, VENT), "cold")
 	check(not sites.can_place(vent, Vector2i(2, 0)), "mild already")
@@ -58,7 +58,7 @@ func test_vents_only_stand_on_cold_land_but_may_overlap() -> void:
 func test_channels_lead_water_on() -> void:
 	var channel := game.data.add_channel()
 	game.with_water([LAKE]).start()
-	var map := game.world.map
+	var map := game.settlement.map
 	var sites := game.settlement.construction.sites
 	check(sites.can_place(channel, Vector2i(4, 0)), "from the lake")
 	check(not sites.can_place(channel, Vector2i(5, 0)), "not from dry land")
@@ -77,8 +77,8 @@ func test_watered_sand_can_be_farmed() -> void:
 	for hex: Vector2i in [Vector2i(4, 0), Vector2i(5, 0)]:
 		game.terrain.ground[hex] = TerrainMap.Ground.SAND
 	game.start()
-	check_equal(game.world.map.get_obstacle(field, Vector2i(4, 0)), TileDef.Obstacle.NONE, "wet")
-	check_equal(game.world.map.get_obstacle(field, Vector2i(5, 0)), TileDef.Obstacle.GROUND, "dry")
+	check_equal(game.settlement.map.get_obstacle(field, Vector2i(4, 0)), TileDef.Obstacle.NONE, "wet")
+	check_equal(game.settlement.map.get_obstacle(field, Vector2i(5, 0)), TileDef.Obstacle.GROUND, "dry")
 
 
 func test_channels_are_no_town_and_stop_no_carriers() -> void:

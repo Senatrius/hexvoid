@@ -121,7 +121,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 func _tick_carrier(building: BuildingInstance, carrier: Carrier, delta: float) -> void:
 	var hex := building.position
 	# Its target was taken down: the load goes to the camp instead.
-	if carrier.is_to_target and _ways.get_target(hex) == WorldMap.NOWHERE:
+	if carrier.is_to_target and _ways.get_target(hex) == RegionMap.NOWHERE:
 		carrier.is_to_target = false
 	if carrier.phase != Phase.HOME:
 		carrier.seconds_left -= delta

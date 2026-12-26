@@ -40,7 +40,7 @@ func test_camps_need_trees_and_open_ground() -> void:
 func test_mines_need_an_explored_deposit() -> void:
 	game.with_deposit(Vector2i(4, 0), &"ore").with_deposit(Vector2i(-4, 0), &"ore").start()
 	sites = game.settlement.construction.sites
-	game.world.map.explored_caves.erase(Vector2i(-4, 0))
+	game.settlement.map.explored_caves.erase(Vector2i(-4, 0))
 	check(_can(&"mine", Vector2i(4, 0)), "explored")
 	check(not _can(&"mine", Vector2i(-4, 0)), "not explored")
 	check(not _can(&"mine", Vector2i(2, 0)), "no deposit")

@@ -49,7 +49,7 @@ func test_workers_are_spread_over_buildings_of_a_kind() -> void:
 func test_research_adds_room_and_lowers_the_price() -> void:
 	_start()
 	game.put(&"hut", Vector2i(1, 0))
-	game.world.modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a",
 			[TestData.modifier(ModifierDef.Stat.HOUSING, 1.0, [&"home"]),
 			TestData.modifier(ModifierDef.Stat.WORKER_PRICE, 1.0)])
 	check_equal(workforce.get_housing(), 5, "one more in the hut, not in the camp")

@@ -1,7 +1,7 @@
 class_name LandmarkDef extends DataDef
 ## A rare natural feature with a lasting effect on the land around it, so finding
 ## one is an event. Bonuses are [ModifierDef]s; a new kind of [enum Effect] also
-## needs code, mostly in [WorldMap].
+## needs code, mostly in [RegionMap].
 
 ## The kind of hex it needs.
 enum Spot {

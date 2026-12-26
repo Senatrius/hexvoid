@@ -15,7 +15,7 @@ func _init(buildings: Buildings, land: Land, modifiers: Modifiers) -> void:
 ## The price of the next building of a kind. The place only matters for discounts,
 ## so it can be left out.
 func get_building_cost(definition: BuildingDef,
-		hex := WorldMap.NOWHERE) -> Dictionary[ResourceDef, float]:
+		hex := RegionMap.NOWHERE) -> Dictionary[ResourceDef, float]:
 	var owned := _buildings.count(definition)
 	var cost := definition.cost
 	var steps := owned
@@ -33,7 +33,7 @@ func get_building_cost(definition: BuildingDef,
 
 ## The price follows the average number of tiles per building that gathers them, so
 ## crowding one is expensive.
-func get_tile_cost(tile: TileDef, hex := WorldMap.NOWHERE) -> Dictionary[ResourceDef, float]:
+func get_tile_cost(tile: TileDef, hex := RegionMap.NOWHERE) -> Dictionary[ResourceDef, float]:
 	var gatherers := maxi(_land.get_gatherers_of(tile).size(), 1)
 	# The first one was there from the start.
 	var tiles_per_gatherer := maxf(_land.get_hexes(tile).size() - 1.0, 0.0) / gatherers

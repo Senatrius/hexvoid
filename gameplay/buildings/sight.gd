@@ -1,19 +1,25 @@
 class_name Sight extends RefCounted
-## How far the buildings of one settlement see, and shows the land they do.
+## How far the buildings of one settlement see, its great projects included, and
+## shows the land they do.
 
-var _map: WorldMap
+var _map: RegionMap
 var _buildings: Buildings
 var _modifiers: Modifiers
+var _projects: Projects
+var _region: Vector2i
 var _rules: ExplorationRules
 
 
-func _init(map: WorldMap, buildings: Buildings, modifiers: Modifiers,
-		rules: ExplorationRules) -> void:
+func _init(map: RegionMap, buildings: Buildings, modifiers: Modifiers, projects: Projects,
+		region: Vector2i, rules: ExplorationRules) -> void:
 	_map = map
 	_buildings = buildings
 	_modifiers = modifiers
+	_projects = projects
+	_region = region
 	_rules = rules
 	modifiers.changed.connect(look_from_all)
+	projects.changed.connect(look_from_all)
 
 
 func get_radius(building: BuildingInstance) -> int:
@@ -31,6 +37,10 @@ func look_from(building: BuildingInstance) -> void:
 func look_from_all() -> void:
 	for building in _buildings.get_all():
 		look_from(building)
+	for site in _projects.get_sites_in(_region):
+		if site.is_finished():
+			for hex in site.get_hexes():
+				_map.reveal_around(hex, site.definition.reveal_radius)
 
 
 func look_from_tile(hex: Vector2i) -> void:

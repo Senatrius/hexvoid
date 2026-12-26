@@ -27,7 +27,7 @@ static func _get_opening_hint(world: World) -> String:
 		return "An abandoned field lies near your camp. Click it to work the land."
 	if settlement.workforce.count == 0:
 		return "The field grows on its own now, but you still harvest it. Save up for a worker."
-	if world.exploration.ruins_explored_count == 0:
+	if world.current.exploration.ruins_explored_count == 0:
 		if settlement.workforce.get_idle_count() == settlement.workforce.count:
 			return "Your worker is idle. Click the farmstead, then + on the right."
 		return "Your worker can explore the ancient ruins. Click them."
@@ -48,8 +48,8 @@ static func _get_later_hint(world: World) -> String:
 		return "You have idle workers. Click a building and use + on the right to send them there."
 	if settlement.buildings.get_homes().is_empty():
 		return "The camp has little room. Homes make room for more workers; they need wood."
-	if world.map.explored_caves.is_empty() and world.exploration.knows_caves() \
-			and settlement.storage.is_known(world.exploration.get_cave_cost()):
+	if world.current.map.explored_caves.is_empty() and world.current.exploration.knows_caves() \
+			and settlement.storage.is_known(world.current.exploration.get_cave_cost()):
 		return "With tools, someone could explore the caves in the mountains. Build outward to find some."
 	if not settlement.construction.get_rebuildable_hexes().is_empty():
 		return "You can rebuild one of your buildings into something better."

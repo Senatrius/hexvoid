@@ -83,7 +83,7 @@ func test_a_guide_leaves_once_the_place_is_found() -> void:
 	visits.seconds_to_next = 1000.0
 	visits.tick(game.world, 1.0)
 	check_equal(visits.here.size(), 1, "waits")
-	game.world.map.reveal_around(Vector2i(0, 5), 0)
+	game.settlement.map.reveal_around(Vector2i(0, 5), 0)
 	visits.tick(game.world, 1.0)
 	check(visits.here.is_empty(), "nothing left to show")
 
@@ -143,15 +143,15 @@ func test_guides_and_prospectors_show_the_nearest() -> void:
 	var guide := _add(Kind.GUIDE)
 	var prospector := _add(Kind.PROSPECTOR)
 	_start()
-	game.world.map.explored_caves.clear()
+	game.settlement.map.explored_caves.clear()
 	game.give({&"grain": 1000, &"wood": 1000, &"bar": 1000})
 	visits.here = [visits.make_offer(guide, "Ann", game.world)]
 	check_equal(visits.here[0].reveal_hex, Vector2i(0, 5), "the nearest ruins")
 	check(visits.accept(visits.here[0], game.world), "accepted")
-	check(game.world.map.revealed.has(Vector2i(0, 5)), "shown")
+	check(game.settlement.map.revealed.has(Vector2i(0, 5)), "shown")
 	visits.here = [visits.make_offer(prospector, "Ann", game.world)]
 	check(visits.accept(visits.here[0], game.world), "accepted")
-	check(game.world.map.explored_caves.has(Vector2i(5, 0)), "the nearest cave")
+	check(game.settlement.map.explored_caves.has(Vector2i(5, 0)), "the nearest cave")
 	check_equal(game.get_amount(&"knowledge"), 5.0, "teaches as usual")
 
 

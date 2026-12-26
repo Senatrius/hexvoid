@@ -26,6 +26,6 @@ func test_every_settlement_has_the_bonus() -> void:
 	game.give({&"bar": 30})
 	research.buy(axes, BuyAmount.levels(2), game.settlement.storage)
 	var camp := game.data.building(&"camp")
-	check_near(game.world.modifiers.get_factor(ModifierDef.Stat.WORK_SPEED, camp), 2.0, "camps")
-	check_near(game.world.modifiers.get_factor(ModifierDef.Stat.WORK_SPEED,
+	check_near(game.settlement.modifiers.get_factor(ModifierDef.Stat.WORK_SPEED, camp), 2.0, "camps")
+	check_near(game.settlement.modifiers.get_factor(ModifierDef.Stat.WORK_SPEED,
 			game.data.building(&"farm")), 1.0, "nobody else")

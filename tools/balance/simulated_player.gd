@@ -89,20 +89,20 @@ func _click(delta: float) -> void:
 	_clicks += delta * CLICKS_PER_SECOND
 	while _clicks >= 1.0:
 		_clicks -= 1.0
-		var best := WorldMap.NOWHERE
+		var best := RegionMap.NOWHERE
 		var most := -1.0
 		for hex in _settlement.land.get_hexes(_field):
 			var amount := _settlement.land.get_amount(_field, hex)
 			if amount > most:
 				best = hex
 				most = amount
-		if best != WorldMap.NOWHERE:
+		if best != RegionMap.NOWHERE:
 			_settlement.click(best)
 
 
 func _do_free_things() -> void:
-	for hex: Vector2i in _world.map.ruins.keys():
-		_world.exploration.explore_ruins(hex, _settlement.workforce, _settlement.storage)
+	for hex: Vector2i in _settlement.map.ruins.keys():
+		_settlement.exploration.explore_ruins(hex, _settlement.workforce, _settlement.storage)
 	for visit: Visit in _world.visits.here.duplicate():
 		var is_cheap := visit.wants.keys().all(func(resource: ResourceDef) -> bool:
 			return visit.wants[resource] <= 0.3 * _settlement.storage.get_amount(resource.id))
@@ -221,7 +221,7 @@ func _wish_for_people(wishes: Array[Wish]) -> void:
 		wishes.append(Wish.new("field", _settlement.construction.prices.get_tile_cost(_field),
 				4.0 if _is_short_of_food() else 1.5, func() -> bool:
 					var hex := _sites.pick_field()
-					return hex != WorldMap.NOWHERE \
+					return hex != RegionMap.NOWHERE \
 							and _settlement.construction.plant(_field, hex)))
 
 
@@ -261,9 +261,9 @@ func _get_building_value(building: BuildingDef) -> float:
 
 # A mineral it has none of is worth a lot, more of the same only a little.
 func _get_mine_value(site: Vector2i) -> float:
-	if site == WorldMap.NOWHERE:
+	if site == RegionMap.NOWHERE:
 		return 0.0
-	return 1.0 if _sites.is_mined(_world.map.get_known_deposit(site)) else NEW
+	return 1.0 if _sites.is_mined(_settlement.map.get_known_deposit(site)) else NEW
 
 
 func _wish_for_knowledge(wishes: Array[Wish]) -> void:
@@ -272,12 +272,12 @@ func _wish_for_knowledge(wishes: Array[Wish]) -> void:
 		if _world.discoveries.is_revealed(discovery) and _world.discoveries.is_available(discovery):
 			wishes.append(Wish.new(discovery.id, _world.discoveries.get_cost(discovery), NEW,
 					_world.discoveries.make.bind(discovery, storage)))
-	for hex: Vector2i in _world.map.deposits:
-		if _world.exploration.knows_caves() and _world.map.is_unexplored_cave(hex) \
+	for hex: Vector2i in _settlement.map.deposits:
+		if _settlement.exploration.knows_caves() and _settlement.map.is_unexplored_cave(hex) \
 				and storage.is_known(
-				_world.exploration.get_cave_cost()):
-			wishes.append(Wish.new("cave", _world.exploration.get_cave_cost(), 4.0,
-					_world.exploration.explore_cave.bind(hex, storage)))
+				_settlement.exploration.get_cave_cost()):
+			wishes.append(Wish.new("cave", _settlement.exploration.get_cave_cost(), 4.0,
+					_settlement.exploration.explore_cave.bind(hex, storage)))
 			break
 	var one := BuyAmount.levels(1)
 	for research in _world.research.get_all():
@@ -313,7 +313,7 @@ func _get_level_value(level: int) -> float:
 
 func _build(building: BuildingDef) -> bool:
 	var hex := _sites.pick(building)
-	return hex != WorldMap.NOWHERE and _settlement.construction.build(building, hex)
+	return hex != RegionMap.NOWHERE and _settlement.construction.build(building, hex)
 
 
 # --- Judging the situation ---
@@ -347,7 +347,7 @@ func _is_storage_too_small() -> bool:
 func _needs_to_explore() -> bool:
 	if _catalog.buildings.values().any(_is_waiting_for_land):
 		return true
-	return not _world.map.deposits.keys().any(_world.map.is_unexplored_cave) \
+	return not _settlement.map.deposits.keys().any(_settlement.map.is_unexplored_cave) \
 			and _catalog.get_deposits().any(func(resource: ResourceDef) -> bool:
 				return resource.is_mandatory and not _settlement.storage.known.has(resource.id))
 
@@ -356,7 +356,7 @@ func _is_waiting_for_land(building: BuildingDef) -> bool:
 	return building.tier <= 1 and building.gathering != null and not building.is_mine() \
 			and _settlement.construction.is_known(building) \
 			and _settlement.buildings.count(building) == 0 \
-			and _sites.pick(building) == WorldMap.NOWHERE
+			and _sites.pick(building) == RegionMap.NOWHERE
 
 
 func _are_full(definition: BuildingDef) -> bool:

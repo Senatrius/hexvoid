@@ -55,7 +55,7 @@ func start() -> TestWorld:
 	world = World.start_new(terrain, layout, data.catalog)
 	settlement = world.current
 	for hex in layout.deposits:
-		world.map.explored_caves[hex] = true
+		settlement.map.explored_caves[hex] = true
 	return self
 
 

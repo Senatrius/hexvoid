@@ -37,7 +37,7 @@ var selected_hex: Variant = null: # Vector2i, or null.
 			_markers.selected = value
 			_labels.selected = value
 
-var _map: WorldMap
+var _map: RegionMap
 var _hovered: Variant = null # Vector2i, or null when the mouse is off the land.
 # Mouse position on screen, or null when it is over a panel. The map moves under
 # a still mouse, so the hovered hex has to be looked up again all the time.
@@ -57,7 +57,7 @@ func _ready() -> void:
 
 
 func show_world(world: World) -> void:
-	_map = world.map
+	_map = world.current.map
 	for layer in _get_layers():
 		layer.show_world(world)
 	_labels.show_world(world)
@@ -65,7 +65,7 @@ func show_world(world: World) -> void:
 	settlement.land.gathered.connect(_markers.flash.bind(GATHER_FLASH))
 	settlement.mining.produced.connect(_markers.flash.bind(CLICK_FLASH))
 	settlement.production.produced.connect(_markers.flash.bind(CLICK_FLASH))
-	world.exploration.explored.connect(_markers.flash.bind(GATHER_FLASH))
+	world.current.exploration.explored.connect(_markers.flash.bind(GATHER_FLASH))
 	world.sky.collected.connect(_markers.flash.bind(GATHER_FLASH))
 
 

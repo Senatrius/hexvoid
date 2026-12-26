@@ -1,5 +1,5 @@
-class_name WorldMap extends RefCounted
-## The land all settlements share, what lies on it and how much of it is known.
+class_name RegionMap extends RefCounted
+## The land of one settlement, what lies on it and how much of it is known.
 ## Holds no buildings and no resources.
 
 ## Something changed what the land is worth, or how it looks.
@@ -33,10 +33,7 @@ var _channels: Dictionary[Vector2i, bool] = {}
 var _filled_channels: Dictionary[Vector2i, bool] = {}
 var _watered: Dictionary[Vector2i, bool] = {}
 var _warmed: Dictionary[Vector2i, bool] = {}
-# By whoever built them: settlements by the hex of their camp, projects by a name.
-var _warmed_by: Dictionary[Variant, Array] = {}
-var _channels_by: Dictionary[Variant, Array] = {}
-# Seconds the world has run, by which land gets better.
+# Seconds the land has been looked after, by which land gets better.
 var _clock := 0.0
 # How many steps each soil-improving landmark has made the land better.
 var _soil_steps: Dictionary[Vector2i, int] = {}
@@ -112,16 +109,21 @@ func get_obstacle(tile: TileDef, hex: Vector2i) -> TileDef.Obstacle:
 			get_ground(hex), get_soil(hex), get_climate(hex), is_watered(hex))
 
 
-## Sets what one builder does to the land, replacing what it did before: which hexes
-## it keeps warm, and where it has channels.
-func set_land_works(builder: Variant, warmed: Array[Vector2i],
-		channels: Array[Vector2i]) -> void:
-	if warmed == _warmed_by.get(builder, []) and channels == _channels_by.get(builder, []):
+## Sets which land great projects cover, built or not.
+func set_project_hexes(hexes: Dictionary[Vector2i, bool]) -> void:
+	if hexes != project_hexes:
+		project_hexes = hexes
+		land_changed.emit()
+
+
+## Sets what buildings do to the land: which hexes they keep warm, and where there
+## are channels.
+func set_land_works(warmed: Dictionary[Vector2i, bool],
+		channels: Dictionary[Vector2i, bool]) -> void:
+	if warmed == _warmed and channels == _channels:
 		return
-	_warmed_by[builder] = warmed
-	_channels_by[builder] = channels
-	_warmed = _merge(_warmed_by)
-	_channels = _merge(_channels_by)
+	_warmed = warmed
+	_channels = channels
 	_spread_water()
 	land_changed.emit()
 
@@ -228,14 +230,6 @@ func _spread_water() -> void:
 				_filled_channels[near] = true
 				wet.append(near)
 		i += 1
-
-
-static func _merge(by_builder: Dictionary[Variant, Array]) -> Dictionary[Vector2i, bool]:
-	var all: Dictionary[Vector2i, bool] = {}
-	for hexes: Array in by_builder.values():
-		for hex: Vector2i in hexes:
-			all[hex] = true
-	return all
 
 
 # Clover meadows make the land around them better over time.

@@ -18,7 +18,7 @@ class Spot:
 
 var tiles: Array[TileDef] = []
 
-var _map: WorldMap
+var _map: RegionMap
 var _buildings: Buildings
 var _modifiers: Modifiers
 # By tile and hex, how many harvests are there, up to the tile's capacity.
@@ -30,7 +30,7 @@ var _speeds: Dictionary[TileDef, Dictionary] = {}
 var _spots: Dictionary[Vector2i, Array] = {}
 
 
-func _init(tile_defs: Array[TileDef], map: WorldMap, buildings: Buildings,
+func _init(tile_defs: Array[TileDef], map: RegionMap, buildings: Buildings,
 		modifiers: Modifiers) -> void:
 	tiles = tile_defs
 	_map = map

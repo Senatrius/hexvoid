@@ -8,9 +8,9 @@ var wants: Dictionary[ResourceDef, float] = {}
 var gives: Dictionary[ResourceDef, float] = {}
 var joins_as_worker := false
 ## For a guide: the hidden hex shown, or NOWHERE.
-var reveal_hex := WorldMap.NOWHERE
+var reveal_hex := RegionMap.NOWHERE
 ## For a prospector: the cave explored, or NOWHERE.
-var cave_hex := WorldMap.NOWHERE
+var cave_hex := RegionMap.NOWHERE
 ## For a blessing: how much faster workers work, and for how long.
 var blessing := 0.0
 var blessing_seconds := 0.0

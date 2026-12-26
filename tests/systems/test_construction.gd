@@ -20,9 +20,9 @@ func test_buildings_extend_the_view() -> void:
 	game.data.catalog.rules.exploration.camp_sight = 3
 	game.data.building(&"farm").reveal_radius = 3
 	_start({&"grain": 100})
-	check(not game.world.map.revealed.has(Vector2i(6, 0)), "hidden")
+	check(not game.settlement.map.revealed.has(Vector2i(6, 0)), "hidden")
 	construction.build(game.data.building(&"farm"), Vector2i(2, 0) + Vector2i(1, -1))
-	check(game.world.map.revealed.has(Vector2i(5, 0)), "seen from the farm")
+	check(game.settlement.map.revealed.has(Vector2i(5, 0)), "seen from the farm")
 
 
 func test_only_known_buildings_can_be_built() -> void:

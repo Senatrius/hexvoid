@@ -216,7 +216,8 @@ func _start_new_map() -> void:
 ## The same seed always gives the same map.
 func _start_map(map_seed: int) -> void:
 	_map_seed = map_seed
-	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, map_size), map_seed)
+	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, map_size), map_seed,
+			_catalog.rules.exploration.home_climates)
 	_show_world(World.start_new(
 			terrain, StartingLayout.generate(terrain, map_seed, _catalog), _catalog))
 	_save()
@@ -226,8 +227,7 @@ func _show_world(world: World) -> void:
 	_world = world
 	_settlement = world.current
 	_text = HexText.new(world)
-	world.landmark_found.connect(func(hex: Vector2i) -> void:
-		_notice_box.show_landmark(_world.map.landmarks[hex]))
+	_settlement.landmark_found.connect(_notice_box.show_landmark)
 	_last_tick_at = Time.get_unix_time_from_system()
 	_known_hex_count = 0
 	_selected_hex = null
@@ -298,16 +298,16 @@ func _on_hex_clicked(hex: Vector2i) -> void:
 			# Nothing is spent or selected by a click that just missed.
 			_work(hex)
 		return
-	if _world.projects.get_at(hex) != null:
+	if _world.projects.get_at(_settlement.region, hex) != null:
 		_select(hex)
 		return
 	if _settlement.buildings.get_at(hex) != null:
 		_select(hex)
 		_work(hex)
 		return
-	var did_something := _world.exploration.explore_ruins(
+	var did_something := _settlement.exploration.explore_ruins(
 			hex, _settlement.workforce, _settlement.storage) \
-			or _world.exploration.explore_cave(hex, _settlement.storage) \
+			or _settlement.exploration.explore_cave(hex, _settlement.storage) \
 			or _settlement.construction.build(_catalog.get_mine(), hex)
 	if not did_something:
 		_work(hex)
@@ -403,7 +403,7 @@ func _get_selected() -> BuildingInstance:
 ## Everything that stands on a hex and can be taken down again.
 func _can_select(hex: Vector2i) -> bool:
 	return _settlement.buildings.get_at(hex) != null \
-			or _settlement.land.get_planted(hex) != null or _world.projects.get_at(hex) != null
+			or _settlement.land.get_planted(hex) != null or _world.projects.get_at(_settlement.region, hex) != null
 
 
 func _select(hex: Vector2i) -> void:
@@ -425,8 +425,8 @@ func _refresh() -> void:
 	_refresh_panels()
 	_traveller_badge.refresh(_world)
 	_discovery_screen.refresh(_world)
-	if _world.map.revealed.size() != _known_hex_count:
-		_known_hex_count = _world.map.revealed.size()
+	if _settlement.map.revealed.size() != _known_hex_count:
+		_known_hex_count = _settlement.map.revealed.size()
 		_map_view.camera.bounds = _map_view.get_revealed_rect()
 	_map_view.placeable_hexes = _get_placeable_hexes()
 	_map_view.selected_hex = _selected_hex
@@ -589,7 +589,7 @@ func _get_reached_hexes() -> Array[Vector2i]:
 
 func _get_known_hexes_around(center: Vector2i, reach: int) -> Array[Vector2i]:
 	return HexMath.hexes_in_range(center, reach).filter(func(hex: Vector2i) -> bool:
-		return _world.map.revealed.has(hex) and hex != center)
+		return _settlement.map.revealed.has(hex) and hex != center)
 
 
 ## Name, amount and cap, like "Grain 4.5K/10.0K", kept on one line.

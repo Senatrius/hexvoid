@@ -38,7 +38,7 @@ func test_only_bonuses_change_what_a_harvest_gives() -> void:
 	game.terrain.soil[rich] = TerrainMap.Soil.RICH
 	check_equal(land.get_yield(field, rich)[grain], 2.0, "rich")
 	check_equal(land.get_yield(field, FIELD)[grain], 2.0, "normal")
-	game.world.modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a",
 			[TestData.modifier(ModifierDef.Stat.YIELD_SHARE, 0.5, [&"field"]),
 			TestData.modifier(ModifierDef.Stat.YIELD, 1.0, [&"field"])])
 	check_equal(land.get_yield(field, rich)[grain], 4.5, "(2 + 1) x 1.5")
@@ -62,7 +62,7 @@ func test_better_soil_speeds_up_what_already_grows() -> void:
 	game.put(&"farm", Vector2i(4, 0))
 	check_near(land.get_grow_seconds(field, FIELD), 20.0, "poor")
 	game.terrain.soil[FIELD] = TerrainMap.Soil.NORMAL
-	game.world.map.land_changed.emit()
+	game.settlement.map.land_changed.emit()
 	check_near(land.get_grow_seconds(field, FIELD), 10.0, "after clover made it better")
 
 
@@ -72,7 +72,7 @@ func test_climate_and_bonuses_change_growth_but_not_clicks() -> void:
 	game.put(&"farm", Vector2i(0, -3))
 	game.plant([cold])
 	check_near(land.get_grow_seconds(field, cold), 20.0, "half as fast in the cold")
-	game.world.modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a",
 			[TestData.modifier(ModifierDef.Stat.GROWTH_SPEED, 1.0, [&"field"])])
 	check_near(land.get_grow_seconds(field, cold), 10.0, "twice as fast with research")
 	land.click(field, cold)
@@ -142,7 +142,7 @@ func test_research_can_widen_the_reach() -> void:
 	_start()
 	var farm := game.data.building(&"farm")
 	check(land.get_spots(farm, Vector2i.ZERO).is_empty(), "three steps are too far")
-	game.world.modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a",
 			[TestData.modifier(ModifierDef.Stat.REACH, 1.0, [&"farm"])])
 	check_equal(land.get_spots(farm, Vector2i.ZERO).size(), 1, "now it reaches")
 

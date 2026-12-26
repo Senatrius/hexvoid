@@ -51,7 +51,7 @@ func test_research_and_places_make_building_cheaper() -> void:
 	clay.reach = 1
 	game.with_landmark(Vector2i(4, 0), clay)
 	_start()
-	game.world.modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a",
 			[TestData.modifier(ModifierDef.Stat.BUILDING_WOOD, 1.0)])
 	_check_cost(&"camp", {&"grain": 30, &"wood": 5})
 	check_equal(prices.get_building_cost(game.data.building(&"camp"), Vector2i(4, 1)),

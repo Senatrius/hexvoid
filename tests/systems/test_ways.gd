@@ -34,7 +34,7 @@ func test_paving_only_helps_on_roads() -> void:
 	game.put(&"farm", Vector2i(0, -5))
 	var by_road := ways.get_way_to_camp(FAR).seconds
 	var by_land := ways.get_way_to_camp(Vector2i(0, -5)).seconds
-	game.world.modifiers.set_source(Modifiers.Source.DISCOVERY, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.DISCOVERY, &"a",
 			[TestData.modifier(ModifierDef.Stat.ROAD_SPEED, 1.0)])
 	var saved_by_road := by_road - ways.get_way_to_camp(FAR).seconds
 	var saved_by_land := by_land - ways.get_way_to_camp(Vector2i(0, -5)).seconds
@@ -67,7 +67,7 @@ func test_goods_go_to_the_nearest_building_that_uses_them() -> void:
 	# The nearest first, so being the last one doesn't help.
 	game.put(&"smith", Vector2i(3, 1))
 	game.put(&"smith", Vector2i(-3, 0))
-	check_equal(ways.get_target(FAR), WorldMap.NOWHERE, "to the camp unless switched")
+	check_equal(ways.get_target(FAR), RegionMap.NOWHERE, "to the camp unless switched")
 	check_equal(ways.get_possible_suppliers(game.settlement.buildings.get_at(Vector2i(3, 1))).size(),
 			1, "the mine is in reach")
 	ways.set_sends_to_production(FAR, true)
@@ -76,7 +76,7 @@ func test_goods_go_to_the_nearest_building_that_uses_them() -> void:
 	check_equal(ways.get_target(FAR), Vector2i(-3, 0), "the other one")
 	game.settlement.production.set_recipe(game.settlement.buildings.get_at(Vector2i(-3, 0)),
 			game.data.catalog.recipes[&"write"])
-	check_equal(ways.get_target(FAR), WorldMap.NOWHERE, "nobody uses ore any more")
+	check_equal(ways.get_target(FAR), RegionMap.NOWHERE, "nobody uses ore any more")
 
 
 func _start() -> void:

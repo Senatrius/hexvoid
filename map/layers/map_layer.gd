@@ -5,7 +5,7 @@ class_name MapLayer extends ModelBatch
 
 var _world: World
 var _settlement: Settlement
-var _map: WorldMap
+var _map: RegionMap
 var _library: ModelLibrary
 var _style: MapStyle
 var _is_old := false
@@ -19,7 +19,7 @@ func setup(library: ModelLibrary, style: MapStyle) -> void:
 func show_world(world: World) -> void:
 	_world = world
 	_settlement = world.current
-	_map = world.map
+	_map = world.current.map
 	_watch()
 	forget()
 

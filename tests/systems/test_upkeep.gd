@@ -46,7 +46,7 @@ func test_cold_burns_more_fuel_and_neighbours_keep_warm() -> void:
 
 func test_more_room_means_more_needs() -> void:
 	_start({})
-	game.world.modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a",
 			[TestData.modifier(ModifierDef.Stat.HOUSING, 1.0, [&"home"]),
 			TestData.modifier(ModifierDef.Stat.FOOD_NEEDS, -0.5)])
 	var needs := upkeep.get_needs(game.data.building(&"hut"), HOME)

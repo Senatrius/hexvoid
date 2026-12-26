@@ -1,16 +1,15 @@
 class_name World extends RefCounted
-## Everything settlements share: the map, bonuses, discoveries, research and
-## travellers. Creates the settlements and runs them.
+## Everything settlements share: discoveries, research, great projects, travellers
+## and the sky. Creates the settlements and runs them. Each has its own land.
 
-## Only for news; the view asks for everything else.
-signal landmark_found(hex: Vector2i)
+## Where the first settlement is on the map of the world.
+const HOME := Vector2i.ZERO
 
 var catalog: Catalog
-var map: WorldMap
-var modifiers: Modifiers
+## What research, discoveries and projects give everywhere.
+var bonuses: Bonuses
 var discoveries: Discoveries
 var research: Research
-var exploration: Exploration
 var visits: TravellerVisits
 var sky: SkyWatch
 var projects: Projects
@@ -18,36 +17,46 @@ var settlements: Array[Settlement] = []
 ## The one the player looks at. It pays for shared things and meets travellers.
 var current: Settlement
 
-var _layout: StartingLayout
+# For what isn't tied to any land.
+var _modifiers: Modifiers
 
 
-func _init(terrain: TerrainMap, layout: StartingLayout, all_data: Catalog) -> void:
+func _init(all_data: Catalog) -> void:
 	catalog = all_data
-	_layout = layout
-	map = WorldMap.new(terrain, layout)
-	map.landmark_found.connect(_on_landmark_found)
-	modifiers = Modifiers.new(map)
-	modifiers.set_source(Modifiers.Source.LAND, &"land", catalog.rules.land_modifiers)
-	discoveries = Discoveries.new(catalog.discoveries.values(), modifiers, _has_place)
-	research = Research.new(catalog.research.values(), modifiers, discoveries)
-	exploration = Exploration.new(map, catalog.rules.exploration, discoveries)
+	bonuses = Bonuses.new()
+	bonuses.set_source(Bonuses.Source.LAND, &"land", catalog.rules.land_modifiers)
+	_modifiers = Modifiers.new(bonuses)
+	discoveries = Discoveries.new(catalog.discoveries.values(), bonuses, _modifiers, _has_place)
+	research = Research.new(catalog.research.values(), bonuses, discoveries)
 	visits = TravellerVisits.new(self)
-	sky = SkyWatch.new(catalog, modifiers)
-	projects = Projects.new(map, modifiers, discoveries, catalog)
+	sky = SkyWatch.new(catalog, bonuses)
+	projects = Projects.new(bonuses, discoveries, catalog)
 
 
 static func start_new(terrain: TerrainMap, layout: StartingLayout, all_data: Catalog) -> World:
-	var world := World.new(terrain, layout, all_data)
-	var settlement := world._add_settlement(layout.settlement_hex)
-	var rules := all_data.rules.exploration
-	settlement.land.plant(rules.starting_tile, layout.field_hex)
-	world.map.reveal_around(layout.field_hex, rules.tile_sight)
+	var world := World.new(all_data)
+	world.found_settlement(HOME, terrain, layout)
 	return world
+
+
+## Starts a settlement on land of its own.
+func found_settlement(region: Vector2i, terrain: TerrainMap,
+		layout: StartingLayout) -> Settlement:
+	var settlement := _add_settlement(region, terrain, layout)
+	settlement.begin(catalog.rules.exploration)
+	return settlement
+
+
+## The settlement in a region, or null.
+func get_settlement(region: Vector2i) -> Settlement:
+	for settlement in settlements:
+		if settlement.region == region:
+			return settlement
+	return null
 
 
 ## Call with a fixed timestep.
 func tick(delta: float) -> void:
-	map.tick(delta)
 	visits.tick(self, delta)
 	sky.tick(self, delta)
 	for settlement in settlements:
@@ -62,59 +71,59 @@ func pass_time(seconds: float) -> void:
 	sky.pass_time()
 	for settlement in settlements:
 		TimeAway.apply(settlement, seconds)
-	map.tick(seconds)
 
 
 func to_save_data() -> Dictionary:
 	return {
-		"terrain": map.terrain.to_save_data(),
-		"layout": _layout.to_save_data(),
-		"map": map.to_save_data(),
 		"discoveries": discoveries.to_save_data(),
 		"research": research.to_save_data(),
-		"exploration": exploration.to_save_data(),
 		"travellers": visits.to_save_data(),
 		"sky": sky.to_save_data(),
 		"projects": projects.to_save_data(),
+		"current": current.region,
 		"settlements": settlements.map(func(settlement: Settlement) -> Dictionary:
 			return settlement.to_save_data()),
 	}
 
 
 static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
-	var layout := StartingLayout.from_save_data(data.layout, all_data)
-	var world := World.new(TerrainMap.from_save_data(data.terrain), layout, all_data)
-	# Before the settlements, so nothing they see counts as found again.
-	world.map.load_save_data(data.map)
+	var world := World.new(all_data)
 	world.discoveries.load_save_data(data.discoveries, all_data)
 	world.research.load_save_data(data.research, all_data)
-	world.exploration.load_save_data(data.exploration)
 	world.visits.load_save_data(data.travellers, all_data)
 	world.sky.load_save_data(data.get("sky", {}))
 	world.projects.load_save_data(data.get("projects", {}), all_data)
-	for saved: Dictionary in data.settlements:
-		world._add_settlement(saved.camp).load_save_data(saved, all_data)
+	for saved in _get_saved_settlements(data):
+		world._add_settlement(saved.region, TerrainMap.from_save_data(saved.terrain),
+				StartingLayout.from_save_data(saved.layout, all_data)) \
+				.load_save_data(saved, all_data)
+	var looked_at := world.get_settlement(data.get("current", HOME))
+	if looked_at != null:
+		world.current = looked_at
 	return world
 
 
-func _add_settlement(camp_hex: Vector2i) -> Settlement:
+# Before settlements had land of their own, it was saved with the world.
+static func _get_saved_settlements(data: Dictionary) -> Array[Dictionary]:
+	var saved: Array[Dictionary] = []
+	for settlement: Dictionary in data.settlements:
+		if not settlement.has("terrain"):
+			settlement = settlement.merged({"region": HOME, "terrain": data.terrain,
+					"layout": data.layout, "map": data.map, "exploration": data.exploration})
+		saved.append(settlement)
+	return saved
+
+
+func _add_settlement(region: Vector2i, terrain: TerrainMap,
+		layout: StartingLayout) -> Settlement:
 	var settlement := Settlement.new(
-			camp_hex, map, modifiers, discoveries, projects, catalog)
+			region, terrain, layout, bonuses, discoveries, projects, catalog)
 	settlements.append(settlement)
 	if current == null:
 		current = settlement
 	return settlement
 
 
-func _on_landmark_found(hex: Vector2i) -> void:
-	var landmark := map.landmarks[hex]
-	if current != null:
-		current.storage.store_all(exploration.get_landmark_reward(landmark))
-	if landmark.effect == LandmarkDef.Effect.LOOKOUT:
-		map.reveal_around(hex, landmark.reach)
-	landmark_found.emit(hex)
-
-
 func _has_place(discovery: DiscoveryDef) -> bool:
 	return settlements.any(func(settlement: Settlement) -> bool:
-		return DiscoveryPlaces.has_place(discovery, settlement, map))
+		return DiscoveryPlaces.has_place(discovery, settlement))

@@ -53,7 +53,7 @@ func test_every_project_changes_something_everywhere() -> void:
 ## A wrong number in a data file would go unnoticed otherwise.
 func test_vents_warm_cold_land_and_channels_lead_from_water() -> void:
 	var world := _start_game(3)
-	world.map.reveal_around(world.current.buildings.center, 40)
+	world.current.map.reveal_around(world.current.buildings.center, 40)
 	var sites := world.current.construction.sites
 	for building: BuildingDef in catalog.buildings.values():
 		check(building.placement_rules.all(BuildingDef.Placement.values().has),
@@ -61,11 +61,11 @@ func test_vents_warm_cold_land_and_channels_lead_from_water() -> void:
 		if building.warms_land > 0:
 			check(not sites.get_sites(building).is_empty() and sites.get_sites(building).all(
 					func(hex: Vector2i) -> bool:
-						return TerrainMap.is_cold(world.map.terrain.get_climate(hex))),
+						return TerrainMap.is_cold(world.current.map.terrain.get_climate(hex))),
 					"%s goes on cold land" % building.id)
 		if building.carries_water:
 			check(not sites.get_sites(building).is_empty() and sites.get_sites(building).all(
-					world.map.is_waterside), "%s goes next to water" % building.id)
+					world.current.map.is_waterside), "%s goes next to water" % building.id)
 
 
 ## Anything in a project that nobody can make would leave it a ruin forever.
@@ -133,15 +133,15 @@ func test_new_maps_are_playable() -> void:
 					func(hex: Vector2i) -> bool:
 						return HexMath.distance(hex, settlement.buildings.center) <= 12),
 					"map %d has %s near the camp" % [map_seed, id])
-		var held := world.map.deposits.values()
+		var held := world.current.map.deposits.values()
 		for resource in catalog.get_deposits():
 			check(not resource.is_mandatory or held.has(resource),
 					"map %d has %s" % [map_seed, resource.id])
 
 
 func test_the_same_seed_gives_the_same_map() -> void:
-	var data := [_start_game(5).to_save_data(), _start_game(5).to_save_data(),
-			_start_game(6).to_save_data()]
+	var data := [_start_game(5).current.to_save_data(),
+			_start_game(5).current.to_save_data(), _start_game(6).current.to_save_data()]
 	for part: String in ["terrain", "layout"]:
 		check(data[0][part] == data[1][part], "same %s" % part)
 		check(data[0][part] != data[2][part], "different %s" % part)
@@ -169,7 +169,7 @@ func test_the_opening_works() -> void:
 	while not settlement.workforce.can_hire():
 		settlement.click(field)
 	settlement.workforce.hire()
-	check(world.exploration.explore_ruins(_get_visible_ruins(world)[0], settlement.workforce,
+	check(world.current.exploration.explore_ruins(_get_visible_ruins(world)[0], settlement.workforce,
 			settlement.storage), "ruins")
 	check(world.discoveries.make(catalog.discoveries[&"logging"], settlement.storage),
 			"ruins teach enough for logging")
@@ -196,8 +196,8 @@ func _has_all(have: Dictionary[ResourceDef, bool], cost: Dictionary[ResourceDef,
 
 
 func _get_visible_ruins(world: World) -> Array[Vector2i]:
-	return world.map.ruins.keys().filter(
-			func(hex: Vector2i) -> bool: return world.map.revealed.has(hex))
+	return world.current.map.ruins.keys().filter(
+			func(hex: Vector2i) -> bool: return world.current.map.revealed.has(hex))
 
 
 func _start_game(map_seed: int) -> World:

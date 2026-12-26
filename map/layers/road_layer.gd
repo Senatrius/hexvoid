@@ -6,7 +6,7 @@ func _watch() -> void:
 	_map.sight_grew.connect(forget)
 	_settlement.buildings.changed.connect(forget)
 	_settlement.roads.changed.connect(forget)
-	_world.modifiers.changed.connect(forget)
+	_settlement.modifiers.changed.connect(forget)
 
 
 func _add_all() -> void:

@@ -66,7 +66,7 @@ func get_obstacle(ground: TerrainMap.Ground, soil: TerrainMap.Soil,
 	return Obstacle.NONE
 
 
-## Whether it grows on untouched land. For what has changed since, ask [WorldMap].
+## Whether it grows on untouched land. For what has changed since, ask [RegionMap].
 func fits(terrain: TerrainMap, hex: Vector2i) -> bool:
 	return terrain.soil.has(hex) and get_obstacle(terrain.ground.get(hex, TerrainMap.Ground.SOIL),
 			terrain.soil[hex], terrain.get_climate(hex)) == Obstacle.NONE

@@ -3,13 +3,13 @@ class_name Research extends RefCounted
 
 var _all: Array[ResearchDef] = []
 var _levels: Dictionary[ResearchDef, int] = {}
-var _modifiers: Modifiers
+var _bonuses: Bonuses
 var _discoveries: Discoveries
 
 
-func _init(all: Array[ResearchDef], modifiers: Modifiers, discoveries: Discoveries) -> void:
+func _init(all: Array[ResearchDef], bonuses: Bonuses, discoveries: Discoveries) -> void:
 	_all = all
-	_modifiers = modifiers
+	_bonuses = bonuses
 	_discoveries = discoveries
 
 
@@ -66,4 +66,4 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 
 func _set_level(research: ResearchDef, level: int) -> void:
 	_levels[research] = level
-	_modifiers.set_source(Modifiers.Source.RESEARCH, research.id, research.modifiers, level)
+	_bonuses.set_source(Bonuses.Source.RESEARCH, research.id, research.modifiers, level)

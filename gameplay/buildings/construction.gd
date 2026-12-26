@@ -14,7 +14,7 @@ var sites: BuildingSites
 var prices: Prices
 var spending: Spending
 
-var _map: WorldMap
+var _map: RegionMap
 var _buildings: Buildings
 var _land: Land
 var _storage: CampStorage
@@ -27,7 +27,7 @@ var _rules: ExplorationRules
 var _settled_climates: Dictionary[TerrainMap.Climate, bool] = {}
 
 
-func _init(map: WorldMap, buildings: Buildings, land: Land, storage: CampStorage,
+func _init(map: RegionMap, buildings: Buildings, land: Land, storage: CampStorage,
 		workforce: Workforce, discoveries: Discoveries, projects: Projects,
 		modifiers: Modifiers, sight: Sight, rules: GameRules) -> void:
 	_map = map
@@ -59,7 +59,7 @@ func is_known(definition: BuildingDef) -> bool:
 
 
 ## Better versions are only reached by rebuilding.
-func can_afford(definition: BuildingDef, hex := WorldMap.NOWHERE) -> bool:
+func can_afford(definition: BuildingDef, hex := RegionMap.NOWHERE) -> bool:
 	return definition.tier <= 1 and is_known(definition) \
 			and _storage.can_pay(prices.get_building_cost(definition, hex))
 
@@ -120,7 +120,7 @@ func is_tile_known(tile: TileDef) -> bool:
 			and not _land.get_gatherers_of(tile).is_empty()
 
 
-func can_afford_tile(tile: TileDef, hex := WorldMap.NOWHERE) -> bool:
+func can_afford_tile(tile: TileDef, hex := RegionMap.NOWHERE) -> bool:
 	return is_tile_known(tile) and _storage.can_pay(prices.get_tile_cost(tile, hex))
 
 

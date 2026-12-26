@@ -69,10 +69,10 @@ static func _describe_offer(visit: Visit, camp: Vector2i) -> String:
 		offers.append("joins as a worker")
 	if not visit.gives.is_empty():
 		offers.append(CostText.cost(visit.gives))
-	if visit.reveal_hex != WorldMap.NOWHERE:
+	if visit.reveal_hex != RegionMap.NOWHERE:
 		offers.append("shows a hidden place %d hexes from the camp"
 				% HexMath.distance(visit.reveal_hex, camp))
-	if visit.cave_hex != WorldMap.NOWHERE:
+	if visit.cave_hex != RegionMap.NOWHERE:
 		offers.append("explores a cave %d hexes from the camp"
 				% HexMath.distance(visit.cave_hex, camp))
 	if visit.blessing > 0.0:

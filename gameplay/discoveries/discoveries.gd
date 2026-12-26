@@ -4,14 +4,17 @@ class_name Discoveries extends RefCounted
 
 var _all: Array[DiscoveryDef] = []
 var _made: Dictionary[DiscoveryDef, bool] = {}
+var _bonuses: Bonuses
 var _modifiers: Modifiers
 ## Whether what a discovery needs stands somewhere:
 ## func(discovery: DiscoveryDef) -> bool.
 var _has_place: Callable
 
 
-func _init(all: Array[DiscoveryDef], modifiers: Modifiers, has_place_for: Callable) -> void:
+func _init(all: Array[DiscoveryDef], bonuses: Bonuses, modifiers: Modifiers,
+		has_place_for: Callable) -> void:
 	_all = all
+	_bonuses = bonuses
 	_modifiers = modifiers
 	_has_place = has_place_for
 	for discovery in all:
@@ -80,4 +83,4 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 
 func _learn(discovery: DiscoveryDef) -> void:
 	_made[discovery] = true
-	_modifiers.set_source(Modifiers.Source.DISCOVERY, discovery.id, discovery.modifiers)
+	_bonuses.set_source(Bonuses.Source.DISCOVERY, discovery.id, discovery.modifiers)

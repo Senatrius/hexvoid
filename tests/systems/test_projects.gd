@@ -15,7 +15,7 @@ func test_every_hex_has_to_be_free() -> void:
 	check(not game.settlement.land.has_forest(SITE), "cleared")
 	check_equal(game.get_amount(&"wood"), 4.0, "the wood is kept")
 	for hex: Vector2i in [SITE, SITE + Vector2i(1, 0)]:
-		check(projects.get_at(hex) != null, "covered")
+		check(projects.get_at(World.HOME, hex) != null, "covered")
 		check(not game.settlement.construction.sites.is_free(hex), "nothing else fits")
 
 
@@ -26,7 +26,7 @@ func test_only_one_at_a_time_and_each_only_once() -> void:
 	_finish()
 	check(projects.current == null, "finished")
 	check(not projects.is_available(wonder), "stands already")
-	check(projects.get_at(SITE).is_finished(), "still there")
+	check(projects.get_at(World.HOME, SITE).is_finished(), "still there")
 
 
 func test_a_project_opens_a_building() -> void:
@@ -47,10 +47,10 @@ func test_an_aqueduct_starts_at_water_and_brings_it_along() -> void:
 	_start()
 	check(not projects.can_place(wonder, Vector2i(-1, 2), game.settlement), "no water there")
 	check(projects.start(wonder, SITE, game.settlement), "at the shore")
-	check(not game.world.map.has_water(SITE + Vector2i(1, 0)), "dry while it is built")
+	check(not game.settlement.map.has_water(SITE + Vector2i(1, 0)), "dry while it is built")
 	_finish()
-	check(game.world.map.has_water(SITE + Vector2i(1, 0)), "water at the other end")
-	check(game.world.map.is_watered(SITE + Vector2i(2, 0)), "and next to it")
+	check(game.settlement.map.has_water(SITE + Vector2i(1, 0)), "water at the other end")
+	check(game.settlement.map.is_watered(SITE + Vector2i(2, 0)), "and next to it")
 
 
 func test_every_building_sees_further_with_a_bonus_for_it() -> void:
@@ -59,11 +59,11 @@ func test_every_building_sees_further_with_a_bonus_for_it() -> void:
 	_start()
 	game.put(&"hut", Vector2i(3, 0))
 	projects.start(wonder, SITE, game.settlement)
-	check(not game.world.map.revealed.has(Vector2i(7, 0)), "too far")
+	check(not game.settlement.map.revealed.has(Vector2i(7, 0)), "too far")
 	_finish()
-	check(game.world.map.revealed.has(Vector2i(7, 0)), "two hexes more, at once")
-	check(game.world.map.revealed.has(Vector2i(0, 7)), "from the camp too")
-	check(not game.world.map.revealed.has(Vector2i(0, 8)), "but no further")
+	check(game.settlement.map.revealed.has(Vector2i(7, 0)), "two hexes more, at once")
+	check(game.settlement.map.revealed.has(Vector2i(0, 7)), "from the camp too")
+	check(not game.settlement.map.revealed.has(Vector2i(0, 8)), "but no further")
 
 
 func test_deliveries_go_stage_by_stage() -> void:
@@ -106,7 +106,7 @@ func test_a_finished_one_changes_the_world_for_good() -> void:
 	var loaded := World.from_save_data(game.world.to_save_data(), game.data.catalog)
 	check_near(loaded.current.work_speed.get_skill(
 			loaded.current.buildings.get_at(Vector2i(1, 0))), 2.0, "after loading, too")
-	check(loaded.map.project_hexes.has(SITE), "and it still covers its land")
+	check(loaded.current.map.project_hexes.has(SITE), "and it still covers its land")
 
 
 func test_an_unfinished_one_is_saved_or_given_up() -> void:

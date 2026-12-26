@@ -9,20 +9,20 @@ var modifiers: Modifiers
 func test_one_source_adds_up_and_different_ones_multiply() -> void:
 	_start()
 	var half: Array[ModifierDef] = [TestData.modifier(Stat.WORK_SPEED, 0.5)]
-	modifiers.set_source(Modifiers.Source.RESEARCH, &"a", half, 2)
-	modifiers.set_source(Modifiers.Source.RESEARCH, &"b", half)
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a", half, 2)
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"b", half)
 	check_near(modifiers.get_factor(Stat.WORK_SPEED), 2.5, "1 + 3 x 0.5")
-	modifiers.set_source(Modifiers.Source.BLESSING, &"c", half)
+	game.world.bonuses.set_source(Bonuses.Source.BLESSING, &"c", half)
 	check_near(modifiers.get_factor(Stat.WORK_SPEED), 3.75, "2.5 x 1.5")
 	check_near(modifiers.get_sum(Stat.WORK_SPEED), 2.0, "all added")
-	modifiers.set_source(Modifiers.Source.RESEARCH, &"a", half, 0)
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a", half, 0)
 	check_near(modifiers.get_factor(Stat.WORK_SPEED), 2.25, "taken away")
 	check_near(modifiers.get_factor(Stat.REACH), 1.0, "nothing else changes")
 
 
 func test_bonuses_only_reach_their_targets() -> void:
 	_start()
-	modifiers.set_source(Modifiers.Source.RESEARCH, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.RESEARCH, &"a",
 			[TestData.modifier(Stat.WORK_SPEED, 0.5, [&"camp"]),
 			TestData.modifier(Stat.WORK_SPEED, 1.0, [&"production"])])
 	check_near(_get_speed(&"camp"), 1.5, "by id")
@@ -38,7 +38,7 @@ func test_bonuses_can_need_a_place() -> void:
 	cold.climates = [TerrainMap.Climate.COLD]
 	var rocky := TestData.modifier(Stat.YIELD, 3.0)
 	rocky.only_by_mountain = true
-	modifiers.set_source(Modifiers.Source.DISCOVERY, &"a", [cold, rocky])
+	game.world.bonuses.set_source(Bonuses.Source.DISCOVERY, &"a", [cold, rocky])
 	check_near(modifiers.get_factor(Stat.HEATING, null, Vector2i(0, -4)), 0.6, "in the cold")
 	check_near(modifiers.get_factor(Stat.HEATING, null, Vector2i.ZERO), 1.0, "temperate")
 	check_near(modifiers.get_factor(Stat.HEATING), 1.0, "nowhere")
@@ -59,7 +59,7 @@ func test_the_strongest_landmark_counts() -> void:
 
 
 func _start() -> void:
-	modifiers = game.start().world.modifiers
+	modifiers = game.start().settlement.modifiers
 
 
 func _get_speed(id: StringName) -> float:

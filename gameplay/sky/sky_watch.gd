@@ -21,14 +21,14 @@ var rng := RandomNumberGenerator.new()
 
 var _events: Array[SkyEventDef] = []
 var _rules: SkyRules
-var _modifiers: Modifiers
+var _bonuses: Bonuses
 
 
-func _init(catalog: Catalog, modifiers: Modifiers) -> void:
+func _init(catalog: Catalog, bonuses: Bonuses) -> void:
 	rng.randomize()
 	_events = catalog.sky_events.values()
 	_rules = catalog.rules.sky
-	_modifiers = modifiers
+	_bonuses = bonuses
 	seconds_to_next = _pick_seconds_between()
 
 
@@ -62,7 +62,7 @@ func start(event: SkyEventDef, world: World) -> void:
 	match event.kind:
 		SkyEventDef.Kind.LASTING:
 			seconds_left *= maxf(get_power(world.current), 1.0)
-			_modifiers.set_source(Modifiers.Source.SKY, event.id, event.modifiers)
+			_bonuses.set_source(Bonuses.Source.SKY, event.id, event.modifiers)
 		SkyEventDef.Kind.SHOWER:
 			_drop_pieces(event.pieces, world)
 	started.emit()
@@ -73,7 +73,7 @@ func end() -> void:
 	if current == null:
 		return
 	if current.kind == SkyEventDef.Kind.LASTING:
-		_modifiers.set_source(Modifiers.Source.SKY, current.id, [], 0)
+		_bonuses.set_source(Bonuses.Source.SKY, current.id, [], 0)
 	current = null
 	pieces.clear()
 	seconds_to_next = _pick_seconds_between()
@@ -130,7 +130,7 @@ func load_save_data(data: Dictionary) -> void:
 func _drop_pieces(count: int, world: World) -> void:
 	var camp := world.current.buildings.center
 	var hexes := HexMath.hexes_in_range(camp, _rules.shower_distance).filter(
-			func(hex: Vector2i) -> bool: return hex != camp and world.map.revealed.has(hex))
+			func(hex: Vector2i) -> bool: return hex != camp and world.current.map.revealed.has(hex))
 	while pieces.size() < count and not hexes.is_empty():
 		pieces[hexes.pop_at(rng.randi_range(0, hexes.size() - 1))] = true
 

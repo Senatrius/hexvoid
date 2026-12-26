@@ -2,19 +2,22 @@ class_name CampStorage extends Stockpile
 ## What a settlement has. Holds only so much of each resource; what comes in
 ## beyond that goes to the great project that is being built, or is lost.
 
+## Of the settlement it belongs to.
+var region: Vector2i
 ## Resources the settlement has had at least once. Things that cost something
 ## else aren't shown yet.
 var known: Dictionary[StringName, bool] = {}
 
 var _buildings: Buildings
 var _projects: Projects
-var _map: WorldMap
+var _map: RegionMap
 var _rules: StorageRules
 var _capacities: Dictionary[ResourceDef, float] = {}
 
 
-func _init(buildings: Buildings, map: WorldMap, projects: Projects,
+func _init(buildings: Buildings, map: RegionMap, projects: Projects, in_region: Vector2i,
 		rules: StorageRules) -> void:
+	region = in_region
 	_buildings = buildings
 	_map = map
 	_projects = projects
@@ -40,7 +43,8 @@ func get_capacity(resource: ResourceDef) -> float:
 
 ## How much more of it has a use: in the camp or for the great project.
 func get_room(resource: ResourceDef) -> float:
-	return _get_free_space(resource) + _projects.get_missing(resource)
+	return _get_free_space(resource) \
+			+ (_projects.get_missing(resource) if _projects.is_building_in(region) else 0.0)
 
 
 ## Adds what fits, passes the rest on and returns how much of it had a use. A stock
@@ -49,7 +53,9 @@ func store(resource: ResourceDef, amount: float) -> float:
 	var added := minf(amount, _get_free_space(resource))
 	if added > 0.0:
 		add(resource.id, added)
-	return added + _projects.deliver(resource, amount - added)
+	if _projects.is_building_in(region):
+		added += _projects.deliver(resource, amount - added)
+	return added
 
 
 func store_all(amounts: Dictionary[ResourceDef, float]) -> void:

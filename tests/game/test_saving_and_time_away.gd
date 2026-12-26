@@ -147,4 +147,4 @@ func _compare(loaded: World, when: String, tolerance: float) -> void:
 	check_equal(loaded.current.work_speed.get_skill(loaded.current.buildings.get_at(MINE)),
 			game.settlement.work_speed.get_skill(game.settlement.buildings.get_at(MINE)),
 			"work speed " + when)
-	check_equal(loaded.map.revealed.size(), game.world.map.revealed.size(), "view " + when)
+	check_equal(loaded.current.map.revealed.size(), game.settlement.map.revealed.size(), "view " + when)

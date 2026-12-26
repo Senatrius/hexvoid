@@ -13,7 +13,7 @@ var game := TestWorld.new()
 
 func test_nothing_is_built_or_planted_on_water() -> void:
 	game.with_water([LAKE]).start()
-	check(game.world.map.revealed.has(LAKE), "it can be seen")
+	check(game.settlement.map.revealed.has(LAKE), "it can be seen")
 	check(not game.settlement.construction.sites.is_free(LAKE), "but not used")
 	check(game.settlement.construction.sites.is_free(LAKE + Vector2i(1, 0)), "the shore can")
 
@@ -28,12 +28,12 @@ func test_things_grow_faster_next_to_water() -> void:
 	check_near(land.get_expected_grow_seconds(field, Vector2i(0, 2)), 10.0, "dry land")
 	check_near(land.get_expected_grow_seconds(field, Vector2i(2, 1)), 10.0 / 1.5,
 			"next to two hexes of water it counts once")
-	check(not game.world.map.is_watered(LAKE), "water itself isn't land")
+	check(not game.settlement.map.is_watered(LAKE), "water itself isn't land")
 
 
 func test_ice_waters_nothing_and_is_crossed_like_road() -> void:
 	game.with_water([COLD_LAKE]).start()
-	var map := game.world.map
+	var map := game.settlement.map
 	check_equal(map.get_climate(COLD_LAKE), TerrainMap.Climate.FREEZING, "up there")
 	check(map.is_ice(COLD_LAKE) and not map.is_open_water(COLD_LAKE), "it froze over")
 	check(not map.is_watered(COLD_LAKE + Vector2i(0, 1)), "ice waters nothing")
@@ -57,7 +57,7 @@ func test_carriers_wade_until_there_are_bridges() -> void:
 	game.settlement.roads.pave({FORD: 100.0}, 1000.0)
 	check(ways.get_way_to_camp(FAR).seconds > dry.settlement.ways.get_way_to_camp(FAR).seconds,
 			"wading makes no road")
-	game.world.modifiers.set_source(Modifiers.Source.DISCOVERY, &"a",
+	game.world.bonuses.set_source(Bonuses.Source.DISCOVERY, &"a",
 			[TestData.modifier(ModifierDef.Stat.WATER_SPEED, 99.0)])
 	check(ways.has_bridges(), "bridges")
 	check_near(ways.get_way_to_camp(FAR).seconds,

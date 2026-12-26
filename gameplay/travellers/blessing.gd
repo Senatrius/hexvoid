@@ -6,11 +6,11 @@ const ID := &"blessing"
 var amount := 0.0
 var seconds_left := 0.0
 
-var _modifiers: Modifiers
+var _bonuses: Bonuses
 
 
-func _init(modifiers: Modifiers) -> void:
-	_modifiers = modifiers
+func _init(bonuses: Bonuses) -> void:
+	_bonuses = bonuses
 
 
 func is_active() -> bool:
@@ -24,7 +24,7 @@ func start(speed: float, seconds: float) -> void:
 	var modifier := ModifierDef.new()
 	modifier.stat = ModifierDef.Stat.WORK_SPEED
 	modifier.amount = speed
-	_modifiers.set_source(Modifiers.Source.BLESSING, ID, [modifier])
+	_bonuses.set_source(Bonuses.Source.BLESSING, ID, [modifier])
 
 
 func tick(delta: float) -> void:
@@ -37,4 +37,4 @@ func tick(delta: float) -> void:
 func end() -> void:
 	amount = 0.0
 	seconds_left = 0.0
-	_modifiers.set_source(Modifiers.Source.BLESSING, ID, [], 0)
+	_bonuses.set_source(Bonuses.Source.BLESSING, ID, [], 0)

@@ -44,7 +44,7 @@ func _init(world: World) -> void:
 	_definitions = world.catalog.travellers.values()
 	_rules = world.catalog.rules.travellers
 	_offers = TravellerOffers.new(world.catalog, rng)
-	blessing = Blessing.new(world.modifiers)
+	blessing = Blessing.new(world.bonuses)
 	seconds_to_next = _rules.first_minutes * 60.0
 
 
@@ -52,7 +52,7 @@ func tick(world: World, delta: float) -> void:
 	blessing.tick(delta)
 	for visit: Visit in here.duplicate():
 		visit.seconds_left -= delta
-		if visit.seconds_left <= 0.0 or _is_pointless(visit, world.map):
+		if visit.seconds_left <= 0.0 or _is_pointless(visit, world.current.map):
 			_leave(visit)
 	if world.current == null or here.size() >= get_stall_count(world.current):
 		return
@@ -142,11 +142,11 @@ func accept(visit: Visit, world: World) -> bool:
 	settlement.storage.store_all(visit.gives)
 	if visit.joins_as_worker:
 		settlement.workforce.join()
-	if visit.reveal_hex != WorldMap.NOWHERE:
-		world.map.reveal_around(visit.reveal_hex, GUIDE_SIGHT)
-	if visit.cave_hex != WorldMap.NOWHERE:
-		world.map.reveal_around(visit.cave_hex, 1)
-		world.exploration.explore_cave_for_free(visit.cave_hex, settlement.storage)
+	if visit.reveal_hex != RegionMap.NOWHERE:
+		world.current.map.reveal_around(visit.reveal_hex, GUIDE_SIGHT)
+	if visit.cave_hex != RegionMap.NOWHERE:
+		world.current.map.reveal_around(visit.cave_hex, 1)
+		world.current.exploration.explore_cave_for_free(visit.cave_hex, settlement.storage)
 	if visit.blessing > 0.0:
 		blessing.start(visit.blessing, visit.blessing_seconds)
 	_change_goodwill(visit, 1)
@@ -202,7 +202,7 @@ func _get_willing_people(definition: TravellerDef) -> Array[String]:
 
 
 # The player found meanwhile what a guide or prospector would have shown.
-func _is_pointless(visit: Visit, map: WorldMap) -> bool:
+func _is_pointless(visit: Visit, map: RegionMap) -> bool:
 	return map.revealed.has(visit.reveal_hex) or map.explored_caves.has(visit.cave_hex)
 
 

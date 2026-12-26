@@ -38,7 +38,7 @@ func pick_field() -> Vector2i:
 
 
 func _get_best(hexes: Array[Vector2i], score: Callable) -> Vector2i:
-	var best := WorldMap.NOWHERE
+	var best := RegionMap.NOWHERE
 	var highest := -INF
 	for hex in hexes:
 		var value: float = score.call(hex)
@@ -51,7 +51,7 @@ func _get_best(hexes: Array[Vector2i], score: Callable) -> Vector2i:
 func _score(hex: Vector2i, definition: BuildingDef) -> float:
 	var score := -0.3 * HexMath.distance(hex, _settlement.buildings.center)
 	if definition.is_mine():
-		return score - (100.0 if is_mined(_world.map.get_known_deposit(hex)) else 0.0)
+		return score - (100.0 if is_mined(_settlement.map.get_known_deposit(hex)) else 0.0)
 	if definition.gathering != null:
 		return score + (_count_room_for_fields(hex)
 				if definition.gathering.resource_tiles.has(_field)
@@ -72,7 +72,7 @@ func _count_room_for_fields(center: Vector2i) -> float:
 		if _settlement.land.get_planted(hex) != null:
 			room += 2.0 if _settlement.land.get_gatherers(_field, hex).is_empty() else 0.0
 		elif _settlement.construction.sites.is_free(hex) and not _settlement.land.has_forest(hex) \
-				and _world.map.get_obstacle(_field, hex) == TileDef.Obstacle.NONE:
+				and _settlement.map.get_obstacle(_field, hex) == TileDef.Obstacle.NONE:
 			room += 4.0 / _settlement.land.get_expected_grow_seconds(_field, hex)
 	return room
 
@@ -81,7 +81,7 @@ func _count_room_for_fields(center: Vector2i) -> float:
 func _count_hidden(center: Vector2i, radius: int) -> float:
 	var count := 0.0
 	for hex in HexMath.hexes_in_range(center, radius):
-		if _world.map.terrain.has_hex(hex) and not _world.map.revealed.has(hex):
+		if _settlement.map.terrain.has_hex(hex) and not _settlement.map.revealed.has(hex):
 			var distance := HexMath.distance(hex, _settlement.buildings.center)
 			count += 1.0 if distance <= NEARBY else 0.2
 	return count

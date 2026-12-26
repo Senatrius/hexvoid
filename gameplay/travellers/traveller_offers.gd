@@ -110,12 +110,12 @@ func _offer_for_goods(visit: Visit, taken: ResourceDef, given: ResourceDef, payo
 
 
 func _guide(visit: Visit, price: float, world: World) -> bool:
-	var map := world.map
+	var map := world.current.map
 	var hidden: Array[Vector2i] = (map.ruins.keys() + map.landmarks.keys()).filter(
 			func(hex: Vector2i) -> bool: return not map.revealed.has(hex))
 	visit.reveal_hex = _get_nearest(hidden, world.current.buildings.center)
 	_ask_for_shares(visit, [_rules.currency, _rules.guide_wants], price, world.current.storage)
-	return visit.reveal_hex != WorldMap.NOWHERE
+	return visit.reveal_hex != RegionMap.NOWHERE
 
 
 func _bless(visit: Visit, price: float, world: World) -> bool:
@@ -126,12 +126,12 @@ func _bless(visit: Visit, price: float, world: World) -> bool:
 
 
 func _prospect(visit: Visit, price: float, world: World) -> bool:
-	var unexplored: Array[Vector2i] = world.map.deposits.keys().filter(
-			func(hex: Vector2i) -> bool: return not world.map.explored_caves.has(hex))
+	var unexplored: Array[Vector2i] = world.current.map.deposits.keys().filter(
+			func(hex: Vector2i) -> bool: return not world.current.map.explored_caves.has(hex))
 	visit.cave_hex = _get_nearest(unexplored, world.current.buildings.center)
 	_ask_for_shares(visit, [_rules.currency, _rules.prospector_wants], price,
 			world.current.storage)
-	return visit.cave_hex != WorldMap.NOWHERE
+	return visit.cave_hex != RegionMap.NOWHERE
 
 
 func _ask_for_shares(visit: Visit, resources: Array[ResourceDef], price: float,
@@ -159,9 +159,9 @@ func _pick(goods: Array[ResourceDef]) -> ResourceDef:
 
 
 static func _get_nearest(hexes: Array[Vector2i], center: Vector2i) -> Vector2i:
-	var nearest := WorldMap.NOWHERE
+	var nearest := RegionMap.NOWHERE
 	for hex in hexes:
-		if nearest == WorldMap.NOWHERE \
+		if nearest == RegionMap.NOWHERE \
 				or HexMath.distance(hex, center) < HexMath.distance(nearest, center):
 			nearest = hex
 	return nearest

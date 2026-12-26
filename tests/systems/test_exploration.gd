@@ -24,11 +24,11 @@ func test_ruins_need_a_worker_and_give_more_each_time() -> void:
 
 func test_caves_cost_more_each_time_and_teach() -> void:
 	_start()
-	game.world.map.explored_caves.clear()
+	game.settlement.map.explored_caves.clear()
 	game.give({&"grain": 350})
 	var storage := game.settlement.storage
 	check(exploration.explore_cave(CAVE, storage), "first")
-	check(game.world.map.get_known_deposit(CAVE) == game.data.resource(&"ore"), "ore inside")
+	check(game.settlement.map.get_known_deposit(CAVE) == game.data.resource(&"ore"), "ore inside")
 	check(exploration.explore_cave(Vector2i(-4, 0), storage), "second")
 	check_equal(game.get_amount(&"grain"), 50.0, "100 + 200")
 	check_equal(game.get_amount(&"knowledge"), 10.0, "5 each")
@@ -38,7 +38,7 @@ func test_caves_can_need_a_discovery_first() -> void:
 	var metal := game.data.catalog.discoveries[&"metal"]
 	game.data.catalog.rules.exploration.cave_discovery = metal
 	_start()
-	game.world.map.explored_caves.clear()
+	game.settlement.map.explored_caves.clear()
 	game.give({&"grain": 1000, &"knowledge": 100})
 	var storage := game.settlement.storage
 	check(not exploration.explore_cave(CAVE, storage), "nobody knows how")
@@ -55,9 +55,9 @@ func test_finding_a_lookout_reveals_and_teaches() -> void:
 	game.data.catalog.rules.exploration.camp_sight = 3
 	game.with_landmark(Vector2i(0, 5), tower)
 	_start()
-	check(not game.world.map.revealed.has(Vector2i(0, 7)), "hidden")
-	game.world.map.reveal_around(Vector2i(0, 4), 1)
-	check(game.world.map.revealed.has(Vector2i(0, 7)), "shown by the tower")
+	check(not game.settlement.map.revealed.has(Vector2i(0, 7)), "hidden")
+	game.settlement.map.reveal_around(Vector2i(0, 4), 1)
+	check(game.settlement.map.revealed.has(Vector2i(0, 7)), "shown by the tower")
 	check_equal(game.get_amount(&"knowledge"), 50.0, "learnt")
 
 
@@ -65,10 +65,11 @@ func test_finding_any_other_landmark_is_only_news() -> void:
 	game.data.catalog.rules.exploration.camp_sight = 3
 	game.with_landmark(Vector2i(0, 5), LandmarkDef.new())
 	_start()
-	var found: Array[Vector2i] = []
-	game.world.landmark_found.connect(func(hex: Vector2i) -> void: found.append(hex))
-	game.world.map.reveal_around(Vector2i(0, 4), 1)
-	check_equal(found, [Vector2i(0, 5)] as Array[Vector2i], "told once")
+	var found: Array[LandmarkDef] = []
+	game.settlement.landmark_found.connect(
+			func(landmark: LandmarkDef) -> void: found.append(landmark))
+	game.settlement.map.reveal_around(Vector2i(0, 4), 1)
+	check_equal(found.size(), 1, "told once")
 	check_equal(game.get_amount(&"knowledge"), 0.0, "nothing learnt")
 
 
@@ -79,11 +80,11 @@ func test_clover_makes_the_nearest_soil_better() -> void:
 	clover.amount = 1.0
 	game.with_landmark(Vector2i(0, 4), clover)
 	_start()
-	game.world.map.tick(59.0)
+	game.settlement.map.tick(59.0)
 	check_equal(_count_rich(), 0, "not yet")
-	game.world.map.tick(1.0)
+	game.settlement.map.tick(1.0)
 	check_equal(_count_rich(), 1, "after a minute")
-	game.world.map.tick(6000.0)
+	game.settlement.map.tick(6000.0)
 	check_equal(_count_rich(), 6, "all around it, then it stops")
 
 
@@ -93,12 +94,12 @@ func test_a_hot_spring_makes_cold_land_mild() -> void:
 	spring.reach = 1
 	game.with_landmark(Vector2i(0, -4), spring)
 	_start()
-	check_equal(game.world.map.get_climate(Vector2i(1, -4)), TerrainMap.Climate.TEMPERATE, "near")
-	check_equal(game.world.map.get_climate(Vector2i(3, -4)), TerrainMap.Climate.COLD, "further off")
+	check_equal(game.settlement.map.get_climate(Vector2i(1, -4)), TerrainMap.Climate.TEMPERATE, "near")
+	check_equal(game.settlement.map.get_climate(Vector2i(3, -4)), TerrainMap.Climate.COLD, "further off")
 
 
 func _start() -> void:
-	exploration = game.start().world.exploration
+	exploration = game.start().settlement.exploration
 
 
 func _count_rich() -> int:

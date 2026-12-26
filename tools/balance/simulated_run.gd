@@ -22,7 +22,8 @@ var report: BalanceReport
 
 func _init(map_seed: int) -> void:
 	var catalog := Catalog.load_all()
-	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, MAP_SIZE), map_seed)
+	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, MAP_SIZE), map_seed,
+			catalog.rules.exploration.home_climates)
 	world = World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog), catalog)
 	# Travellers come by chance. The same map should give the same run.
 	world.visits.rng.seed = map_seed

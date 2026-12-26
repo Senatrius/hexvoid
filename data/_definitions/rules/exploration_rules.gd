@@ -2,6 +2,11 @@ class_name ExplorationRules extends Resource
 
 ## What grows on the one field that is there from the start.
 @export var starting_tile: TileDef
+## Climates of the first map, from the top down, each in a band of the same width.
+@export var home_climates: Array[TerrainMap.Climate] = [
+	TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD, TerrainMap.Climate.TEMPERATE,
+	TerrainMap.Climate.HOT, TerrainMap.Climate.SCORCHING,
+]
 
 @export_group("Sight")
 @export_range(1, 20) var camp_sight := 4

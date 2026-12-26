@@ -41,7 +41,7 @@ func test_pieces_of_a_shower_are_picked_up_one_by_one() -> void:
 	check_equal(sky.pieces.size(), 3, "three pieces")
 	check(not sky.collect(TestWorld.CAMP, game.world), "never on the camp")
 	for hex: Vector2i in sky.pieces.keys():
-		check(game.world.map.revealed.has(hex), "in sight")
+		check(game.settlement.map.revealed.has(hex), "in sight")
 		check(sky.collect(hex, game.world), "picked up")
 	check_equal(game.get_amount(&"ore"), 30.0, "10 each")
 	check(sky.current == null, "the last one ends it")

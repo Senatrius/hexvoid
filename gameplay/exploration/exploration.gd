@@ -1,17 +1,17 @@
 class_name Exploration extends RefCounted
-## Ruins and caves: what it takes to explore them and what that gives. The land is
-## shared by the whole world, so the settlement that pays is passed in.
+## Ruins and caves: what it takes to explore them and what that gives. One for the
+## land of every settlement.
 
 signal explored(hex: Vector2i)
 
 var ruins_explored_count := 0
 
-var _map: WorldMap
+var _map: RegionMap
 var _rules: ExplorationRules
 var _discoveries: Discoveries
 
 
-func _init(map: WorldMap, rules: ExplorationRules, discoveries: Discoveries) -> void:
+func _init(map: RegionMap, rules: ExplorationRules, discoveries: Discoveries) -> void:
 	_map = map
 	_rules = rules
 	_discoveries = discoveries

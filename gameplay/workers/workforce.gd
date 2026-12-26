@@ -29,7 +29,7 @@ func get_idle_count() -> int:
 # --- Room and price ---
 
 ## Room in a home of this kind.
-func get_room(definition: BuildingDef, hex := WorldMap.NOWHERE) -> int:
+func get_room(definition: BuildingDef, hex := RegionMap.NOWHERE) -> int:
 	if definition.pop_capacity == 0:
 		return 0
 	return definition.pop_capacity \

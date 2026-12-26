@@ -11,9 +11,9 @@ class Way:
 	func exists() -> bool:
 		return not hexes.is_empty()
 
-const NOWHERE := WorldMap.NOWHERE
+const NOWHERE := RegionMap.NOWHERE
 
-var _map: WorldMap
+var _map: RegionMap
 var _buildings: Buildings
 var _land: Land
 var _roads: Roads
@@ -28,7 +28,7 @@ var _targets: Dictionary[Vector2i, Vector2i] = {}
 var _are_old := true
 
 
-func _init(map: WorldMap, buildings: Buildings, land: Land, roads: Roads,
+func _init(map: RegionMap, buildings: Buildings, land: Land, roads: Roads,
 		modifiers: Modifiers, goods: BuildingGoods, rules: TransportRules) -> void:
 	_map = map
 	_buildings = buildings

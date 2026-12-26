@@ -7,7 +7,7 @@ signal produced(hex: Vector2i)
 ## Fractions can add up to just short of a whole piece.
 const DONE := 1.0 - Stockpile.CLOSE_ENOUGH
 
-var _map: WorldMap
+var _map: RegionMap
 var _buildings: Buildings
 var _stores: Stores
 var _speed: WorkSpeed
@@ -16,7 +16,7 @@ var _all_deposits: Array[ResourceDef] = []
 var _second_progress: Dictionary[Vector2i, float] = {}
 
 
-func _init(map: WorldMap, buildings: Buildings, stores: Stores, speed: WorkSpeed,
+func _init(map: RegionMap, buildings: Buildings, stores: Stores, speed: WorkSpeed,
 		all_deposits: Array[ResourceDef]) -> void:
 	_map = map
 	_buildings = buildings

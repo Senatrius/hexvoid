@@ -63,7 +63,7 @@ func print_state(label: String) -> void:
 			_get_time(), label, settlement.workforce.count, settlement.workforce.get_housing(),
 			settlement.buildings.get_all().size(), settlement.land.count_planted(),
 			roundi(settlement.upkeep.get_settlement_speed() * 100.0),
-			_world.map.revealed.size(), _world.map.terrain.soil.size()])
+			_world.current.map.revealed.size(), _world.current.map.terrain.soil.size()])
 	_say("    " + ", ".join(stocks))
 
 

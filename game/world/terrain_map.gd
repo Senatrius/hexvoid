@@ -44,6 +44,8 @@ const BAND_SHARES: Dictionary[Climate, Dictionary] = {
 	},
 }
 
+## The bands of climate from the top of the map down, all equally wide.
+var climates: Array[Climate] = CLIMATE_ORDER
 ## Set of hexes nothing can be built or grown on.
 var mountains: Dictionary[Vector2i, bool] = {}
 ## Surface type of every terrain hex, including mountains.
@@ -60,22 +62,24 @@ var _top_row := 1 << 30
 var _bottom_row := -(1 << 30)
 
 
-static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
+static func generate(all_hexes: Array[Vector2i], map_seed: int,
+		bands_of_climate := CLIMATE_ORDER) -> TerrainMap:
 	var map := TerrainMap.new()
+	map.climates = bands_of_climate
 	var height := _sample_noise(all_hexes, map_seed + 2)
 	var fine_height := _sample_noise(all_hexes, map_seed + 3, COLD_MOUNTAIN_FREQUENCY)
 	var fertility := _sample_noise(all_hexes, map_seed)
 	var tree_cover := _sample_noise(all_hexes, map_seed + 1)
 	for hex in all_hexes:
 		tree_cover[hex] += fertility[hex] * FOREST_SOIL_PULL
-	var bands := _split_into_bands(all_hexes)
+	var bands := _split_into_bands(all_hexes, map.climates)
 	# Place every mountain before classifying adjacent ground, including across
 	# temperature-band borders. This avoids order-dependent rocky edges.
-	for climate in CLIMATE_ORDER:
+	for climate in map.climates:
 		var mountain_noise := fine_height if climate == Climate.COLD else height
 		map._fill_mountains(bands[climate], BAND_SHARES[climate], mountain_noise)
 	map._add_water(all_hexes, height)
-	for climate in CLIMATE_ORDER:
+	for climate in map.climates:
 		map._fill_band(bands[climate], BAND_SHARES[climate], fertility, tree_cover)
 	return map
 
@@ -85,7 +89,8 @@ static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
 func to_save_data() -> Dictionary:
 	return {"soil": Dictionary(soil), "ground": Dictionary(ground),
 			"mountains": mountains.keys(), "water": water.keys(),
-			"forests": forests.keys()}
+			"forests": forests.keys(), "climates": climates.map(
+					func(climate: Climate) -> int: return climate)}
 
 
 static func from_save_data(data: Dictionary) -> TerrainMap:
@@ -94,6 +99,11 @@ static func from_save_data(data: Dictionary) -> TerrainMap:
 		map.soil[hex] = data.soil[hex]
 	for hex: Vector2i in data.mountains:
 		map.mountains[hex] = true
+	# Saves from before maps could differ have all five.
+	if data.has("climates"):
+		map.climates = []
+		for climate: int in data.climates:
+			map.climates.append(climate as Climate)
 	# Saves from before there was water.
 	for hex: Vector2i in data.get("water", []):
 		map.water[hex] = true
@@ -120,16 +130,15 @@ static func is_cold(climate: Climate) -> bool:
 	return climate == Climate.FREEZING or climate == Climate.COLD
 
 
-## Five equal temperature bands from the top of the map down. The band is
-## derived from the saved terrain's bounds, so no separate climate save data is needed.
+## The band is worked out from the bounds of the land.
 func get_climate(hex: Vector2i) -> Climate:
 	if _top_row > _bottom_row:
 		for each: Vector2i in soil.keys() + mountains.keys() + water.keys():
 			_top_row = mini(_top_row, each.y)
 			_bottom_row = maxi(_bottom_row, each.y)
 	var height := _bottom_row - _top_row + 1
-	var band := floori(float(CLIMATE_ORDER.size()) * float(hex.y - _top_row) / height)
-	return CLIMATE_ORDER[clampi(band, 0, CLIMATE_ORDER.size() - 1)]
+	var band := floori(float(climates.size()) * float(hex.y - _top_row) / height)
+	return climates[clampi(band, 0, climates.size() - 1)]
 
 
 # Ranking instead of fixed thresholds gives every band repeatable proportions.
@@ -197,12 +206,14 @@ func _fill_band(hexes: Array[Vector2i], shares: Dictionary,
 
 
 # The same bands get_climate finds later from the finished land.
-static func _split_into_bands(hexes: Array[Vector2i]) -> Dictionary[Climate, Array]:
+static func _split_into_bands(hexes: Array[Vector2i],
+		of_climates: Array[Climate]) -> Dictionary[Climate, Array]:
 	var finder := TerrainMap.new()
+	finder.climates = of_climates
 	for hex in hexes:
 		finder.soil[hex] = Soil.NORMAL
 	var bands: Dictionary[Climate, Array] = {}
-	for climate in CLIMATE_ORDER:
+	for climate in of_climates:
 		bands[climate] = [] as Array[Vector2i]
 	for hex in hexes:
 		bands[finder.get_climate(hex)].append(hex)
