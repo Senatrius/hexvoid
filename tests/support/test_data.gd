@@ -313,4 +313,5 @@ func _add_rules() -> void:
 	rules.sky = SkyRules.new()
 	rules.world = WorldRules.new()
 	rules.trade = TradeRules.new()
+	rules.explorers = ExplorerRules.new()
 	catalog.rules = rules

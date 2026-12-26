@@ -14,6 +14,7 @@ latitude_from = 0.2
 latitude_to = 0.4
 climates = Array[int]([0])
 look = 2
+travel_cost = 2
 soil_weights = Dictionary[int, float]({
 3: 1.0,
 0: 2.0,

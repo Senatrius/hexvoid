@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://crisun2d7jwv4"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bwxt5cy8mkar3" path="res://data/resources/salt.tres" id="3_salt"]
+[ext_resource type="Resource" uid="uid://c6dcivub6bvo0" path="res://data/resources/jewelry.tres" id="4_jewelry"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="5_gold_bar"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="6_planks"]
+
+[resource]
+script = ExtResource("1_place_de")
+only_by_sea = true
+count = 6
+min_distance = 5
+goods = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_salt"): 0.5,
+ExtResource("4_jewelry"): 0.4,
+ExtResource("5_gold_bar"): 0.3,
+ExtResource("6_planks"): 0.3
+})
+id = &"shipwreck"
+display_name = "Shipwreck"
+description = "A trading ship that never arrived, with its hold still dry"

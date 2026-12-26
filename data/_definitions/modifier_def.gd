@@ -24,6 +24,8 @@ enum Stat {
 	WATER_SPEED, ## Share added to how fast carriers cross water, up to road speed.
 	SIGHT, ## Hexes added to how far a building sees.
 	WAGON_LOAD, ## Share added to what fits on a wagon.
+	RATIONS, ## Share added to the food explorers carry.
+	THAW, ## Above zero, freezing land is only cold and frozen soil can be farmed.
 }
 
 @export var stat := Stat.GROWTH_SPEED

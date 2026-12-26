@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://cyho4hpa07kp2"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+[ext_resource type="Resource" uid="uid://bh8sphmwlldu5" path="res://data/regions/desert.tres" id="2_desert"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="3_region_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier"]
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("4_modifier")
+stat = 15
+amount = -0.15
+
+[resource]
+script = ExtResource("1_place_de")
+regions = Array[ExtResource("3_region_d")]([ExtResource("2_desert")])
+count = 1
+min_distance = 12
+modifiers = Array[ExtResource("4_modifier")]([SubResource("Resource_bonus1")])
+id = &"star_atlas"
+display_name = "Star atlas"
+description = "Discoveries cost 15% less"

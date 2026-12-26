@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://co00mfaiuy7nn"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+[ext_resource type="Resource" uid="uid://bpso7hyl040fa" path="res://data/regions/mountains.tres" id="2_mountain"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="3_cold"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="4_frozen"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="6_resource"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="7_iron_bar"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="8_silver_b"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="9_gold_bar"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="10_coal"]
+
+[resource]
+script = ExtResource("1_place_de")
+regions = Array[ExtResource("5_region_d")]([ExtResource("2_mountain"), ExtResource("3_cold"), ExtResource("4_frozen")])
+count = 7
+min_distance = 5
+goods = Dictionary[ExtResource("6_resource"), float]({
+ExtResource("7_iron_bar"): 0.4,
+ExtResource("8_silver_b"): 0.3,
+ExtResource("9_gold_bar"): 0.3,
+ExtResource("10_coal"): 0.5
+})
+id = &"forgotten_mine"
+display_name = "Forgotten mine"
+description = "Carts full of ore bars still stand on the rails"

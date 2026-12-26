@@ -4,7 +4,7 @@ class_name Bonuses extends RefCounted
 
 signal changed
 
-enum Source { RESEARCH, DISCOVERY, BLESSING, SKY, PROJECT, LAND }
+enum Source { RESEARCH, DISCOVERY, BLESSING, SKY, PROJECT, LAND, RELIC }
 
 class Entry:
 	var modifiers: Array[ModifierDef] = []

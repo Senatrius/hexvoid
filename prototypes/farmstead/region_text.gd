@@ -20,10 +20,10 @@ static func describe(region: WorldRegion, is_settled := false) -> String:
 		lines.append(region.kind.description + ".")
 	if region.kind.is_sea():
 		return "\n".join(lines)
+	if region.has_finds() and not region.is_scouted:
+		lines.append("Something is there. Explorers could find out what it is.")
 	if not region.is_scouted:
-		lines.append("")
-		lines.append("Nobody has been there yet. Scouts can find out about its soil, its water, "
-				+ "what lies in its mountains and what it is best at.")
+		lines.append("Nobody has been there yet.")
 		return "\n".join(lines)
 	lines.append("Soil: " + SOIL_NAMES[region.soil])
 	lines.append("Water: " + ("a river" if region.has_river else "hardly any"))
@@ -35,7 +35,17 @@ static func describe(region: WorldRegion, is_settled := false) -> String:
 	if region.speciality != null:
 		lines.append("%s: %s" % [region.speciality.display_name,
 				region.speciality.description.to_lower()])
+	if region.place != null and not is_settled:
+		lines.append(_describe_place(region))
 	return "\n".join(lines)
+
+
+static func _describe_place(region: WorldRegion) -> String:
+	if not region.has_finds():
+		return region.place.display_name + ". Nothing is left there."
+	var text := "%s: %s" % [region.place.display_name, region.place.description]
+	return text + ("." if region.place_left >= 1.0 else ". %s%% of it is still there."
+			% CostText.percent(snappedf(region.place_left, 0.01)))
 
 
 ## "2 h 30 min", "45 min" or "less than a minute".

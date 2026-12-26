@@ -24,6 +24,9 @@ var scouting: Scouting
 var expeditions: Expeditions
 var wagons: Wagons
 var trade: TradeRoutes
+var explorers: Explorers
+## Those that have been brought home.
+var relics: Array[PlaceDef] = []
 var settlements: Array[Settlement] = []
 ## The one the player looks at. It pays for shared things and meets travellers.
 var current: Settlement
@@ -48,6 +51,8 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
 			wagons)
 	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons)
+	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
+			scouting, bonuses, _modifiers)
 
 
 ## [param world_seed] decides what lies beyond the first settlement.
@@ -96,6 +101,7 @@ func tick(delta: float) -> void:
 	scouting.tick(self, delta)
 	expeditions.tick(self, delta)
 	trade.tick(self, delta)
+	explorers.tick(self, delta)
 	for settlement in settlements:
 		settlement.tick(delta)
 
@@ -115,6 +121,7 @@ func pass_time(seconds: float) -> void:
 		scouting.tick(self, seconds / pieces)
 		expeditions.tick(self, seconds / pieces)
 		trade.tick(self, seconds / pieces)
+		explorers.tick(self, seconds / pieces)
 
 
 func to_save_data() -> Dictionary:
@@ -129,6 +136,8 @@ func to_save_data() -> Dictionary:
 		"expeditions": expeditions.to_save_data(),
 		"wagons": wagons.to_save_data(),
 		"trade": trade.to_save_data(),
+		"explorers": explorers.to_save_data(),
+		"relics": relics.map(func(relic: PlaceDef) -> String: return String(relic.id)),
 		"current": current.region,
 		"settlements": settlements.map(func(settlement: Settlement) -> Dictionary:
 			return settlement.to_save_data()),
@@ -149,6 +158,11 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 	world.expeditions.load_save_data(data.get("expeditions", {}), all_data)
 	world.wagons.load_save_data(data.get("wagons", {}))
 	world.trade.load_save_data(data.get("trade", {}), all_data)
+	world.explorers.load_save_data(data.get("explorers", {}), all_data)
+	for id: String in data.get("relics", []):
+		if all_data.places.has(StringName(id)):
+			world.relics.append(all_data.places[StringName(id)])
+	world.explorers.give_all(world.relics)
 	for saved in _get_saved_settlements(data):
 		world._add_settlement(saved.region, TerrainMap.from_save_data(saved.terrain),
 				StartingLayout.from_save_data(saved.layout, all_data)) \

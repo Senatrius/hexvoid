@@ -17,6 +17,10 @@ var has_river := false
 var ores: Array[ResourceDef] = []
 ## Null for the sea and for home.
 var speciality: SpecialityDef
+## Something worth finding, or null.
+var place: PlaceDef
+## How much of it is still there, from 1.0 to 0.0.
+var place_left := 0.0
 
 
 ## Its name, or what kind of land it is.
@@ -24,11 +28,16 @@ func get_title() -> String:
 	return kind.display_name if display_name.is_empty() else display_name
 
 
+func has_finds() -> bool:
+	return place != null and place_left > 0.0
+
+
 func to_save_data() -> Dictionary:
 	return {"hex": hex, "kind": String(kind.id), "name": display_name, "seed": map_seed,
 			"is_seen": is_seen, "is_scouted": is_scouted, "soil": soil, "has_river": has_river,
 			"ores": ores.map(func(ore: ResourceDef) -> String: return String(ore.id)),
-			"speciality": "" if speciality == null else String(speciality.id)}
+			"speciality": "" if speciality == null else String(speciality.id),
+			"place": "" if place == null else String(place.id), "place_left": place_left}
 
 
 ## Null if its kind no longer exists in the game.
@@ -49,4 +58,6 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldRegion:
 		if catalog.resources.has(StringName(id)):
 			region.ores.append(catalog.resources[StringName(id)])
 	region.speciality = catalog.specialities.get(StringName(data.speciality))
+	region.place = catalog.places.get(StringName(data.get("place", "")))
+	region.place_left = data.get("place_left", 0.0)
 	return region

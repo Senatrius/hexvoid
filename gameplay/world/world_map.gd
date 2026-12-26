@@ -33,6 +33,7 @@ static func generate(world_seed: int, catalog: Catalog) -> WorldMap:
 		if map._is_open(catalog):
 			break
 	map.see_around(World.HOME, catalog.rules.world.first_sight)
+	WorldPlaces.scatter(map, world_seed, catalog)
 	return map
 
 
@@ -58,13 +59,65 @@ func get_way(from: Vector2i, to: Vector2i, has_boats: bool,
 ## for the way to each.
 func get_distances(from: Vector2i, has_boats: bool,
 		is_scouting := false) -> Dictionary[Vector2i, int]:
-	var came_from := _search(from, _can_pass.bind(has_boats, is_scouting))
+	return _count_steps(from, _search(from, _can_pass.bind(has_boats, is_scouting)))
+
+
+static func _count_steps(from: Vector2i,
+		came_from: Dictionary[Vector2i, Vector2i]) -> Dictionary[Vector2i, int]:
 	var distances: Dictionary[Vector2i, int] = {from: 0}
 	# In the order they were reached, so the one before is always known.
 	for hex in came_from:
 		if hex != from:
 			distances[hex] = distances[came_from[hex]] + 1
 	return distances
+
+
+## How many rations it takes from [param from] to everywhere in sight that can be
+## reached. Entering a region costs, leaving the first one doesn't.
+func get_travel_costs(from: Vector2i, has_boats: bool) -> Dictionary[Vector2i, int]:
+	var costs: Dictionary[Vector2i, int] = {}
+	# Regions to look at next, by what it costs to get there. Costs are small whole
+	# numbers, so going through the lists in order always finds the cheapest first.
+	var open: Array[Array] = [[from]]
+	var cost := 0
+	while cost < open.size():
+		for hex: Vector2i in open[cost]:
+			if costs.has(hex):
+				continue
+			costs[hex] = cost
+			for near in HexMath.neighbors(hex):
+				if costs.has(near) or not regions.has(near) \
+						or not _can_pass(regions[near], has_boats, true):
+					continue
+				var next := cost + regions[near].kind.travel_cost
+				while open.size() <= next:
+					open.append([])
+				open[next].append(near)
+		cost += 1
+	return costs
+
+
+## The way that takes the fewest rations, both ends included, or none.
+func get_cheapest_way(from: Vector2i, to: Vector2i, has_boats: bool) -> Array[Vector2i]:
+	var costs := get_travel_costs(from, has_boats)
+	var way: Array[Vector2i] = []
+	if not costs.has(to):
+		return way
+	way = [to]
+	# Back from the end, always to where the last step came from.
+	while way[0] != from:
+		var before: int = costs[way[0]] - regions[way[0]].kind.travel_cost
+		for near in HexMath.neighbors(way[0]):
+			if costs.get(near, -1) == before:
+				way.push_front(near)
+				break
+	return way
+
+
+## Steps to all land that can be reached on foot, whether anyone has seen it or not.
+func get_land_distances(from: Vector2i) -> Dictionary[Vector2i, int]:
+	return _count_steps(from, _search(from, func(region: WorldRegion) -> bool:
+		return not region.kind.is_sea()))
 
 
 ## Shows what kinds of regions there are around a hex.
@@ -105,6 +158,9 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldMap:
 		if region != null:
 			map.regions[region.hex] = region
 	map._grow(catalog)
+	# Worlds from before there was anything to find.
+	if map.regions.has(World.HOME) and not data.regions[0].has("place"):
+		WorldPlaces.scatter(map, map.regions[World.HOME].map_seed, catalog)
 	return map
 
 

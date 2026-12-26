@@ -33,6 +33,8 @@ var _channels: Dictionary[Vector2i, bool] = {}
 var _filled_channels: Dictionary[Vector2i, bool] = {}
 var _watered: Dictionary[Vector2i, bool] = {}
 var _warmed: Dictionary[Vector2i, bool] = {}
+# Whether a relic took the worst cold away everywhere.
+var _is_thawed := false
 # Seconds the land has been looked after, by which land gets better.
 var _clock := 0.0
 # How many steps each soil-improving landmark has made the land better.
@@ -83,7 +85,8 @@ func get_climate(hex: Vector2i) -> TerrainMap.Climate:
 	if TerrainMap.is_cold(climate) and (_warmed.has(hex)
 			or get_landmark_strength(hex, LandmarkDef.Effect.WARM_LAND) > 0.0):
 		return TerrainMap.Climate.TEMPERATE
-	return climate
+	return TerrainMap.Climate.COLD if _is_thawed and climate == TerrainMap.Climate.FREEZING \
+			else climate
 
 
 ## What the ground is like. The bare ground of cold land turns to soil where
@@ -98,7 +101,11 @@ func get_ground(hex: Vector2i) -> TerrainMap.Ground:
 ## counts as normal.
 func get_soil(hex: Vector2i) -> TerrainMap.Soil:
 	var soil: TerrainMap.Soil = terrain.soil.get(hex, TerrainMap.Soil.NORMAL)
-	return TerrainMap.Soil.NORMAL if soil == TerrainMap.Soil.FROZEN and _warmed.has(hex) else soil
+	if soil != TerrainMap.Soil.FROZEN:
+		return soil
+	if _warmed.has(hex):
+		return TerrainMap.Soil.NORMAL
+	return TerrainMap.Soil.POOR if _is_thawed else soil
 
 
 ## What keeps a tile from growing there, whatever stands on it.
@@ -107,6 +114,13 @@ func get_obstacle(tile: TileDef, hex: Vector2i) -> TileDef.Obstacle:
 		return TileDef.Obstacle.SOIL
 	return tile.get_obstacle(
 			get_ground(hex), get_soil(hex), get_climate(hex), is_watered(hex))
+
+
+## Sets whether freezing land is only cold and frozen soil can be farmed.
+func set_thawed(is_on: bool) -> void:
+	if is_on != _is_thawed:
+		_is_thawed = is_on
+		land_changed.emit()
 
 
 ## Sets which land great projects cover, built or not.

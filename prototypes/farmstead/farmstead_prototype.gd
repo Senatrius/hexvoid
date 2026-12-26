@@ -142,6 +142,13 @@ func _connect_world_map() -> void:
 			_world_screen.clear_plan()
 			_refresh())
 	_world_screen.settlement_picked.connect(_look_at)
+	_world_screen.explorers_sent.connect(func(count: int, region: WorldRegion) -> void:
+		_after(_world.explorers.send(count, region.hex, _settlement)))
+	_world_screen.explorers_redirected.connect(func(region: WorldRegion) -> void:
+		_after(_world.explorers.go_to(region.hex)))
+	_world_screen.explorers_called_home.connect(func() -> void:
+		_world.explorers.go_home()
+		_refresh())
 	_world_screen.wagon_built.connect(func() -> void:
 		_after(_world.wagons.build(_settlement.storage)))
 	_world_screen.route_opened.connect(
@@ -264,6 +271,10 @@ func _show_world(world: World) -> void:
 				"Your scouts are back. They know %d more regions now. Open the world to see them."
 				% count))
 	world.expeditions.arrived.connect(_on_expedition_arrived)
+	world.explorers.found.connect(func(place: PlaceDef) -> void:
+		_notice_box.show_text("Your explorers found something: %s!"
+				% place.display_name.to_lower()))
+	world.explorers.returned.connect(_on_explorers_returned)
 	_world_screen.show_world(world)
 	_world_screen.clear_plan()
 	_sky_view.show_world(world)
@@ -285,6 +296,15 @@ func _look_at(settlement: Settlement) -> void:
 	_stop_choosing()
 	# The window has its final size only after the first frame.
 	_center_on_settlement.call_deferred()
+
+
+func _on_explorers_returned(finds: Explorers.Finds) -> void:
+	var lines := PackedStringArray(["Your explorers are back."])
+	for relic in finds.relics:
+		lines.append("They brought a relic! %s: %s." % [relic.display_name, relic.description])
+	if not finds.goods.is_empty():
+		lines.append("They brought %s." % CostText.cost(finds.goods))
+	_notice_box.show_text("\n".join(lines))
 
 
 func _on_expedition_arrived(settlement: Settlement, is_new: bool) -> void:

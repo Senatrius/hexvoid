@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://bjbqiw4pa28id"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="2_temperat"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="3_hot"]
+[ext_resource type="Resource" uid="uid://bh8sphmwlldu5" path="res://data/regions/desert.tres" id="4_desert"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="6_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="7_knowledg"]
+
+[resource]
+script = ExtResource("1_place_de")
+regions = Array[ExtResource("5_region_d")]([ExtResource("2_temperat"), ExtResource("3_hot"), ExtResource("4_desert")])
+count = 6
+min_distance = 6
+goods = Dictionary[ExtResource("6_resource"), float]({
+ExtResource("7_knowledg"): 0.4
+})
+id = &"ruined_library"
+display_name = "Ruined library"
+description = "Shelves of books that nobody has opened for ages"

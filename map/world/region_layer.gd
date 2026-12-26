@@ -5,6 +5,7 @@ class_name RegionLayer extends MapLayer
 ## How much of the fog lies over a region nobody has been to.
 const FOG_STRENGTH := 0.32
 const SCENERY_SIZE := 0.9
+const RELIC := Color("ffe08a")
 
 
 func _watch() -> void:
@@ -12,6 +13,7 @@ func _watch() -> void:
 			func(_region: WorldRegion, _count: int) -> void: forget())
 	_connections.add(_world.projects.changed, forget)
 	_connections.add(_world.trade.changed, forget)
+	_connections.add(_world.explorers.moved, forget)
 	_connections.add(_world.expeditions.arrived,
 			func(_settlement: Settlement, _is_new: bool) -> void: forget())
 
@@ -97,8 +99,23 @@ func _add_scenery(region: WorldRegion) -> void:
 
 # What scouts tell about.
 func _add_finds(region: WorldRegion) -> void:
+	if region.place != null and _world.get_settlement(region.hex) == null:
+		_add_place(region)
 	if region.has_river:
 		add(_library.get_plain(WorldModels.river), at(region.hex), _style.water)
 	for i in region.ores.size():
 		add(_library.get_plain(WorldModels.lump), at(region.hex).translated_local(
 				Vector3(-0.42 + 0.17 * i, 0, 0.62)), region.ores[i].map_color)
+
+
+# In front of what grows there. Relics shine until somebody takes them.
+func _add_place(region: WorldRegion) -> void:
+	var place := at(region.hex).translated_local(Vector3(-0.1, 0, 0.3))
+	if region.place.is_relic():
+		add(_library.get_plain(WorldModels.shrine), place)
+		if region.has_finds():
+			add(_library.get_plain(PlaceModels.star_piece),
+					place.translated_local(Vector3(0, 0.42, 0)), RELIC)
+	else:
+		add(_library.get_plain(WorldModels.ruined_houses), place,
+				Color.WHITE if region.has_finds() else Color(0.72, 0.72, 0.72))

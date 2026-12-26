@@ -38,6 +38,7 @@ func show_world(world: World) -> void:
 	_connections.clear()
 	_connections.add(world.scouting.returned,
 			func(_region: WorldRegion, _count: int) -> void: _update_bounds())
+	_connections.add(world.explorers.moved, _update_bounds)
 	_update_bounds()
 
 

@@ -9,11 +9,15 @@ signal settlement_picked(settlement: Settlement)
 signal wagon_built
 signal route_opened(from: Vector2i, to: Vector2i, resource: ResourceDef)
 signal route_closed(route: TradeRoute)
+signal explorers_sent(count: int, region: WorldRegion)
+signal explorers_redirected(region: WorldRegion)
+signal explorers_called_home
 signal closed
 
 const PANEL_WIDTH := 320.0
 const TRADE_TAB := 0
 const EXPEDITION_TAB := 1
+const EXPLORER_TAB := 2
 
 var _world: World
 var _view: WorldMapView
@@ -25,6 +29,7 @@ var _send_button := Button.new()
 var _visit_button := Button.new()
 var _expedition_box := ExpeditionBox.new()
 var _trade_box := TradeBox.new()
+var _explorer_box := ExplorerBox.new()
 var _tabs := TabContainer.new()
 var _back_button := Button.new()
 
@@ -64,12 +69,17 @@ func setup(view: WorldMapView) -> void:
 	_trade_box.wagon_built.connect(wagon_built.emit)
 	_trade_box.route_opened.connect(route_opened.emit)
 	_trade_box.route_closed.connect(route_closed.emit)
+	_explorer_box.sent.connect(explorers_sent.emit)
+	_explorer_box.redirected.connect(explorers_redirected.emit)
+	_explorer_box.called_home.connect(explorers_called_home.emit)
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tabs.focus_mode = Control.FOCUS_NONE
 	_tabs.add_child(_trade_box)
 	_tabs.add_child(_expedition_box)
+	_tabs.add_child(_explorer_box)
 	_tabs.set_tab_title(TRADE_TAB, "Trade")
-	_tabs.set_tab_title(EXPEDITION_TAB, "Expedition")
+	_tabs.set_tab_title(EXPEDITION_TAB, "Settle")
+	_tabs.set_tab_title(EXPLORER_TAB, "Explore")
 	_send_button.pressed.connect(func() -> void: scouts_sent.emit(_selected))
 	for label: Label in [_details_label, _status_label]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -157,23 +167,28 @@ func _refresh_scouts() -> void:
 	_status_label.visible = not _status_label.text.is_empty()
 
 
-# Trade where there are settlements, expeditions where people can go.
+# Trade where there are settlements, expeditions where people can go, explorers always.
 func _refresh_tabs() -> void:
 	var expeditions := _world.expeditions
 	var can_trade := _world.trade.is_known() and (_selected == null
 			or _world.get_settlement(_selected.hex) != null)
 	var can_go := _selected != null and expeditions.is_known() and expeditions.journey == null \
 			and not expeditions.get_way(_world.current.region, _selected).is_empty()
-	_tabs.visible = can_trade or can_go
+	var can_explore := _world.explorers.is_known()
+	_tabs.visible = can_trade or can_go or can_explore
 	_tabs.set_tab_hidden(TRADE_TAB, not can_trade)
 	_tabs.set_tab_hidden(EXPEDITION_TAB, not can_go)
+	_tabs.set_tab_hidden(EXPLORER_TAB, not can_explore)
 	# None is chosen after both were hidden.
 	if _tabs.visible and _tabs.current_tab == -1:
-		_tabs.current_tab = TRADE_TAB if can_trade else EXPEDITION_TAB
+		_tabs.current_tab = EXPLORER_TAB if can_explore \
+				else TRADE_TAB if can_trade else EXPEDITION_TAB
 	if can_trade:
 		_trade_box.refresh(_world, _selected)
 	if can_go:
 		_expedition_box.refresh(_world, _selected)
+	if can_explore:
+		_explorer_box.refresh(_world, _selected)
 
 
 # What to say when no scouts can be sent. [param is_too_far] means only the way is missing.

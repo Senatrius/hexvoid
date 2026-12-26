@@ -243,3 +243,28 @@ func test_worlds_are_open_and_offer_a_choice() -> void:
 		check(near.size() >= WorldMap.KINDS_NEAR_HOME, "a choice in world %d" % world_seed)
 		check(map.get_distances(World.HOME, false, true).size() > 20,
 				"room to look around in world %d" % world_seed)
+
+
+func test_every_world_has_something_to_find() -> void:
+	for world_seed in 12:
+		var map := WorldMap.generate(world_seed, catalog)
+		var counts: Dictionary[PlaceDef, int] = {}
+		var nearest := 1 << 30
+		var way_home := map.get_land_distances(World.HOME)
+		for region: WorldRegion in map.regions.values():
+			if region.place == null:
+				continue
+			counts[region.place] = counts.get(region.place, 0) + 1
+			check(region.place.regions.is_empty() or region.place.regions.has(region.kind),
+					"%s lies where it belongs" % region.place.id)
+			nearest = mini(nearest, way_home.get(region.hex, nearest))
+		for place: PlaceDef in catalog.places.values():
+			check(counts.has(place), "%s in world %d" % [place.id, world_seed])
+		check(nearest <= 6, "something close to home in world %d, not %d" % [world_seed, nearest])
+
+
+func test_every_place_gives_something() -> void:
+	for place: PlaceDef in catalog.places.values():
+		check(not place.goods.is_empty() or place.is_relic() or place.uncovers > 0,
+				"%s gives something" % place.id)
+		check(not place.is_relic() or place.count == 1, "%s is one of a kind" % place.id)

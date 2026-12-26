@@ -18,6 +18,7 @@ var sky_events: Dictionary[StringName, SkyEventDef] = {}
 var projects: Dictionary[StringName, ProjectDef] = {}
 var regions: Dictionary[StringName, RegionDef] = {}
 var specialities: Dictionary[StringName, SpecialityDef] = {}
+var places: Dictionary[StringName, PlaceDef] = {}
 
 
 static func load_all() -> Catalog:
@@ -52,7 +53,7 @@ func add(def: DataDef) -> void:
 			[RecipeDef, recipes], [DiscoveryDef, discoveries], [ResearchDef, research],
 			[LandmarkDef, landmarks], [TravellerDef, travellers],
 			[SkyEventDef, sky_events], [ProjectDef, projects], [RegionDef, regions],
-			[SpecialityDef, specialities]]:
+			[SpecialityDef, specialities], [PlaceDef, places]]:
 		if is_instance_of(def, kind[0]):
 			kind[1][def.id] = def
 

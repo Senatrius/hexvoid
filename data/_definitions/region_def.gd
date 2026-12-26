@@ -16,6 +16,8 @@ enum Place {
 ## Climates of the land in it, from the top down.
 @export var climates: Array[TerrainMap.Climate] = []
 @export var look := Look.BARE
+## Rations it takes to cross it.
+@export_range(1, 10) var travel_cost := 1
 ## Share of its land under mountains. Below zero it is the usual one of the climate.
 @export_range(-1.0, 0.8, 0.01) var mountain_share := -1.0
 

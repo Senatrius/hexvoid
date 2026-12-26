@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://uaebpx54ysme"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+
+[resource]
+script = ExtResource("1_place_de")
+count = 7
+min_distance = 5
+uncovers = 7
+id = &"old_watch_post"
+display_name = "Old watch post"
+description = "A tower with a map of all the land around carved into its wall"

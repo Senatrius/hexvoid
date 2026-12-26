@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ExplorerRules" format=3 uid="uid://baw8n1gnkgpt5"]
+
+[ext_resource type="Script" uid="uid://cddw2gws5nfp2" path="res://data/_definitions/rules/explorer_rules.gd" id="1_explorer"]
+[ext_resource type="Resource" uid="uid://dod8581c66nvi" path="res://data/discoveries/wayfaring.tres" id="2_wayfarin"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="4_bread"]
+[ext_resource type="Resource" uid="uid://4jnmi4mr2vgx" path="res://data/resources/meat.tres" id="5_meat"]
+
+[resource]
+script = ExtResource("1_explorer")
+discovery = ExtResource("2_wayfarin")
+ration_cost = Dictionary[ExtResource("3_resource"), float]({
+ExtResource("4_bread"): 60.0,
+ExtResource("5_meat"): 30.0
+})

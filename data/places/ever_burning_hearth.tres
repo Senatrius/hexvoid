@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://bir6mxcerht87"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="2_cold"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="3_frozen"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="4_region_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="5_modifier"]
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("5_modifier")
+stat = 11
+amount = -0.5
+
+[sub_resource type="Resource" id="Resource_bonus2"]
+script = ExtResource("5_modifier")
+stat = 5
+amount = 1.0
+targets = Array[StringName]([&"home"])
+
+[resource]
+script = ExtResource("1_place_de")
+regions = Array[ExtResource("4_region_d")]([ExtResource("2_cold"), ExtResource("3_frozen")])
+count = 1
+min_distance = 9
+modifiers = Array[ExtResource("5_modifier")]([SubResource("Resource_bonus1"), SubResource("Resource_bonus2")])
+id = &"ever_burning_hearth"
+display_name = "Ever-burning hearth"
+description = "Homes burn half as much fuel, and each has room for one more"

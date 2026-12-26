@@ -1,0 +1,72 @@
+class_name WorldPlaces extends RefCounted
+## Decides where on the map of the world there is something to find. The same world
+## and seed always give the same places.
+
+## Regions between two places at least.
+const SPACING := 3
+
+var _map: WorldMap
+var _random := RandomNumberGenerator.new()
+var _taken: Array[Vector2i] = []
+
+
+static func scatter(map: WorldMap, places_seed: int, catalog: Catalog) -> void:
+	var places := WorldPlaces.new()
+	places._map = map
+	places._random.seed = places_seed
+	var kinds := catalog.places.values()
+	# The pickiest first, or the others could take up the few spots they have.
+	kinds.sort_custom(func(a: PlaceDef, b: PlaceDef) -> bool:
+		return a.is_relic() and not b.is_relic())
+	for kind: PlaceDef in kinds:
+		if kind.is_one_near:
+			places._put_near(kind)
+	for kind: PlaceDef in kinds:
+		places._put(kind, kind.count - (1 if kind.is_one_near else 0))
+
+
+func _put(kind: PlaceDef, count: int) -> void:
+	var spots := _get_spots(kind)
+	while count > 0 and not spots.is_empty():
+		var hex: Vector2i = spots.pop_at(_random.randi_range(0, spots.size() - 1))
+		if _has_room(hex):
+			_take(hex, kind)
+			count -= 1
+
+
+func _put_near(kind: PlaceDef) -> void:
+	var way_home := _map.get_land_distances(World.HOME)
+	var nearest := RegionMap.NOWHERE
+	for hex in _get_spots(kind):
+		if _has_room(hex) and way_home.has(hex) and (nearest == RegionMap.NOWHERE
+				or way_home[hex] < way_home[nearest]):
+			nearest = hex
+	if nearest != RegionMap.NOWHERE:
+		_take(nearest, kind)
+
+
+func _take(hex: Vector2i, kind: PlaceDef) -> void:
+	_map.regions[hex].place = kind
+	_map.regions[hex].place_left = 1.0
+	_taken.append(hex)
+
+
+func _get_spots(kind: PlaceDef) -> Array[Vector2i]:
+	return _map.regions.keys().filter(func(hex: Vector2i) -> bool:
+		var region := _map.regions[hex]
+		return not region.kind.is_sea() \
+				and HexMath.distance(hex, World.HOME) >= kind.min_distance \
+				and (kind.regions.is_empty() or kind.regions.has(region.kind)) \
+				and (not kind.only_by_sea or _is_by_sea(hex)) \
+				# Where people have settled already, there is nothing left to find.
+				and region.display_name.is_empty())
+
+
+func _has_room(hex: Vector2i) -> bool:
+	return _taken.all(func(other: Vector2i) -> bool:
+		return HexMath.distance(hex, other) >= SPACING)
+
+
+func _is_by_sea(hex: Vector2i) -> bool:
+	return HexMath.neighbors(hex).any(func(near: Vector2i) -> bool:
+		return _map.regions.has(near) and _map.regions[near].kind.is_sea())

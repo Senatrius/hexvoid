@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://vre1nib60dsv"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+[ext_resource type="Resource" uid="uid://bh8sphmwlldu5" path="res://data/regions/desert.tres" id="2_desert"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="3_frozen"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="4_hot"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="6_resource"]
+[ext_resource type="Resource" uid="uid://b6qrwp0at8303" path="res://data/resources/star_iron.tres" id="7_star_iro"]
+
+[resource]
+script = ExtResource("1_place_de")
+regions = Array[ExtResource("5_region_d")]([ExtResource("2_desert"), ExtResource("3_frozen"), ExtResource("4_hot")])
+count = 5
+min_distance = 7
+goods = Dictionary[ExtResource("6_resource"), float]({
+ExtResource("7_star_iro"): 0.7
+})
+id = &"fallen_star"
+display_name = "Fallen star"
+description = "A crater full of star iron"

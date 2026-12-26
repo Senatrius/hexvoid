@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://cmjuw6utc6w51"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+[ext_resource type="Resource" uid="uid://bh8sphmwlldu5" path="res://data/regions/desert.tres" id="2_desert"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="3_hot"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="4_region_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="5_resource"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="6_glass"]
+[ext_resource type="Resource" uid="uid://8p04gf374e5u" path="res://data/resources/lens.tres" id="7_lens"]
+[ext_resource type="Resource" uid="uid://c6dcivub6bvo0" path="res://data/resources/jewelry.tres" id="8_jewelry"]
+
+[resource]
+script = ExtResource("1_place_de")
+regions = Array[ExtResource("4_region_d")]([ExtResource("2_desert"), ExtResource("3_hot")])
+count = 5
+min_distance = 7
+goods = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("6_glass"): 0.5,
+ExtResource("7_lens"): 0.4,
+ExtResource("8_jewelry"): 0.3
+})
+id = &"lost_caravan"
+display_name = "Lost caravan"
+description = "Wagons half buried by the wind, loaded with fine glass"

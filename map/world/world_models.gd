@@ -56,6 +56,30 @@ static func boat() -> ArrayMesh:
 	return model.build()
 
 
+## Walls without roofs, for whatever people left behind.
+static func ruined_houses() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.prism(Vector3.ZERO, 0.46, 0.44, 0.02, 7, P.STONE.darkened(0.12))
+	var walls: Array[Array] = [[-0.2, -0.12, 0.26, 0.26, 0.2], [-0.2, 0.08, 0.2, 0.14, 0.2],
+			[0.18, -0.1, 0.24, 0.2, -0.5], [0.2, 0.12, 0.16, 0.3, 1.1], [-0.02, 0.24, 0.2, 0.1, 0.0]]
+	for wall in walls:
+		model.box(Vector3(wall[0], 0.02, wall[1]), Vector3(wall[2], wall[3], 0.06),
+				P.WALL.darkened(0.08), wall[4])
+	model.box(Vector3(0.04, 0.02, 0.0), Vector3(0.3, 0.05, 0.05), P.DARK_WOOD, 0.7)
+	return model.build()
+
+
+## Steps and two pillars, with room for something in the middle.
+static func shrine() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.prism(Vector3.ZERO, 0.4, 0.38, 0.06, 8, P.STONE)
+	model.prism(Vector3(0, 0.06, 0), 0.28, 0.26, 0.06, 8, P.STONE.lightened(0.12))
+	for side: float in [-1.0, 1.0]:
+		model.prism(Vector3(side * 0.26, 0.06, 0), 0.05, 0.045, 0.5, 6, P.STONE.lightened(0.2))
+	model.prism(Vector3(0, 0.12, 0), 0.09, 0.11, 0.2, 6, P.STONE.darkened(0.1))
+	return model.build()
+
+
 static func leafy_woods() -> ArrayMesh:
 	return _woods(false)
 

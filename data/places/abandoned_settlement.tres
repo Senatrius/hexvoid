@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3 uid="uid://bwu8glq7twkcv"]
+
+[ext_resource type="Script" uid="uid://gxf22pu0y4me" path="res://data/_definitions/place_def.gd" id="1_place_de"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="3_planks"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="4_brick"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="5_tools"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="6_iron_bar"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="7_glass"]
+
+[resource]
+script = ExtResource("1_place_de")
+count = 9
+min_distance = 4
+is_one_near = true
+goods = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_planks"): 0.5,
+ExtResource("4_brick"): 0.5,
+ExtResource("5_tools"): 0.4,
+ExtResource("6_iron_bar"): 0.25,
+ExtResource("7_glass"): 0.2
+})
+id = &"abandoned_settlement"
+display_name = "Abandoned settlement"
+description = "Empty houses, full storerooms. Whoever lived here left in a hurry"
