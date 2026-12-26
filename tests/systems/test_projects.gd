@@ -29,6 +29,43 @@ func test_only_one_at_a_time_and_each_only_once() -> void:
 	check(projects.get_at(SITE).is_finished(), "still there")
 
 
+func test_a_project_opens_a_building() -> void:
+	game.data.building(&"barn").needs_project = wonder
+	_start()
+	var construction := game.settlement.construction
+	game.give({&"wood": 100})
+	check(not construction.is_known(game.data.building(&"barn")), "not yet")
+	projects.start(wonder, SITE, game.settlement)
+	check(not construction.is_known(game.data.building(&"barn")), "not while it is built")
+	_finish()
+	check(construction.is_known(game.data.building(&"barn")), "now")
+
+
+func test_an_aqueduct_starts_at_water_and_brings_it_along() -> void:
+	wonder.carries_water = true
+	game.with_water([SITE + Vector2i(-1, 0)])
+	_start()
+	check(not projects.can_place(wonder, Vector2i(-1, 2), game.settlement), "no water there")
+	check(projects.start(wonder, SITE, game.settlement), "at the shore")
+	check(not game.world.map.has_water(SITE + Vector2i(1, 0)), "dry while it is built")
+	_finish()
+	check(game.world.map.has_water(SITE + Vector2i(1, 0)), "water at the other end")
+	check(game.world.map.is_watered(SITE + Vector2i(2, 0)), "and next to it")
+
+
+func test_every_building_sees_further_with_a_bonus_for_it() -> void:
+	wonder.modifiers = [TestData.modifier(ModifierDef.Stat.SIGHT, 2.0)]
+	game.data.catalog.rules.exploration.camp_sight = 5
+	_start()
+	game.put(&"hut", Vector2i(3, 0))
+	projects.start(wonder, SITE, game.settlement)
+	check(not game.world.map.revealed.has(Vector2i(7, 0)), "too far")
+	_finish()
+	check(game.world.map.revealed.has(Vector2i(7, 0)), "two hexes more, at once")
+	check(game.world.map.revealed.has(Vector2i(0, 7)), "from the camp too")
+	check(not game.world.map.revealed.has(Vector2i(0, 8)), "but no further")
+
+
 func test_deliveries_go_stage_by_stage() -> void:
 	_start()
 	game.give({&"wood": 100, &"grain": 100, &"ore": 3})

@@ -56,8 +56,9 @@ func touches_town(hex: Vector2i) -> bool:
 
 func build(definition: BuildingDef, hex: Vector2i) -> BuildingInstance:
 	var building := BuildingInstance.new(definition, hex)
-	# What gathers from the land stays an outpost, wherever it stands.
-	building.is_in_town = definition.gathering == null \
+	# What gathers from the land stays an outpost, wherever it stands, and a channel
+	# doesn't make a town.
+	building.is_in_town = definition.gathering == null and not definition.carries_water \
 			and (hex == center or touches_town(hex))
 	_by_hex[hex] = building
 	changed.emit()

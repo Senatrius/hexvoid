@@ -43,6 +43,31 @@ func test_everything_can_be_built_in_some_order() -> void:
 			[], "buildings nobody can ever build")
 
 
+func test_every_project_changes_something_everywhere() -> void:
+	for project: ProjectDef in catalog.projects.values():
+		var opens_something := catalog.buildings.values().any(
+				func(building: BuildingDef) -> bool: return building.needs_project == project)
+		check(opens_something or not project.modifiers.is_empty(), "%s" % project.id)
+
+
+## A wrong number in a data file would go unnoticed otherwise.
+func test_vents_warm_cold_land_and_channels_lead_from_water() -> void:
+	var world := _start_game(3)
+	world.map.reveal_around(world.current.buildings.center, 40)
+	var sites := world.current.construction.sites
+	for building: BuildingDef in catalog.buildings.values():
+		check(building.placement_rules.all(BuildingDef.Placement.values().has),
+				"%s has rules that exist" % building.id)
+		if building.warms_land > 0:
+			check(not sites.get_sites(building).is_empty() and sites.get_sites(building).all(
+					func(hex: Vector2i) -> bool:
+						return TerrainMap.is_cold(world.map.terrain.get_climate(hex))),
+					"%s goes on cold land" % building.id)
+		if building.carries_water:
+			check(not sites.get_sites(building).is_empty() and sites.get_sites(building).all(
+					world.map.is_waterside), "%s goes next to water" % building.id)
+
+
 ## Anything in a project that nobody can make would leave it a ruin forever.
 func test_great_projects_can_be_finished() -> void:
 	var makes: Array = catalog.get_deposits()

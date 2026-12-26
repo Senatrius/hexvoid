@@ -5,8 +5,7 @@ static func has_place(discovery: DiscoveryDef, settlement: Settlement, map: Worl
 	match discovery.needs_place:
 		DiscoveryDef.Place.HOME_IN_COLD:
 			return settlement.buildings.get_homes().any(func(home: BuildingInstance) -> bool:
-				return map.get_climate(home.position) in [
-						TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD])
+				return TerrainMap.is_cold(map.get_climate(home.position)))
 		DiscoveryDef.Place.FIELD_IN_HOT:
 			return _has_planted(settlement, func(hex: Vector2i) -> bool:
 				return map.get_climate(hex) in [

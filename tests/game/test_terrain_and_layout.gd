@@ -86,8 +86,10 @@ func test_landmarks_shape_the_land() -> void:
 				check(layout.deposits[hex] == landmark.mineral, "%s holds it" % landmark.id)
 			LandmarkDef.Effect.WARM_LAND:
 				for near in HexMath.hexes_in_range(hex, landmark.reach):
-					check(not terrain.soil.has(near) or catalog.tiles[&"grain_field"].fits(
-							terrain, near, TerrainMap.Climate.TEMPERATE), "crops fit at %s" % near)
+					check(not terrain.soil.has(near) or catalog.tiles[&"grain_field"].get_obstacle(
+							terrain.ground[near], terrain.soil[near],
+							TerrainMap.Climate.TEMPERATE) == TileDef.Obstacle.NONE,
+							"crops fit at %s" % near)
 			LandmarkDef.Effect.FROZEN_LAKE:
 				check(not layout.ice.is_empty(), "ice")
 			LandmarkDef.Effect.OLD_ROAD:

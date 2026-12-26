@@ -9,6 +9,8 @@ class_name ProjectDef extends DataDef
 @export var modifiers: Array[ModifierDef] = []
 ## How far it can be seen from.
 @export var reveal_radius := 0
+## Has to touch a river or lake, and brings its water to every hex it covers.
+@export var carries_water := false
 
 
 func get_hexes(at: Vector2i) -> Array[Vector2i]:

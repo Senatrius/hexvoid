@@ -22,7 +22,14 @@ func get_landmark(definition: LandmarkDef) -> MapModel:
 	return _find(definition, definition.map_model, PlaceModels.landmark.bind(definition))
 
 
-## One hex of a great project that has no model of its own.
+## A whole great project, or null if it has neither a model nor a shape of its own.
+func get_project(definition: ProjectDef) -> MapModel:
+	if definition.map_model == null and not ProjectModels.has(definition.id):
+		return null
+	return _find(definition, definition.map_model, ProjectModels.build.bind(definition.id))
+
+
+## One hex of a great project that has nothing of its own.
 func get_project_block() -> MapModel:
 	return _find(&"project_block", null, BuildingModels.project_block)
 

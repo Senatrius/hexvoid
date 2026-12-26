@@ -57,7 +57,7 @@ static func generate(terrain: TerrainMap, layout_seed: int, catalog: Catalog) ->
 			var distance := HexMath.distance(settlement, hex)
 			return distance >= FIELD_MIN_DISTANCE and distance <= FIELD_MAX_DISTANCE \
 					and terrain.soil[hex] == TerrainMap.Soil.NORMAL \
-					and rules.starting_tile.fits(terrain, hex, terrain.get_climate(hex)) \
+					and rules.starting_tile.fits(terrain, hex) \
 					and _count_open_neighbors(terrain, hex) >= 3)
 		var ruin_hexes := open_hexes.filter(func(hex: Vector2i) -> bool:
 			return HexMath.distance(settlement, hex) == FIRST_RUIN_DISTANCE)

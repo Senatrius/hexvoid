@@ -8,6 +8,8 @@ enum Placement {
 	FOREST, ## A forest, which is cleared.
 	MOUNTAIN, ## A mountain without a cave.
 	SHORE, ## Open land next to a river or lake.
+	COLD, ## Cold or freezing land. Trees are cleared.
+	WATERWAY, ## Next to open water, or to a channel that leads to it. Trees are cleared.
 }
 
 @export var tier := 0
@@ -27,14 +29,21 @@ enum Placement {
 @export var sky_power := 0.0
 ## Travellers who can stay here at the same time. Without any, none come.
 @export var stalls := 0
-## Used up per minute: always in homes, elsewhere only while someone works there.
+## Used up per minute. Where people work, only while someone is there.
 @export var upkeep: Dictionary[ResourceDef, float] = {}
 ## Share less fuel that homes next to it burn.
 @export var warmth := 0.0
+## Thaws the land this many hexes around it and keeps it mild, as long as it gets
+## what it uses.
+@export var warms_land := 0
+## Leads water on from a river, a lake or another one next to it.
+@export var carries_water := false
 ## What it can be rebuilt into. It can only be built that way.
 @export var tier_upgrade: BuildingDef
 ## This one has to stand in the settlement first. Empty means none.
 @export var built_after: BuildingDef
+## This one has to be finished somewhere in the world first. Empty means none.
+@export var needs_project: ProjectDef
 
 @export_group("Cost")
 @export var cost: Dictionary[ResourceDef, float] = {}
@@ -68,6 +77,11 @@ func get_groups() -> Array[StringName]:
 
 func has_workers() -> bool:
 	return gathering != null or production != null
+
+
+## How far it changes the land around it.
+func get_land_reach() -> int:
+	return maxi(warms_land, 1 if carries_water else 0)
 
 
 func is_mine() -> bool:

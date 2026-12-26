@@ -46,6 +46,7 @@ func _run(seconds: float) -> void:
 		_produce(delta)
 		_settlement.steady_income.tick(delta)
 	_settlement.land.tick(seconds)
+	_settlement.land_works.tick(seconds)
 	_settlement.roads.settle(passes, seconds)
 
 

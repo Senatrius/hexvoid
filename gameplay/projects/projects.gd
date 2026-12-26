@@ -39,10 +39,13 @@ func get_at(hex: Vector2i) -> ProjectSite:
 	return null
 
 
+func is_finished(definition: ProjectDef) -> bool:
+	return _finished.any(func(site: ProjectSite) -> bool: return site.definition == definition)
+
+
 ## Whether the player can start it now.
 func is_available(definition: ProjectDef) -> bool:
-	return current == null and _discoveries.allow(definition) \
-			and _finished.all(func(site: ProjectSite) -> bool: return site.definition != definition)
+	return current == null and _discoveries.allow(definition) and not is_finished(definition)
 
 
 func get_available() -> Array[ProjectDef]:
@@ -51,10 +54,13 @@ func get_available() -> Array[ProjectDef]:
 
 # --- Building ---
 
-## Every hex it covers has to be free. Trees are cleared.
+## Every hex it covers has to be free. Trees are cleared. An aqueduct has to begin at
+## a river or lake.
 func can_place(definition: ProjectDef, hex: Vector2i, settlement: Settlement) -> bool:
 	return is_available(definition) \
-			and definition.get_hexes(hex).all(settlement.construction.sites.is_free)
+			and definition.get_hexes(hex).all(settlement.construction.sites.is_free) \
+			and (not definition.carries_water
+					or definition.get_hexes(hex).any(_map.is_waterside))
 
 
 func get_places(definition: ProjectDef, settlement: Settlement) -> Array[Vector2i]:
@@ -105,6 +111,7 @@ func deliver(resource: ResourceDef, amount: float) -> float:
 		current = null
 		_finished.append(site)
 		_give(site)
+		_update_map()
 		finished.emit(site)
 	return taken
 
@@ -146,8 +153,12 @@ func _give(site: ProjectSite) -> void:
 
 
 func _update_map() -> void:
+	var channels: Array[Vector2i] = []
 	_map.project_hexes.clear()
 	for site in get_sites():
 		for hex in site.get_hexes():
 			_map.project_hexes[hex] = true
+		if site.definition.carries_water and site.is_finished():
+			channels.append_array(site.get_hexes())
+	_map.set_land_works(&"projects", [], channels)
 	_map.land_changed.emit()

@@ -31,5 +31,5 @@ ExtResource("5_planks"): 25000.0
 modifiers = Array[ExtResource("6_modifier")]([SubResource("Resource_4"), SubResource("Resource_5")])
 id = &"engineering"
 display_name = "Engineering"
-description = "Watchtowers can become lighthouses. Lumber yards, quarries, sand pits, hunters and fishers reach 1 hex further. Bridges: carriers cross water as fast as on road"
+description = "Watchtowers can become beacons. Lumber yards, quarries, sand pits, hunters and fishers reach 1 hex further. Bridges: carriers cross water as fast as on road"
 discovery_req = Array[ExtResource("1_discover")]([ExtResource("7_construc"), ExtResource("8_roads")])

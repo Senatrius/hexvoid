@@ -34,7 +34,7 @@ func get_sites(definition: BuildingDef) -> Array[Vector2i]:
 ## Planted tiles spread out from the buildings that gather them. A forest in the
 ## way is cleared.
 func can_plant(tile: TileDef, hex: Vector2i) -> bool:
-	if not is_free(hex) or not tile.fits(_map.terrain, hex, _map.get_climate(hex)):
+	if not is_free(hex) or _map.get_obstacle(tile, hex) != TileDef.Obstacle.NONE:
 		return false
 	var gatherers := _land.get_gatherers_of(tile)
 	if gatherers.is_empty():
@@ -63,6 +63,11 @@ func _allows(rule: BuildingDef.Placement, hex: Vector2i) -> bool:
 					and not _map.deposits.has(hex) and _buildings.get_at(hex) == null
 		BuildingDef.Placement.SHORE:
 			return is_free(hex) and not _land.has_forest(hex) and _map.is_shore(hex)
+		BuildingDef.Placement.COLD:
+			# Hot springs and other vents don't count, or vents couldn't overlap.
+			return is_free(hex) and TerrainMap.is_cold(_map.terrain.get_climate(hex))
+		BuildingDef.Placement.WATERWAY:
+			return is_free(hex) and _map.is_waterside(hex)
 	return false
 
 

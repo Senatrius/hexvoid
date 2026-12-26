@@ -72,7 +72,7 @@ func _count_room_for_fields(center: Vector2i) -> float:
 		if _settlement.land.get_planted(hex) != null:
 			room += 2.0 if _settlement.land.get_gatherers(_field, hex).is_empty() else 0.0
 		elif _settlement.construction.sites.is_free(hex) and not _settlement.land.has_forest(hex) \
-				and _field.fits(_world.map.terrain, hex, _world.map.get_climate(hex)):
+				and _world.map.get_obstacle(_field, hex) == TileDef.Obstacle.NONE:
 			room += 4.0 / _settlement.land.get_expected_grow_seconds(_field, hex)
 	return room
 

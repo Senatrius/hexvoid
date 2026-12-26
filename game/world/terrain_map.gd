@@ -116,6 +116,10 @@ func has_hex(hex: Vector2i) -> bool:
 	return soil.has(hex) or mountains.has(hex) or water.has(hex)
 
 
+static func is_cold(climate: Climate) -> bool:
+	return climate == Climate.FREEZING or climate == Climate.COLD
+
+
 ## Five equal temperature bands from the top of the map down. The band is
 ## derived from the saved terrain's bounds, so no separate climate save data is needed.
 func get_climate(hex: Vector2i) -> Climate:

@@ -66,6 +66,8 @@ static func build(definition: DataDef) -> ArrayMesh:
 				model.gable(Vector3(-0.32, 0, 0.42), Vector3(0.5, 0.26, 0.34), P.GLASS, P.GLASS, 0.2)
 		&"watchtower", &"lighthouse":
 			_tower(model, definition.id == &"lighthouse")
+		&"furnace_vent":
+			_vent(model)
 		&"star_circle":
 			for i in 7:
 				var angle := TAU * i / 7.0
@@ -191,6 +193,15 @@ static func _tower(model: LowPoly, is_lighthouse: bool) -> void:
 	model.prism(Vector3(0, height + 0.05, 0), 0.14, 0.14, 0.14, 8,
 			P.FIRE.lightened(0.4) if is_lighthouse else P.WOOD)
 	model.prism(Vector3(0, height + 0.19, 0), 0.26, 0.0, 0.22, 8, P.GATHER_ROOF)
+
+
+static func _vent(model: LowPoly) -> void:
+	model.prism(Vector3.ZERO, 0.5, 0.42, 0.14, 8, P.DARK_STONE)
+	model.prism(Vector3(0, 0.14, 0), 0.32, 0.26, 0.06, 8, P.FIRE)
+	for i in 4:
+		var angle := PI / 4.0 + TAU * i / 4.0
+		model.box(Vector3(cos(angle), 0, sin(angle)) * 0.36, Vector3(0.13, 0.42, 0.13), P.STONE, -angle)
+	model.prism(Vector3(0, 0.42, 0), 0.48, 0.12, 0.16, 8, P.METAL)
 
 
 static func _logs(model: LowPoly, at: Vector3) -> void:

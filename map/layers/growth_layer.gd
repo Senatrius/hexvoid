@@ -65,8 +65,8 @@ func _add_growth(tile: TileDef, hex: Vector2i) -> void:
 	var growth := Growth.new()
 	growth.tile = tile
 	growth.hex = hex
-	growth.model = _library.get_tile(tile, vary(hex), _map.terrain.get_climate(hex)
-			in [TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD])
+	growth.model = _library.get_tile(tile, vary(hex),
+			TerrainMap.is_cold(_map.terrain.get_climate(hex)))
 	growth.shown_amount = _settlement.land.get_amount(tile, hex)
 	growth.number = add(growth.model, _get_place(growth), _get_color(growth))
 	_growing.append(growth)

@@ -1,8 +1,8 @@
 class_name Upkeep extends RefCounted
 ## What buildings use up over time: food and fuel for homes, fuel for workplaces
-## with someone in them. Takes it before anything is crafted, and remembers how
-## well supplied everyone was. A shortage slows workers down but never stops them,
-## and leaves no debt.
+## with someone in them and for whatever runs by itself. Takes it before anything is
+## crafted, and remembers how well supplied everyone was. A shortage slows workers
+## down but never stops them, and leaves no debt.
 
 ## Upkeep is taken in beats of this length.
 const BEAT_SECONDS := 1.0
@@ -159,7 +159,7 @@ func _on_changed() -> void:
 
 
 func _uses_upkeep(building: BuildingInstance) -> bool:
-	return building.definition.housing != null or building.worker_count > 0
+	return building.worker_count > 0 or not building.definition.has_workers()
 
 
 # Stand-ins are used along with the real thing, each by how much of it there is, so

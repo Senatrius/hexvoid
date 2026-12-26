@@ -19,5 +19,5 @@ ExtResource("5_silver_b"): 15000.0
 })
 id = &"optics"
 display_name = "Optics"
-description = "Glassworks can grind lenses, for observatories and lighthouses"
+description = "Glassworks can grind lenses, for observatories and beacons"
 discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_astronom"), ExtResource("7_glassblo"), ExtResource("8_goldsmit")])

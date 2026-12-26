@@ -20,6 +20,9 @@ func _watch() -> void:
 
 func _add_all() -> void:
 	for building in _settlement.buildings.get_all():
+		if building.definition.carries_water and building.definition.map_model == null:
+			_add_channel(building.position)
+			continue
 		_add_shade(building.position)
 		add(_library.get_building(building.definition), at(building.position,
 				_get_turn(building)))
@@ -38,10 +41,26 @@ func _get_turn(building: BuildingInstance) -> float:
 	return 0.0
 
 
-# Without a model of its own, one hex after the other is built up.
+# Open towards every river, lake and channel next to it.
+func _add_channel(hex: Vector2i) -> void:
+	var color := _style.water if _map.has_water(hex) else _style.tilled
+	add(_library.get_plain(LandModels.channel_middle), at(hex))
+	add(_library.get_plain(LandModels.channel_middle_water), at(hex), color)
+	for near in HexMath.neighbors(hex):
+		if _map.is_open_water(near) or _map.is_channel(near):
+			var way := get_center(near) - get_center(hex)
+			var turn := atan2(way.x, way.z)
+			add(_library.get_plain(LandModels.channel_arm), at(hex, turn))
+			add(_library.get_plain(LandModels.channel_arm_water), at(hex, turn), color)
+
+
+# Rises as it is built. Without a shape of its own, one hex after the other does.
 func _add_project(site: ProjectSite) -> void:
-	if site.definition.map_model != null:
-		add(_library.get_building(site.definition), at(site.position, 0.0,
+	var model := _library.get_project(site.definition)
+	if model != null:
+		for hex in site.get_hexes():
+			add(_library.get_plain(LandModels.paving), at(hex), _style.paving)
+		add(model, at(site.position, 0.0,
 				Vector3(1.0, maxf(site.get_progress(), PROJECT_STEP), 1.0)))
 		return
 	var hexes := site.get_hexes()

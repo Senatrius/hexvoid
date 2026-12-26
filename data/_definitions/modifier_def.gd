@@ -22,6 +22,7 @@ enum Stat {
 	ROAD_SPEED, ## Share added to how much faster carriers are on roads.
 	DISCOVERY_PRICE, ## Share added to what discoveries cost. Below zero is a discount.
 	WATER_SPEED, ## Share added to how fast carriers cross water, up to road speed.
+	SIGHT, ## Hexes added to how far a building sees.
 }
 
 @export var stat := Stat.GROWTH_SPEED

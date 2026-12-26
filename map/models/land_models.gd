@@ -119,6 +119,23 @@ static func bridge() -> ArrayMesh:
 	return model.build()
 
 
+## Low stone walls around a channel. The water in it is separate, for its colour.
+static func channel_middle() -> ArrayMesh:
+	return LowPoly.new().prism(Vector3.ZERO, 0.3, 0.27, 0.06, 6, MapPalette.STONE).build()
+
+
+static func channel_middle_water() -> ArrayMesh:
+	return LowPoly.new().prism(Vector3(0, 0.05, 0), 0.17, 0.17, 0.02, 6, Color.WHITE).build()
+
+
+static func channel_arm() -> ArrayMesh:
+	return LowPoly.new().box(Vector3(0, 0, 0.5), Vector3(0.42, 0.055, 0.74), MapPalette.STONE).build()
+
+
+static func channel_arm_water() -> ArrayMesh:
+	return LowPoly.new().box(Vector3(0, 0.045, 0.46), Vector3(0.22, 0.02, 0.86), Color.WHITE).build()
+
+
 static func _add_shade(surface: SurfaceTool, corners: Array[Vector3],
 		opacities: Array[float]) -> void:
 	for i in corners.size():

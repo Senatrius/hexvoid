@@ -20,20 +20,24 @@ var _land: Land
 var _storage: CampStorage
 var _workforce: Workforce
 var _discoveries: Discoveries
+var _projects: Projects
+var _sight: Sight
 var _rules: ExplorationRules
 # Climates with something built in them, the camp's included.
 var _settled_climates: Dictionary[TerrainMap.Climate, bool] = {}
 
 
 func _init(map: WorldMap, buildings: Buildings, land: Land, storage: CampStorage,
-		workforce: Workforce, discoveries: Discoveries, modifiers: Modifiers,
-		rules: GameRules) -> void:
+		workforce: Workforce, discoveries: Discoveries, projects: Projects,
+		modifiers: Modifiers, sight: Sight, rules: GameRules) -> void:
 	_map = map
 	_buildings = buildings
 	_land = land
 	_storage = storage
 	_workforce = workforce
 	_discoveries = discoveries
+	_projects = projects
+	_sight = sight
 	_rules = rules.exploration
 	sites = BuildingSites.new(map, buildings, land)
 	prices = Prices.new(buildings, land, modifiers)
@@ -47,6 +51,8 @@ func _init(map: WorldMap, buildings: Buildings, land: Land, storage: CampStorage
 ## to stand first does, and everything it costs has been seen before.
 func is_known(definition: BuildingDef) -> bool:
 	return _discoveries.allow(definition) and not definition.placement_rules.is_empty() \
+			and (definition.needs_project == null
+					or _projects.is_finished(definition.needs_project)) \
 			and (definition.built_after == null or _buildings.count(definition.built_after) > 0) \
 			and _storage.is_known(definition.cost if definition.first_cost.is_empty()
 					else definition.first_cost)
@@ -67,8 +73,7 @@ func build(definition: BuildingDef, hex: Vector2i) -> bool:
 	if definition.tier_upgrade != null and _map.landmarks.has(hex) \
 			and _map.landmarks[hex].effect == LandmarkDef.Effect.OLD_DELVE:
 		definition = definition.tier_upgrade
-	_buildings.build(definition, hex)
-	_map.reveal_around(hex, definition.reveal_radius)
+	_sight.look_from(_buildings.build(definition, hex))
 	return true
 
 
@@ -103,7 +108,7 @@ func rebuild(hex: Vector2i) -> bool:
 	var next := get_next_tier(hex)
 	_pay(hex, prices.get_building_cost(next, hex))
 	_buildings.rebuild(hex, next)
-	_map.reveal_around(hex, next.reveal_radius)
+	_sight.look_from(_buildings.get_at(hex))
 	return true
 
 
@@ -125,7 +130,7 @@ func plant(tile: TileDef, hex: Vector2i) -> bool:
 	_pay(hex, prices.get_tile_cost(tile, hex))
 	_storage.store_all(_land.clear(hex))
 	_land.plant(tile, hex)
-	_map.reveal_around(hex, _rules.tile_sight)
+	_sight.look_from_tile(hex)
 	return true
 
 

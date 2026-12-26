@@ -2,7 +2,7 @@ class_name WorldMap extends RefCounted
 ## The land all settlements share, what lies on it and how much of it is known.
 ## Holds no buildings and no resources.
 
-## Soil or landmarks changed what the land is worth.
+## Something changed what the land is worth, or how it looks.
 signal land_changed
 ## More of the land came into sight.
 signal sight_grew
@@ -26,9 +26,16 @@ var project_hexes: Dictionary[Vector2i, bool] = {}
 ## Set of hexes the player can see. Nothing can be done outside of it.
 var revealed: Dictionary[Vector2i, bool] = {}
 
-# Sets of hexes: rivers and lakes that froze over, and land next to open water.
+# Sets of hexes: rivers and lakes that froze over, channels, those of them that water
+# reaches, land next to water, and land that something keeps warm.
 var _frozen_water: Dictionary[Vector2i, bool] = {}
+var _channels: Dictionary[Vector2i, bool] = {}
+var _filled_channels: Dictionary[Vector2i, bool] = {}
 var _watered: Dictionary[Vector2i, bool] = {}
+var _warmed: Dictionary[Vector2i, bool] = {}
+# By whoever built them: settlements by the hex of their camp, projects by a name.
+var _warmed_by: Dictionary[Variant, Array] = {}
+var _channels_by: Dictionary[Variant, Array] = {}
 # Seconds the world has run, by which land gets better.
 var _clock := 0.0
 # How many steps each soil-improving landmark has made the land better.
@@ -73,13 +80,50 @@ func get_known_deposit(hex: Vector2i) -> ResourceDef:
 
 # --- The land ---
 
-## The climate there, except that a hot spring makes cold land around it mild.
+## The climate there, except that hot springs and vents make cold land mild.
 func get_climate(hex: Vector2i) -> TerrainMap.Climate:
 	var climate := terrain.get_climate(hex)
-	if climate in [TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD] \
-			and get_landmark_strength(hex, LandmarkDef.Effect.WARM_LAND) > 0.0:
+	if TerrainMap.is_cold(climate) and (_warmed.has(hex)
+			or get_landmark_strength(hex, LandmarkDef.Effect.WARM_LAND) > 0.0):
 		return TerrainMap.Climate.TEMPERATE
 	return climate
+
+
+## What the ground is like. The bare ground of cold land turns to soil where
+## something keeps it warm, just like around a hot spring.
+func get_ground(hex: Vector2i) -> TerrainMap.Ground:
+	var ground: TerrainMap.Ground = terrain.ground.get(hex, TerrainMap.Ground.SOIL)
+	return TerrainMap.Ground.SOIL if _warmed.has(hex) and terrain.soil.has(hex) \
+			and TerrainMap.is_cold(terrain.get_climate(hex)) else ground
+
+
+## The soil there, thawed where something keeps it warm. Water has none, which
+## counts as normal.
+func get_soil(hex: Vector2i) -> TerrainMap.Soil:
+	var soil: TerrainMap.Soil = terrain.soil.get(hex, TerrainMap.Soil.NORMAL)
+	return TerrainMap.Soil.NORMAL if soil == TerrainMap.Soil.FROZEN and _warmed.has(hex) else soil
+
+
+## What keeps a tile from growing there, whatever stands on it.
+func get_obstacle(tile: TileDef, hex: Vector2i) -> TileDef.Obstacle:
+	if not terrain.soil.has(hex):
+		return TileDef.Obstacle.SOIL
+	return tile.get_obstacle(
+			get_ground(hex), get_soil(hex), get_climate(hex), is_watered(hex))
+
+
+## Sets what one builder does to the land, replacing what it did before: which hexes
+## it keeps warm, and where it has channels.
+func set_land_works(builder: Variant, warmed: Array[Vector2i],
+		channels: Array[Vector2i]) -> void:
+	if warmed == _warmed_by.get(builder, []) and channels == _channels_by.get(builder, []):
+		return
+	_warmed_by[builder] = warmed
+	_channels_by[builder] = channels
+	_warmed = _merge(_warmed_by)
+	_channels = _merge(_channels_by)
+	_spread_water()
+	land_changed.emit()
 
 
 func is_by_mountain(hex: Vector2i) -> bool:
@@ -98,7 +142,22 @@ func is_open_water(hex: Vector2i) -> bool:
 	return terrain.water.has(hex) and not _frozen_water.has(hex)
 
 
-## Land next to open water, where things grow faster.
+## Whether there is running water: a river, a lake or a channel that leads to one.
+func has_water(hex: Vector2i) -> bool:
+	return is_open_water(hex) or _filled_channels.has(hex)
+
+
+## A channel, whether water reaches it or not.
+func is_channel(hex: Vector2i) -> bool:
+	return _channels.has(hex)
+
+
+## Whether water could be led on from next to this hex.
+func is_waterside(hex: Vector2i) -> bool:
+	return HexMath.neighbors(hex).any(has_water)
+
+
+## Land next to running water, where things grow faster.
 func is_watered(hex: Vector2i) -> bool:
 	return _watered.has(hex)
 
@@ -151,11 +210,32 @@ func _sort_water() -> void:
 	for hex in terrain.water:
 		if get_climate(hex) == TerrainMap.Climate.FREEZING:
 			_frozen_water[hex] = true
-	for hex in terrain.water:
-		if is_open_water(hex):
-			for near in HexMath.neighbors(hex):
-				if terrain.soil.has(near):
-					_watered[near] = true
+	_spread_water()
+
+
+# From rivers and lakes into every channel that hangs together with them, and from
+# there to the land next to it.
+func _spread_water() -> void:
+	_filled_channels.clear()
+	_watered.clear()
+	var wet: Array[Vector2i] = terrain.water.keys().filter(is_open_water)
+	var i := 0
+	while i < wet.size():
+		for near in HexMath.neighbors(wet[i]):
+			if terrain.soil.has(near):
+				_watered[near] = true
+			if _channels.has(near) and not _filled_channels.has(near):
+				_filled_channels[near] = true
+				wet.append(near)
+		i += 1
+
+
+static func _merge(by_builder: Dictionary[Variant, Array]) -> Dictionary[Vector2i, bool]:
+	var all: Dictionary[Vector2i, bool] = {}
+	for hexes: Array in by_builder.values():
+		for hex: Vector2i in hexes:
+			all[hex] = true
+	return all
 
 
 # Clover meadows make the land around them better over time.

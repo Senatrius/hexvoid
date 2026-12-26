@@ -17,6 +17,8 @@ enum Obstacle { NONE, CLIMATE, GROUND, SOIL }
 
 @export_group("Where")
 @export var allowed_ground: Array[TerrainMap.Ground]
+## On top of those, where there is water next to it.
+@export var allowed_watered_ground: Array[TerrainMap.Ground]
 @export var allowed_soil: Array[TerrainMap.Soil]
 @export var allowed_climate: Array[TerrainMap.Climate]
 
@@ -51,20 +53,23 @@ enum Obstacle { NONE, CLIMATE, GROUND, SOIL }
 @export var clearing_yield: Dictionary[ResourceDef, float] = {}
 
 
-## What keeps it from growing on land, whatever stands there. The climate is passed
-## in, because landmarks can change it.
-func get_obstacle(terrain: TerrainMap, hex: Vector2i, climate: TerrainMap.Climate) -> Obstacle:
+## What keeps it from growing on a kind of land.
+func get_obstacle(ground: TerrainMap.Ground, soil: TerrainMap.Soil,
+		climate: TerrainMap.Climate, is_watered := false) -> Obstacle:
 	if not allowed_climate.has(climate):
 		return Obstacle.CLIMATE
-	if not allowed_ground.has(terrain.ground.get(hex, TerrainMap.Ground.SOIL)):
+	if not allowed_ground.has(ground) \
+			and not (is_watered and allowed_watered_ground.has(ground)):
 		return Obstacle.GROUND
-	if not terrain.soil.has(hex) or not allowed_soil.has(terrain.soil[hex]):
+	if not allowed_soil.has(soil):
 		return Obstacle.SOIL
 	return Obstacle.NONE
 
 
-func fits(terrain: TerrainMap, hex: Vector2i, climate: TerrainMap.Climate) -> bool:
-	return get_obstacle(terrain, hex, climate) == Obstacle.NONE
+## Whether it grows on untouched land. For what has changed since, ask [WorldMap].
+func fits(terrain: TerrainMap, hex: Vector2i) -> bool:
+	return terrain.soil.has(hex) and get_obstacle(terrain.ground.get(hex, TerrainMap.Ground.SOIL),
+			terrain.soil[hex], terrain.get_climate(hex)) == Obstacle.NONE
 
 
 ## How fast the land lets it grow, compared to the normal speed.

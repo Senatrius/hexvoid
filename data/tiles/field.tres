@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1_5jwrw")
 allowed_ground = Array[int]([1])
+allowed_watered_ground = Array[int]([2])
 allowed_soil = Array[int]([0, 1, 2])
 allowed_climate = Array[int]([0, 1, 2])
 cost = Dictionary[ExtResource("1_bp20s"), float]({
@@ -24,6 +25,7 @@ climate_growth = Dictionary[int, float]({
 4: 0.0
 })
 soil_growth = Dictionary[int, float]({
+3: 0.0,
 0: 0.6667,
 2: 1.3333
 })

@@ -570,20 +570,26 @@ func _get_reached_hexes() -> Array[Vector2i]:
 	var building := _settlement.buildings.get_at(_hovered_hex)
 	var definition: BuildingDef = building.definition if building != null \
 			else _placing as BuildingDef
-	if definition == null or definition.gathering == null or definition.is_mine() \
-			or (building == null
+	if definition == null or (building == null
 			and not _settlement.construction.sites.can_place(definition, _hovered_hex)):
+		return hexes
+	if definition.get_land_reach() > 0:
+		return _get_known_hexes_around(_hovered_hex, definition.get_land_reach())
+	if definition.gathering == null or definition.is_mine():
 		return hexes
 	# Around land that is planted hex by hex, the whole reach matters.
 	if definition.gathering.resource_tiles.any(func(tile: TileDef) -> bool:
 			return tile.origin == TileDef.Origin.PLANTED):
-		return HexMath.hexes_in_range(_hovered_hex,
-				_settlement.land.get_reach(definition, _hovered_hex)).filter(
-				func(hex: Vector2i) -> bool:
-					return _world.map.revealed.has(hex) and hex != _hovered_hex)
+		return _get_known_hexes_around(_hovered_hex,
+				_settlement.land.get_reach(definition, _hovered_hex))
 	for spot in _settlement.land.get_spots(definition, _hovered_hex):
 		hexes.append(spot.hex)
 	return hexes
+
+
+func _get_known_hexes_around(center: Vector2i, reach: int) -> Array[Vector2i]:
+	return HexMath.hexes_in_range(center, reach).filter(func(hex: Vector2i) -> bool:
+		return _world.map.revealed.has(hex) and hex != center)
 
 
 ## Name, amount and cap, like "Grain 4.5K/10.0K", kept on one line.

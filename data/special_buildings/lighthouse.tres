@@ -25,7 +25,7 @@ ExtResource("new_lens"): 4000.0
 })
 cost_growth = 2.0
 id = &"lighthouse"
-display_name = "Lighthouse"
+display_name = "Beacon"
 map_color = Color(0.15135917, 0.7692979, 0.6607649, 1)
 map_symbol = "Lh"
 discovery_req = Array[ExtResource("5_p1rn1")]([ExtResource("new_engineering")])

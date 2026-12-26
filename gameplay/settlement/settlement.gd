@@ -10,6 +10,8 @@ var storage: CampStorage
 var land: Land
 var workforce: Workforce
 var heating: Heating
+var land_works: LandWorks
+var sight: Sight
 var upkeep: Upkeep
 var work_speed: WorkSpeed
 var stores: Stores
@@ -35,6 +37,7 @@ func _init(camp_hex: Vector2i, map: WorldMap, modifiers: Modifiers, discoveries:
 	workforce = Workforce.new(buildings, storage, modifiers, rules.workers)
 	heating = Heating.new(map, buildings, modifiers, rules.homes)
 	upkeep = Upkeep.new(buildings, storage, workforce, heating, modifiers, catalog)
+	land_works = LandWorks.new(map, buildings, upkeep)
 	work_speed = WorkSpeed.new(upkeep, modifiers, rules.buildings)
 	stores = Stores.new(buildings, modifiers, rules.transport)
 	gathering = Gathering.new(buildings, land, stores, work_speed)
@@ -47,10 +50,11 @@ func _init(camp_hex: Vector2i, map: WorldMap, modifiers: Modifiers, discoveries:
 	ways = Ways.new(map, buildings, land, roads, modifiers, goods, rules.transport)
 	production.recipe_changed.connect(ways.forget)
 	carriers = Carriers.new(buildings, storage, stores, ways, roads, production, upkeep)
-	construction = Construction.new(
-			map, buildings, land, storage, workforce, discoveries, modifiers, rules)
+	sight = Sight.new(map, buildings, modifiers, rules.exploration)
+	construction = Construction.new(map, buildings, land, storage, workforce, discoveries,
+			projects, modifiers, sight, rules)
 	upgrades = BuildingUpgrades.new(storage, construction.spending, goods, rules.buildings)
-	map.reveal_around(camp_hex, rules.exploration.camp_sight)
+	sight.look_from_all()
 
 
 ## Call with a fixed timestep. Upkeep comes before production, so homes take what
@@ -59,6 +63,7 @@ func tick(delta: float) -> void:
 	roads.tick(delta)
 	land.tick(delta)
 	upkeep.tick(delta)
+	land_works.tick(delta)
 	gathering.tick(delta)
 	mining.tick(delta)
 	carriers.tick(delta)
@@ -85,6 +90,7 @@ func to_save_data() -> Dictionary:
 		"land": land.to_save_data(),
 		"workforce": workforce.to_save_data(),
 		"upkeep": upkeep.to_save_data(),
+		"land_works": land_works.to_save_data(),
 		"stores": stores.to_save_data(),
 		"gathering": gathering.to_save_data(),
 		"mining": mining.to_save_data(),
@@ -103,6 +109,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	land.load_save_data(data.land)
 	workforce.load_save_data(data.workforce)
 	upkeep.load_save_data(data.upkeep, catalog)
+	land_works.load_save_data(data.get("land_works", {}), catalog)
 	stores.load_save_data(data.stores, catalog)
 	gathering.load_save_data(data.gathering)
 	mining.load_save_data(data.mining)

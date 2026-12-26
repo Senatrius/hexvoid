@@ -42,13 +42,13 @@ class_name MapStyle extends Resource
 
 func get_ground_color(map: WorldMap, hex: Vector2i) -> Color:
 	var climate := map.get_climate(hex)
-	match map.terrain.ground.get(hex, TerrainMap.Ground.SOIL):
+	match map.get_ground(hex):
 		TerrainMap.Ground.ROCK:
 			return icy_rock if climate == TerrainMap.Climate.FREEZING else rock
 		TerrainMap.Ground.SAND:
 			return sand
 	var color := climate_colors[climate]
-	match map.terrain.soil.get(hex, TerrainMap.Soil.NORMAL):
+	match map.get_soil(hex):
 		TerrainMap.Soil.POOR:
 			return color.lerp(poor_soil, soil_strength)
 		TerrainMap.Soil.RICH:

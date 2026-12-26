@@ -63,6 +63,8 @@ func describe_building(hex: Vector2i) -> String:
 		lines.append(definition.description)
 	if definition.housing == null and definition.pop_capacity > 0:
 		lines.append("Room for %d workers" % _settlement.workforce.get_room(definition, hex))
+	if definition.warms_land > 0 or definition.carries_water:
+		lines.append_array(_describe_land_works(building))
 	if not definition.income.is_empty():
 		lines.append("Brings %s" % CostText.per_minute(definition.income))
 	if building.needs_carrier():
@@ -74,7 +76,7 @@ func describe_field(hex: Vector2i) -> String:
 	var tile := _settlement.land.get_planted(hex)
 	var seconds := _settlement.land.get_grow_seconds(tile, hex)
 	return "%s on %s, %s land%s\n%s, %s" % [tile.display_name,
-			SOIL_NAMES[_world.map.terrain.soil[hex]],
+			SOIL_NAMES[_world.map.get_soil(hex)],
 			CLIMATE_NAMES[_world.map.get_climate(hex)].to_lower(), _describe_water(hex),
 			_describe_harvest(tile, hex),
 			"only grows when clicked" if is_inf(seconds) else "ripens in %.1f s" % seconds]
@@ -143,6 +145,17 @@ func _describe_home(building: BuildingInstance) -> PackedStringArray:
 	return lines
 
 
+func _describe_land_works(building: BuildingInstance) -> PackedStringArray:
+	var definition := building.definition
+	if definition.carries_water:
+		return ["Full of water" if _world.map.has_water(building.position)
+				else "Dry: no other channel links it to a river or lake"]
+	return ["Uses " + CostText.per_minute(definition.upkeep),
+			"Out of fuel: the land around it is cold and rests"
+			if _settlement.land_works.is_resting(definition)
+			else "The land within %d hexes is thawed and mild" % definition.warms_land]
+
+
 func _describe_production(building: BuildingInstance) -> PackedStringArray:
 	var production := _settlement.production
 	var recipe := production.get_recipe(building)
@@ -208,7 +221,7 @@ func _describe_land(hex: Vector2i, placing: DataDef) -> String:
 		lines.append("Right-click for details")
 		return "\n".join(lines)
 	lines.append("%s, %s%s%s" % [CLIMATE_NAMES[_world.map.get_climate(hex)],
-			SOIL_NAMES[_world.map.terrain.soil[hex]], _describe_ground(hex), _describe_water(hex)])
+			SOIL_NAMES[_world.map.get_soil(hex)], _describe_ground(hex), _describe_water(hex)])
 	for tile in land.tiles:
 		if tile.origin == TileDef.Origin.PLANTED:
 			lines.append("%s: %s" % [tile.display_name, _describe_prospect(tile, hex)])
@@ -242,10 +255,9 @@ func _describe_wild(tile: TileDef, hex: Vector2i) -> String:
 # What planting there would bring, or why it can't be done.
 func _describe_prospect(tile: TileDef, hex: Vector2i) -> String:
 	var climate := _world.map.get_climate(hex)
-	match tile.get_obstacle(_world.map.terrain, hex, climate):
+	match _world.map.get_obstacle(tile, hex):
 		TileDef.Obstacle.CLIMATE:
-			return "too %s to grow here" % ("cold" if climate in [
-					TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD] else "hot")
+			return "too %s to grow here" % ("cold" if TerrainMap.is_cold(climate) else "hot")
 		TileDef.Obstacle.GROUND, TileDef.Obstacle.SOIL:
 			return "nothing grows on this ground"
 	return "%s, would ripen in %.1f s" % [_describe_harvest(tile, hex),
@@ -261,7 +273,7 @@ func _describe_harvest(tile: TileDef, hex: Vector2i) -> String:
 
 
 func _describe_ground(hex: Vector2i) -> String:
-	match _world.map.terrain.ground.get(hex, TerrainMap.Ground.SOIL):
+	match _world.map.get_ground(hex):
 		TerrainMap.Ground.ROCK:
 			return ", rocky"
 		TerrainMap.Ground.SAND:

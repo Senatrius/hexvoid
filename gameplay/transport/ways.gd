@@ -216,13 +216,19 @@ func _get_step_cost(hex: Vector2i, goal: Vector2i) -> float:
 		return maxf(1.0 / _get_road_speed(), _rules.wading_step_cost
 				/ _modifiers.get_factor(ModifierDef.Stat.WATER_SPEED))
 	if not _map.terrain.has_hex(hex) or _map.terrain.mountains.has(hex) \
-			or _buildings.get_at(hex) != null or _map.project_hexes.has(hex):
+			or _is_blocked(hex) or _map.project_hexes.has(hex):
 		return INF
 	if _roads.roads.has(hex):
 		return 1.0 / _get_road_speed()
 	if _land.has_forest(hex) or _land.get_planted(hex) != null:
 		return _rules.rough_step_cost
 	return 1.0
+
+
+# Carriers step over channels.
+func _is_blocked(hex: Vector2i) -> bool:
+	var building := _buildings.get_at(hex)
+	return building != null and not building.definition.carries_water
 
 
 func _on_building_removed(hex: Vector2i) -> void:

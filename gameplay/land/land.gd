@@ -308,9 +308,7 @@ func _work_out_growth(tile: TileDef, hex: Vector2i) -> float:
 
 # Harvests per second, by the land and all bonuses but no building.
 func _get_natural_growth(tile: TileDef, hex: Vector2i) -> float:
-	# Water has no soil, so only the climate counts there.
-	var soil: TerrainMap.Soil = _map.terrain.soil.get(hex, TerrainMap.Soil.NORMAL)
-	return tile.get_land_growth(soil, _map.get_climate(hex)) \
+	return tile.get_land_growth(_map.get_soil(hex), _map.get_climate(hex)) \
 			* _modifiers.get_factor(ModifierDef.Stat.GROWTH_SPEED, tile, hex) / tile.grow_seconds
 
 

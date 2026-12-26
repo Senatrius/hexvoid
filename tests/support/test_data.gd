@@ -58,6 +58,20 @@ func add_fish() -> TileDef:
 	return fish
 
 
+## A vent that warms the land within 1 hex for 60 coal a minute.
+func add_vent() -> BuildingDef:
+	var vent := _add_building(&"vent", BuildingDef.Placement.COLD, {&"grain": 10})
+	vent.warms_land = 1
+	vent.upkeep = amounts({&"coal": 60})
+	return vent
+
+
+func add_channel() -> BuildingDef:
+	var channel := _add_building(&"channel", BuildingDef.Placement.WATERWAY, {&"grain": 10})
+	channel.carries_water = true
+	return channel
+
+
 ## A project on two hexes with two stages: 10 wood, then 20 grain and 5 ore.
 func add_project() -> ProjectDef:
 	var project := ProjectDef.new()
