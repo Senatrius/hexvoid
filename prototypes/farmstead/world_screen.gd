@@ -3,6 +3,9 @@ class_name WorldScreen extends CanvasLayer
 ## region the player picked. The map itself is a [WorldMapView].
 
 signal scouts_sent(region: WorldRegion)
+signal expedition_sent(plan: ExpeditionPlan, region: WorldRegion)
+## The player wants to see one of the settlements.
+signal settlement_picked(settlement: Settlement)
 signal closed
 
 const PANEL_WIDTH := 320.0
@@ -12,8 +15,10 @@ var _view: WorldMapView
 var _selected: WorldRegion
 var _title_label := Label.new()
 var _details_label := Label.new()
-var _scouts_label := Label.new()
+var _status_label := Label.new()
 var _send_button := Button.new()
+var _visit_button := Button.new()
+var _expedition_box := ExpeditionBox.new()
 var _back_button := Button.new()
 
 
@@ -41,13 +46,19 @@ func setup(view: WorldMapView) -> void:
 	rows.add_theme_constant_override("separation", 10)
 	margin.add_child(rows)
 	_title_label.add_theme_font_size_override("font_size", 22)
-	_send_button.focus_mode = Control.FOCUS_NONE
-	_send_button.custom_minimum_size.y = 36.0
-	_send_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for button: Button in [_send_button, _visit_button]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size.y = 36.0
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_visit_button.text = "Go to this settlement"
+	_visit_button.pressed.connect(func() -> void:
+		settlement_picked.emit(_world.get_settlement(_selected.hex)))
+	_expedition_box.sent.connect(expedition_sent.emit)
 	_send_button.pressed.connect(func() -> void: scouts_sent.emit(_selected))
-	for label: Label in [_details_label, _scouts_label]:
+	for label: Label in [_details_label, _status_label]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for child: Control in [_title_label, _details_label, _send_button, _scouts_label]:
+	for child: Control in [_title_label, _details_label, _visit_button, _send_button,
+			_status_label, _expedition_box]:
 		rows.add_child(child)
 
 
@@ -90,7 +101,16 @@ func refresh(world: World) -> void:
 	_details_label.text = "Click a region to see what is known about it.\n\n" \
 			+ "Move: WASD or middle mouse\nZoom: mouse wheel" if _selected == null \
 			else RegionText.describe(_selected)
+	# Buttons are shown in one go: hiding one for a moment would cancel a click on it.
+	_visit_button.visible = _selected != null and _world.current.region != _selected.hex \
+			and _world.get_settlement(_selected.hex) != null
 	_refresh_scouts()
+	_refresh_expedition()
+
+
+## Forgets what was packed, once it is on its way.
+func clear_plan() -> void:
+	_expedition_box.clear()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -99,7 +119,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# Shows the button in one go: hiding it for a moment would cancel a click on it.
 func _refresh_scouts() -> void:
 	var scouting := _world.scouting
 	var can_go := scouting.is_gate_open() and scouting.target == null and _selected != null \
@@ -109,18 +128,32 @@ func _refresh_scouts() -> void:
 	if steps > 0:
 		_send_button.text = "Send scouts for %s" % CostText.cost(scouting.get_cost(steps))
 		_send_button.disabled = not scouting.can_send(_selected, _world.current)
-		_scouts_label.text = "They are back in %s, also while the game is closed." \
+		_status_label.text = "They are back in %s, also while the game is closed." \
 				% RegionText.duration(scouting.get_seconds(steps))
 	else:
-		_scouts_label.text = _get_hint(can_go)
+		_status_label.text = _get_hint(can_go)
+	_status_label.visible = not _status_label.text.is_empty()
+
+
+func _refresh_expedition() -> void:
+	var expeditions := _world.expeditions
+	_expedition_box.visible = _selected != null and expeditions.is_known() \
+			and expeditions.journey == null \
+			and not expeditions.get_way(_world.current.region, _selected).is_empty()
+	if _expedition_box.visible:
+		_expedition_box.refresh(_world, _selected)
 
 
 # What to say when no scouts can be sent. [param is_too_far] means only the way is missing.
 func _get_hint(is_too_far: bool) -> String:
 	var scouting := _world.scouting
-	if scouting.target != null:
-		return "Your scouts are on their way to %s. Back in %s, also while the game is closed." \
-				% [scouting.target.display_name, RegionText.duration(scouting.seconds_left)]
+	var lines := PackedStringArray()
+	if _world.expeditions.journey != null:
+		lines.append(_describe_journey("Your wagons", _world.expeditions.journey, "There"))
+	if scouting.journey != null:
+		lines.append(_describe_journey("Your scouts", scouting.journey, "Back"))
+	if not lines.is_empty():
+		return "\n\n".join(lines)
 	if not scouting.is_gate_open():
 		return "Nobody can leave yet. That takes the %s, which can be built in your settlement." \
 				% _world.catalog.rules.world.gate.display_name
@@ -129,6 +162,12 @@ func _get_hint(is_too_far: bool) -> String:
 				+ ("." if scouting.has_boats() else ", or find a way across the sea.")
 	return "" if _selected != null \
 			else "Scouts can go to the marked regions, one party at a time."
+
+
+func _describe_journey(who: String, journey: Journey, arrival: String) -> String:
+	return "%s are on their way to %s. %s in %s, also while the game is closed." % [who,
+			_world.map.get_region(journey.get_target()).display_name, arrival,
+			RegionText.duration(journey.seconds_left)]
 
 
 func _get_open_hexes() -> Array[Vector2i]:

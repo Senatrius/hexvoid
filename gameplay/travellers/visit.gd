@@ -3,6 +3,8 @@ class_name Visit extends RefCounted
 
 var definition: TravellerDef
 var person := ""
+## Of the settlement they came to.
+var region := World.HOME
 var seconds_left := 0.0
 var wants: Dictionary[ResourceDef, float] = {}
 var gives: Dictionary[ResourceDef, float] = {}
@@ -17,7 +19,8 @@ var blessing_seconds := 0.0
 
 
 func to_save_data() -> Dictionary:
-	return {"kind": String(definition.id), "person": person, "seconds_left": seconds_left,
+	return {"kind": String(definition.id), "person": person, "region": region,
+			"seconds_left": seconds_left,
 			"wants": Amounts.to_save_data(wants), "gives": Amounts.to_save_data(gives),
 			"joins_as_worker": joins_as_worker, "reveal_hex": reveal_hex, "cave_hex": cave_hex,
 			"blessing": blessing, "blessing_seconds": blessing_seconds}

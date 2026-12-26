@@ -34,6 +34,7 @@ func _init(map_seed: int) -> void:
 	player.bought.connect(report.note_purchase)
 	world.projects.finished.connect(report.note_project)
 	world.scouting.returned.connect(report.note_scouts)
+	world.expeditions.arrived.connect(report.note_settlers)
 
 
 func play(until: float) -> void:

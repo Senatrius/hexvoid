@@ -10,7 +10,8 @@ static func get_hint(world: World, placing: DataDef) -> String:
 				placing.display_name.to_lower(),
 				"Orange marks what its workers can reach. " if placing is BuildingDef
 				and placing.gathering != null else ""]
-	var opening := _get_opening_hint(world)
+	var opening := _get_opening_hint(world) if world.current.region == World.HOME \
+			else _get_settler_hint(world.current)
 	return _get_later_hint(world) if opening.is_empty() else opening
 
 
@@ -32,6 +33,13 @@ static func _get_opening_hint(world: World) -> String:
 			return "Your worker is idle. Click the farmstead, then + on the right."
 		return "Your worker can explore the ancient ruins. Click them."
 	return ""
+
+
+# Settlers know what to do, but not what this land allows.
+static func _get_settler_hint(settlement: Settlement) -> String:
+	return "" if not settlement.buildings.get_workplaces().is_empty() \
+			else "Your settlers have arrived. Give them work: a farmstead, a lumber yard, hunters " \
+			+ "or fishers, whatever this land allows. The World button leads back home."
 
 
 static func _get_later_hint(world: World) -> String:

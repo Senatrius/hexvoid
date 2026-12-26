@@ -9,10 +9,8 @@ signal returned(region: WorldRegion)
 
 ## Where they are going, or null while nobody is out.
 var target: WorldRegion
-var seconds_left := 0.0
-var seconds_total := 0.0
-## The regions they pass, their own first and the target last.
-var way: Array[Vector2i] = []
+## There and back.
+var journey: Journey
 
 var _map: WorldMap
 var _rules: WorldRules
@@ -54,7 +52,12 @@ func get_cost(steps: int) -> Dictionary[ResourceDef, float]:
 
 
 func get_seconds(steps: int) -> float:
-	return steps * _rules.scout_minutes * 60.0 / (_rules.boat_speed if has_boats() else 1.0)
+	return steps * _rules.scout_minutes * 60.0 / get_speed()
+
+
+## How fast people travel through the world, compared to going on foot.
+func get_speed() -> float:
+	return _rules.boat_speed if has_boats() else 1.0
 
 
 func can_send(region: WorldRegion, settlement: Settlement) -> bool:
@@ -66,48 +69,35 @@ func can_send(region: WorldRegion, settlement: Settlement) -> bool:
 func send(region: WorldRegion, settlement: Settlement) -> bool:
 	if not can_send(region, settlement):
 		return false
-	way = get_way(region, settlement.region)
+	var way := get_way(region, settlement.region)
 	settlement.storage.pay(get_cost(way.size() - 1))
-	seconds_total = get_seconds(way.size() - 1)
-	seconds_left = seconds_total
+	journey = Journey.new(way, get_seconds(way.size() - 1))
 	target = region
 	left.emit()
 	return true
 
 
-## How far they are, from 0.0 when they leave to 1.0 when they are back.
-func get_progress() -> float:
-	return 0.0 if target == null else clampf(1.0 - seconds_left / seconds_total, 0.0, 1.0)
-
-
 ## Also for time away.
 func tick(world: World, delta: float) -> void:
-	if target == null:
-		return
-	seconds_left -= delta
-	if seconds_left > 0.0:
+	if journey == null or not journey.tick(delta):
 		return
 	var region := target
 	region.is_scouted = true
-	var sent_from := world.get_settlement(way[0])
+	var sent_from := world.get_settlement(journey.get_start())
 	if sent_from != null:
 		sent_from.storage.store_all(_rules.scout_reward)
 	target = null
-	way = []
+	journey = null
 	returned.emit(region)
 
 
 func to_save_data() -> Dictionary:
-	if target == null:
-		return {}
-	return {"target": target.hex, "seconds_left": seconds_left, "seconds_total": seconds_total,
-			"way": way}
+	return {} if journey == null else journey.to_save_data()
 
 
 func load_save_data(data: Dictionary) -> void:
-	if data.is_empty() or _map.get_region(data.target) == null:
+	if data.is_empty():
 		return
-	target = _map.get_region(data.target)
-	seconds_left = data.seconds_left
-	seconds_total = data.seconds_total
-	way.assign(data.way)
+	journey = Journey.from_save_data(data, _map)
+	if journey != null:
+		target = _map.get_region(journey.get_target())

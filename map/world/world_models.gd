@@ -23,6 +23,29 @@ static func town() -> ArrayMesh:
 	return model.build()
 
 
+## A young settlement: a few houses and a fire.
+static func village() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.prism(Vector3(0, 0, -0.1), 0.62, 0.6, 0.02, 6, P.STRAW.darkened(0.15),
+			LandModels.HEX_TURN)
+	model.house(Vector3(-0.28, 0, -0.32), Vector3(0.3, 0.22, 0.24), P.WALL, P.HOME_ROOF, 0.3)
+	model.house(Vector3(0.24, 0, -0.34), Vector3(0.28, 0.2, 0.22), P.WALL, P.HOME_ROOF, -0.4)
+	model.house(Vector3(-0.3, 0, 0.14), Vector3(0.26, 0.18, 0.22), P.WOOD, P.CRAFT_ROOF, -0.2)
+	model.prism(Vector3(0.14, 0, 0.04), 0.07, 0.0, 0.16, 5, P.FIRE)
+	return model.build()
+
+
+## With a cloth over it and wheels on both sides.
+static func wagon() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.box(Vector3(0, 0.07, 0), Vector3(0.34, 0.08, 0.18), P.WOOD)
+	model.gable(Vector3(0, 0.15, 0), Vector3(0.3, 0.16, 0.2), P.CLOTH, P.CLOTH.darkened(0.1))
+	for x: float in [-0.11, 0.11]:
+		for z: float in [-0.11, 0.11]:
+			model.box(Vector3(x, 0.0, z), Vector3(0.1, 0.1, 0.03), P.DARK_WOOD)
+	return model.build()
+
+
 static func leafy_woods() -> ArrayMesh:
 	return _woods(false)
 

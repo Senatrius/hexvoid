@@ -23,5 +23,5 @@ name_starts = PackedStringArray("Dust", "Ember", "Glass", "Scorch", "Bone")
 name_ends = PackedStringArray("sand", "waste", "dune", "sea", "flats")
 id = &"desert"
 display_name = "Desert"
-description = "Sand as far as the eye can see. No wood, and no food away from rivers"
+description = "Sand as far as the eye can see, and few trees. No grain grows, so bring some"
 map_color = Color(0.8, 0.69, 0.48, 1)

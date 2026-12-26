@@ -8,6 +8,12 @@
 [ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="6_bread"]
 [ext_resource type="Resource" uid="uid://4jnmi4mr2vgx" path="res://data/resources/meat.tres" id="7_meat"]
 [ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="8_knowledg"]
+[ext_resource type="Resource" uid="uid://crp6ynj8gyhad" path="res://data/discoveries/colonising.tres" id="new_colonising"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="new_planks"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="new_tools"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="new_grain"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="new_wood"]
 
 [resource]
 script = ExtResource("1_world_ru")
@@ -20,4 +26,20 @@ ExtResource("7_meat"): 10000.0
 })
 scout_reward = Dictionary[ExtResource("5_resource"), float]({
 ExtResource("8_knowledg"): 30000.0
+})
+settling_discovery = ExtResource("new_colonising")
+wagon_cost = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("new_planks"): 500.0
+})
+travel_food = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("6_bread"): 500.0
+})
+founding_cost = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("new_planks"): 60000.0,
+ExtResource("new_brick"): 60000.0,
+ExtResource("new_tools"): 40000.0
+})
+settler_supplies = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("new_grain"): 5000.0,
+ExtResource("new_wood"): 1000.0
 })

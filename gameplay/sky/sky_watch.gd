@@ -2,9 +2,9 @@ class_name SkyWatch extends RefCounted
 ## Eclipses, comets and falling stars, one at a time. They only happen while the
 ## game is played and someone watches the sky, and missing one costs nothing.
 ##
-## The strongest building with [member BuildingDef.sky_power] decides how much they
-## are worth: rewards are that many times bigger, and lasting events last that many
-## times longer.
+## The strongest building with [member BuildingDef.sky_power] in the whole world
+## decides how much they are worth: rewards are that many times bigger, and lasting
+## events last that many times longer.
 ##
 ## The world is passed in and never kept, so the two don't keep each other alive.
 
@@ -17,6 +17,8 @@ var seconds_left := 0.0
 var seconds_to_next := 0.0
 ## Set of hexes where pieces of a shower lie.
 var pieces: Dictionary[Vector2i, bool] = {}
+## The settlement whose land they fell on.
+var pieces_region := World.HOME
 var rng := RandomNumberGenerator.new()
 
 var _events: Array[SkyEventDef] = []
@@ -38,7 +40,7 @@ func tick(world: World, delta: float) -> void:
 		if seconds_left <= 0.0:
 			end()
 		return
-	if world.current == null or get_power(world.current) <= 0.0 or _events.is_empty():
+	if world.current == null or get_power(world) <= 0.0 or _events.is_empty():
 		return
 	seconds_to_next -= delta
 	if seconds_to_next <= 0.0:
@@ -47,12 +49,18 @@ func tick(world: World, delta: float) -> void:
 		start(_events[rng.rand_weighted(weights)], world)
 
 
-## How well a settlement watches the sky. 0.0 means not at all.
-static func get_power(settlement: Settlement) -> float:
+## How well the sky is watched. 0.0 means not at all.
+static func get_power(world: World) -> float:
 	var power := 0.0
-	for building in settlement.buildings.get_all():
-		power = maxf(power, building.definition.sky_power)
+	for settlement in world.settlements:
+		for building in settlement.buildings.get_all():
+			power = maxf(power, building.definition.sky_power)
 	return power
+
+
+## Pieces on the land of one settlement.
+func get_pieces_in(region: Vector2i) -> Array[Vector2i]:
+	return pieces.keys() if region == pieces_region else [] as Array[Vector2i]
 
 
 func start(event: SkyEventDef, world: World) -> void:
@@ -61,7 +69,7 @@ func start(event: SkyEventDef, world: World) -> void:
 	seconds_left = event.seconds
 	match event.kind:
 		SkyEventDef.Kind.LASTING:
-			seconds_left *= maxf(get_power(world.current), 1.0)
+			seconds_left *= maxf(get_power(world), 1.0)
 			_bonuses.set_source(Bonuses.Source.SKY, event.id, event.modifiers)
 		SkyEventDef.Kind.SHOWER:
 			_drop_pieces(event.pieces, world)
@@ -88,28 +96,28 @@ func get_progress() -> float:
 func catch_star(world: World) -> bool:
 	if current == null or current.kind != SkyEventDef.Kind.CATCH:
 		return false
-	world.current.storage.store_all(get_reward(current, world.current))
+	world.current.storage.store_all(get_reward(current, world))
 	end()
 	return true
 
 
 ## Picks up a piece of a shower. The last one ends it.
 func collect(hex: Vector2i, world: World) -> bool:
-	if not pieces.erase(hex):
+	if world.current.region != pieces_region or not pieces.erase(hex):
 		return false
-	world.current.storage.store_all(get_reward(current, world.current))
+	world.current.storage.store_all(get_reward(current, world))
 	collected.emit(hex)
 	if pieces.is_empty():
 		end()
 	return true
 
 
-## What one catch or one piece gives a settlement now.
-func get_reward(event: SkyEventDef, settlement: Settlement) -> Dictionary[ResourceDef, float]:
+## What one catch or one piece gives the settlement the player looks at.
+func get_reward(event: SkyEventDef, world: World) -> Dictionary[ResourceDef, float]:
 	var reward: Dictionary[ResourceDef, float] = {}
 	for resource in event.reward:
-		reward[resource] = ceilf(event.reward[resource] * get_power(settlement)
-				* settlement.storage.get_capacity(resource))
+		reward[resource] = ceilf(event.reward[resource] * get_power(world)
+				* world.current.storage.get_capacity(resource))
 	return reward
 
 
@@ -128,6 +136,7 @@ func load_save_data(data: Dictionary) -> void:
 
 # Anywhere in sight, mountains included: they are only picked up, not built on.
 func _drop_pieces(count: int, world: World) -> void:
+	pieces_region = world.current.region
 	var camp := world.current.buildings.center
 	var hexes := HexMath.hexes_in_range(camp, _rules.shower_distance).filter(
 			func(hex: Vector2i) -> bool: return hex != camp and world.current.map.revealed.has(hex))

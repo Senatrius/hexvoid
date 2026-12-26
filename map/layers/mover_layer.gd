@@ -15,7 +15,7 @@ func _process(delta: float) -> void:
 func _add_all() -> void:
 	_add_carriers()
 	_add_travellers()
-	for hex in _world.sky.pieces:
+	for hex in _world.sky.get_pieces_in(_settlement.region):
 		add(_library.get_plain(PlaceModels.star_piece), at(hex), STAR_PIECE)
 
 
@@ -40,7 +40,7 @@ func _add_carriers() -> void:
 
 # Next to the markets, as many as there are stalls.
 func _add_travellers() -> void:
-	var left := _world.visits.here.size()
+	var left := _world.visits.get_visits_in(_settlement.region).size()
 	for building in _settlement.buildings.get_all():
 		for stall in mini(building.definition.stalls, left):
 			left -= 1

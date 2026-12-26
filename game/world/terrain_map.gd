@@ -62,8 +62,10 @@ var _top_row := 1 << 30
 var _bottom_row := -(1 << 30)
 
 
+## [param changes] replaces some of the [constant BAND_SHARES], by climate.
 static func generate(all_hexes: Array[Vector2i], map_seed: int,
-		bands_of_climate := CLIMATE_ORDER) -> TerrainMap:
+		bands_of_climate := CLIMATE_ORDER, changes: Dictionary[Climate, Dictionary] = {},
+		has_water := true) -> TerrainMap:
 	var map := TerrainMap.new()
 	map.climates = bands_of_climate
 	var height := _sample_noise(all_hexes, map_seed + 2)
@@ -73,14 +75,18 @@ static func generate(all_hexes: Array[Vector2i], map_seed: int,
 	for hex in all_hexes:
 		tree_cover[hex] += fertility[hex] * FOREST_SOIL_PULL
 	var bands := _split_into_bands(all_hexes, map.climates)
+	var shares: Dictionary[Climate, Dictionary] = {}
+	for climate in map.climates:
+		shares[climate] = BAND_SHARES[climate].merged(changes.get(climate, {}), true)
 	# Place every mountain before classifying adjacent ground, including across
 	# temperature-band borders. This avoids order-dependent rocky edges.
 	for climate in map.climates:
 		var mountain_noise := fine_height if climate == Climate.COLD else height
-		map._fill_mountains(bands[climate], BAND_SHARES[climate], mountain_noise)
-	map._add_water(all_hexes, height)
+		map._fill_mountains(bands[climate], shares[climate], mountain_noise)
+	if has_water:
+		map._add_water(all_hexes, height)
 	for climate in map.climates:
-		map._fill_band(bands[climate], BAND_SHARES[climate], fertility, tree_cover)
+		map._fill_band(bands[climate], shares[climate], fertility, tree_cover)
 	return map
 
 

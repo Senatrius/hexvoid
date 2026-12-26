@@ -25,7 +25,8 @@ const LANDMARK_MIN_DISTANCE := 6
 const LANDMARK_SPACING := 5
 
 var settlement_hex: Vector2i
-var field_hex: Vector2i
+## NOWHERE on land where no field grows.
+var field_hex := RegionMap.NOWHERE
 ## Set of hexes with unexplored ruins.
 var ruins: Dictionary[Vector2i, bool] = {}
 ## What every cave holds. The player only learns this by exploring.
@@ -37,38 +38,32 @@ var old_roads: Array[Vector2i] = []
 var ice: Array[Vector2i] = []
 
 
-## Places different landmarks, picked by weight. A crater changes its hex into a cave, and an oasis
+## For the first settlement, on land with a bit of everything. Places different
+## landmarks, picked by weight. A crater changes its hex into a cave, and an oasis
 ## makes the soil around it rich, so this changes [param terrain].
 static func generate(terrain: TerrainMap, layout_seed: int, catalog: Catalog) -> StartingLayout:
-	var rules := catalog.rules.exploration
+	var minerals := catalog.get_deposits()
+	return _make(terrain, layout_seed, catalog, minerals, minerals.filter(
+			func(mineral: ResourceDef) -> bool: return mineral.is_mandatory),
+			catalog.rules.exploration.landmarks_per_map)
+
+
+## For land with only some minerals, and every one of them.
+static func generate_for_region(terrain: TerrainMap, layout_seed: int, catalog: Catalog,
+		minerals: Array[ResourceDef]) -> StartingLayout:
+	return _make(terrain, layout_seed, catalog, minerals, minerals,
+			catalog.rules.world.landmarks_per_region)
+
+
+static func _make(terrain: TerrainMap, layout_seed: int, catalog: Catalog,
+		minerals: Array[ResourceDef], mandatory: Array[ResourceDef],
+		landmark_count: int) -> StartingLayout:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = layout_seed
 	var open_hexes: Array[Vector2i] = terrain.soil.keys().filter(
 			func(hex: Vector2i) -> bool: return not terrain.forests.has(hex))
 	var layout := StartingLayout.new()
-
-	# Trying camps in random order finds one that has a usable field in range.
-	for settlement in _with_water_first(terrain, _shuffled(open_hexes, rng)):
-		if HexMath.distance(settlement, Vector2i.ZERO) > SETTLEMENT_MAX_DISTANCE \
-				or _count_open_neighbors(terrain, settlement) < 3 \
-				or _count_trees_near(terrain, settlement) < MIN_TREES:
-			continue
-		var fields := open_hexes.filter(func(hex: Vector2i) -> bool:
-			var distance := HexMath.distance(settlement, hex)
-			return distance >= FIELD_MIN_DISTANCE and distance <= FIELD_MAX_DISTANCE \
-					and terrain.soil[hex] == TerrainMap.Soil.NORMAL \
-					and rules.starting_tile.fits(terrain, hex) \
-					and _count_open_neighbors(terrain, hex) >= 3)
-		var ruin_hexes := open_hexes.filter(func(hex: Vector2i) -> bool:
-			return HexMath.distance(settlement, hex) == FIRST_RUIN_DISTANCE)
-		if fields.is_empty() or ruin_hexes.size() < 2:
-			continue
-		layout.settlement_hex = settlement
-		layout.field_hex = fields[rng.randi_range(0, fields.size() - 1)]
-		ruin_hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-			return HexMath.distance(a, layout.field_hex) > HexMath.distance(b, layout.field_hex))
-		layout.ruins[ruin_hexes[0]] = true
-		break
+	layout._place_camp(terrain, open_hexes, catalog.rules.exploration.starting_tile, rng)
 
 	for hex in _shuffled(open_hexes, rng):
 		if layout.ruins.size() >= RUIN_COUNT:
@@ -78,10 +73,53 @@ static func generate(terrain: TerrainMap, layout_seed: int, catalog: Catalog) ->
 					return HexMath.distance(hex, ruin) >= RUIN_SPACING):
 			layout.ruins[hex] = true
 
-	_fill_caves(layout, terrain, catalog.get_deposits(), rng)
-	_place_landmarks(
-			layout, terrain, catalog.landmarks.values(), rules.landmarks_per_map, rng)
+	_fill_caves(layout, terrain, minerals, mandatory, rng)
+	_place_landmarks(layout, terrain, catalog.landmarks.values(), landmark_count, rng)
 	return layout
+
+
+# Trying camps in random order finds one that has a usable field in range. Harsh land
+# may have none, or no trees, so it makes do with less until something fits.
+func _place_camp(terrain: TerrainMap, open_hexes: Array[Vector2i], field: TileDef,
+		rng: RandomNumberGenerator) -> void:
+	var hexes := _with_water_first(terrain, _shuffled(open_hexes, rng))
+	for wants: Array in [[true, true], [true, false], [false, true], [false, false]]:
+		for hex in hexes:
+			if HexMath.distance(hex, Vector2i.ZERO) <= SETTLEMENT_MAX_DISTANCE \
+					and _count_open_neighbors(terrain, hex) >= 3 \
+					and (not wants[1] or _count_trees_near(terrain, hex) >= MIN_TREES) \
+					and _try_camp(terrain, hex, open_hexes, field, wants[0], rng):
+				return
+	# Not even open ground near the middle: the closest there is.
+	hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return HexMath.distance(a, Vector2i.ZERO) < HexMath.distance(b, Vector2i.ZERO))
+	for hex in hexes:
+		if _count_open_neighbors(terrain, hex) >= 3:
+			settlement_hex = hex
+			return
+	settlement_hex = hexes[0]
+
+
+# Settles there unless the field it needs is missing.
+func _try_camp(terrain: TerrainMap, camp: Vector2i, open_hexes: Array[Vector2i],
+		field: TileDef, needs_field: bool, rng: RandomNumberGenerator) -> bool:
+	var fields := open_hexes.filter(func(hex: Vector2i) -> bool:
+		var distance := HexMath.distance(camp, hex)
+		return distance >= FIELD_MIN_DISTANCE and distance <= FIELD_MAX_DISTANCE \
+				and terrain.soil[hex] == TerrainMap.Soil.NORMAL \
+				and field.fits(terrain, hex) \
+				and _count_open_neighbors(terrain, hex) >= 3)
+	var ruin_hexes := open_hexes.filter(func(hex: Vector2i) -> bool:
+		return HexMath.distance(camp, hex) == FIRST_RUIN_DISTANCE)
+	if ruin_hexes.size() < 2 or (needs_field and fields.is_empty()):
+		return false
+	settlement_hex = camp
+	if not fields.is_empty():
+		field_hex = fields[rng.randi_range(0, fields.size() - 1)]
+	ruin_hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return HexMath.distance(a, field_hex) > HexMath.distance(b, field_hex))
+	ruins[ruin_hexes[0]] = true
+	return true
 
 
 static func _place_landmarks(layout: StartingLayout, terrain: TerrainMap,
@@ -151,18 +189,21 @@ static func _find_old_road(layout: StartingLayout, terrain: TerrainMap, start: V
 	return best
 
 
-# Every map is sure to have some minerals, the basic ones within a certain distance
-# of the camp, so finding them never takes forever. Chance fills the other caves.
+# Every map is sure to have the [param mandatory] minerals, the basic ones within a
+# certain distance of the camp, so finding them never takes forever. Chance fills the
+# other caves with any of [param minerals].
 static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
-		minerals: Array[ResourceDef], rng: RandomNumberGenerator) -> void:
+		minerals: Array[ResourceDef], mandatory: Array[ResourceDef],
+		rng: RandomNumberGenerator) -> void:
 	if minerals.is_empty():
 		return
 	var free := _shuffled(terrain.mountains.keys(), rng)
 	var weights := PackedFloat32Array()
 	for mineral in minerals:
-		weights.append(mineral.occurance)
-	var contents := minerals.filter(
-			func(mineral: ResourceDef) -> bool: return mineral.is_mandatory)
+		# Some are only found where something special put them, and there they are common.
+		weights.append(mineral.occurance if mineral.occurance > 0.0 \
+				or not mandatory.has(mineral) else 1.0)
+	var contents := mandatory.duplicate()
 	# Those with a limit choose first, or chance could use up the caves in range.
 	contents.sort_custom(func(a: ResourceDef, b: ResourceDef) -> bool:
 		return a.max_camp_distance > 0 and (b.max_camp_distance == 0

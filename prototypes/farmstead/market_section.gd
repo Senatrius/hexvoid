@@ -16,7 +16,7 @@ func _init() -> void:
 
 
 func refresh(world: World) -> void:
-	var here := world.visits.here
+	var here := world.visits.get_visits_in(world.current.region)
 	var stalls := TravellerVisits.get_stall_count(world.current)
 	_status.text = "Nobody is here right now. Travellers come by while you play." if here.is_empty() \
 			else "%d of %d stalls taken" % [here.size(), stalls]

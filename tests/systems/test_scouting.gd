@@ -41,7 +41,7 @@ func test_scouts_take_food_and_come_back_with_news() -> void:
 	check_near(game.get_amount(&"grain"), grain - 10.0, "food")
 	scouting.tick(game.world, 9 * MINUTE)
 	check(not _region(EAST).is_scouted, "still away")
-	check_near(scouting.get_progress(), 0.9, "nearly back")
+	check_near(scouting.journey.get_progress(), 0.9, "nearly back")
 	scouting.tick(game.world, 2 * MINUTE)
 	check(_region(EAST).is_scouted, "back")
 	check_equal(news, [_region(EAST)], "told once")
@@ -69,7 +69,7 @@ func test_further_takes_longer_and_costs_more() -> void:
 	check(not scouting.can_send(_region(FAR_EAST), game.settlement), "nobody knows the way")
 	_region(EAST).is_scouted = true
 	scouting.send(_region(FAR_EAST), game.settlement)
-	check_near(scouting.seconds_total, 20 * MINUTE, "twice as long")
+	check_near(scouting.journey.seconds_total, 20 * MINUTE, "twice as long")
 	check_near(game.get_amount(&"grain"), 80.0, "twice the food")
 
 
@@ -85,7 +85,7 @@ func test_boats_cross_the_sea_and_are_faster() -> void:
 	game.give({&"knowledge": 10})
 	game.world.discoveries.make(rules.boat_discovery, game.settlement.storage)
 	check(scouting.send(_region(FAR_EAST), game.settlement), "with boats")
-	check_near(scouting.seconds_total, 10 * MINUTE, "twice as fast")
+	check_near(scouting.journey.seconds_total, 10 * MINUTE, "twice as fast")
 
 
 func test_scouts_travel_while_the_game_is_closed() -> void:
@@ -93,7 +93,7 @@ func test_scouts_travel_while_the_game_is_closed() -> void:
 	scouting.send(_region(EAST), game.settlement)
 	var loaded := World.from_save_data(game.world.to_save_data(), game.data.catalog)
 	check_equal(loaded.scouting.target.hex, EAST, "still on their way")
-	check_equal(loaded.scouting.way, scouting.way, "the same way")
+	check_equal(loaded.scouting.journey.way, scouting.journey.way, "the same way")
 	loaded.pass_time(HOUR)
 	check(loaded.map.get_region(EAST).is_scouted, "back")
 	check(loaded.scouting.target == null, "and free to leave again")

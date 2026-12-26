@@ -14,6 +14,7 @@ script = ExtResource("1_region_d")
 place = 1
 climates = Array[int]([0, 1])
 look = 4
+mountain_share = 0.4
 soil_weights = Dictionary[int, float]({
 0: 3.0,
 1: 1.0

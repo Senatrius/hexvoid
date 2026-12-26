@@ -1,7 +1,7 @@
 class_name MapLayer extends ModelBatch
 ## One kind of thing on the map. Drawn once and kept, until something it shows
 ## changes: a layer connects what matters to it to [method forget]. Only reads the
-## game.
+## game. Can be told to show another settlement at any time.
 
 var _world: World
 var _settlement: Settlement
@@ -9,6 +9,8 @@ var _map: RegionMap
 var _library: ModelLibrary
 var _style: MapStyle
 var _is_old := false
+# To whatever is on screen now.
+var _connections := Connections.new()
 
 
 func setup(library: ModelLibrary, style: MapStyle) -> void:
@@ -20,6 +22,7 @@ func show_world(world: World) -> void:
 	_world = world
 	_settlement = world.current
 	_map = world.current.map
+	_connections.clear()
 	_watch()
 	forget()
 
@@ -37,7 +40,7 @@ func _process(_delta: float) -> void:
 		show_all()
 
 
-## Connects what the layer depends on.
+## Connects what the layer depends on, through [member _connections].
 func _watch() -> void:
 	pass
 

@@ -95,6 +95,7 @@ func add_regions() -> void:
 		kind.display_name = String(id)
 		kind.name_starts = ["North", "South", "East", "West", "Far"]
 		kind.name_ends = ["ham", "ton", "ford", "dale", "wick"]
+		kind.climates = [TerrainMap.Climate.TEMPERATE]
 		kind.ores = [resource(&"ore"), resource(&"coal")]
 		kind.fewest_ores = 1
 		kind.most_ores = 2
@@ -109,6 +110,7 @@ func add_regions() -> void:
 	catalog.add(speciality)
 	var rules := catalog.rules.world
 	rules.radius = 3
+	rules.region_size = 200
 	rules.sea_share = 0.0
 	rules.highland_share = 0.0
 	rules.scout_minutes = 10.0

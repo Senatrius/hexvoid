@@ -1,6 +1,6 @@
 class_name MapView extends HexView
-## Shows the settlement the player looks at in 3D and reports clicks on it. Each layer draws one kind of
-## thing. Only reads the game and never changes it.
+## Shows the settlement the player looks at in 3D and reports clicks on it. Each layer
+## draws one kind of thing. Only reads the game and never changes it.
 ##
 ## The light is in map_view.tscn, the colours are in map_style.tres.
 
@@ -33,6 +33,8 @@ var selected_hex: Variant = null: # Vector2i, or null.
 			_labels.selected = value
 
 var _map: RegionMap
+# To the settlement on screen.
+var _connections := Connections.new()
 
 @onready var _sun: DirectionalLight3D = %Sun
 
@@ -41,17 +43,19 @@ func _ready() -> void:
 	_setup_layers(ModelLibrary.new(style), style)
 
 
+## Call again when the player looks at another settlement.
 func show_world(world: World) -> void:
 	_map = world.current.map
 	for layer in _get_layers():
 		layer.show_world(world)
 	_labels.show_world(world)
 	var settlement := world.current
-	settlement.land.gathered.connect(_markers.flash.bind(GATHER_FLASH))
-	settlement.mining.produced.connect(_markers.flash.bind(CLICK_FLASH))
-	settlement.production.produced.connect(_markers.flash.bind(CLICK_FLASH))
-	world.current.exploration.explored.connect(_markers.flash.bind(GATHER_FLASH))
-	world.sky.collected.connect(_markers.flash.bind(GATHER_FLASH))
+	_connections.clear()
+	for gathered: Signal in [settlement.land.gathered, settlement.exploration.explored,
+			world.sky.collected]:
+		_connections.add(gathered, _markers.flash.bind(GATHER_FLASH))
+	for made: Signal in [settlement.mining.produced, settlement.production.produced]:
+		_connections.add(made, _markers.flash.bind(CLICK_FLASH))
 
 
 ## Shows that a click on a hex did something.

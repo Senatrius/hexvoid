@@ -25,5 +25,5 @@ name_starts = PackedStringArray("Frost", "Ice", "Snow", "White", "Winter")
 name_ends = PackedStringArray("mere", "holm", "reach", "fell", "gard")
 id = &"frozen"
 display_name = "Frozen land"
-description = "Ice and rock. Plenty of ore and coal, but hardly anything grows"
+description = "Ice and rock, with plenty of ore and coal. No grain grows, so bring some"
 map_color = Color(0.86, 0.89, 0.9, 1)

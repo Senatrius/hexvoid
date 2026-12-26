@@ -1,0 +1,148 @@
+class_name Expeditions extends RefCounted
+## Workers and goods on their way to another region. Where nobody lives yet they
+## found a settlement; otherwise they join the one that is there. The workers stay
+## for good. One expedition at a time.
+##
+## The world is passed in and never kept, so the two don't keep each other alive.
+
+signal left
+signal arrived(settlement: Settlement, is_new: bool)
+
+## Null while nobody is on the way.
+var journey: Journey
+var workers := 0
+var goods: Dictionary[ResourceDef, float] = {}
+
+var _map: WorldMap
+var _rules: WorldRules
+var _discoveries: Discoveries
+var _scouting: Scouting
+
+
+func _init(map: WorldMap, rules: WorldRules, discoveries: Discoveries,
+		scouting: Scouting) -> void:
+	_map = map
+	_rules = rules
+	_discoveries = discoveries
+	_scouting = scouting
+
+
+## Whether the player knows how to settle elsewhere.
+func is_known() -> bool:
+	return _rules.settling_discovery != null \
+			and _discoveries.is_made(_rules.settling_discovery) and _scouting.is_gate_open()
+
+
+## The way from one region to another that people can live in, or none.
+func get_way(from: Vector2i, region: WorldRegion) -> Array[Vector2i]:
+	if region.hex == from or not region.is_scouted or region.kind.is_sea():
+		return []
+	return _map.get_way(from, region.hex, _scouting.has_boats())
+
+
+## How much of something fits on one wagon.
+func get_load(resource: ResourceDef) -> float:
+	return _rules.wagon_load * resource.storage_scale
+
+
+func can_add_wagon(plan: ExpeditionPlan, resource: ResourceDef, from: Settlement) -> bool:
+	return plan.get_wagon_count() < _rules.most_wagons and from.storage.has(
+			resource.id, get_load(resource) * (plan.wagons.get(resource, 0) + 1))
+
+
+func can_add_worker(plan: ExpeditionPlan, from: Settlement) -> bool:
+	return plan.workers < mini(_rules.most_settlers, from.workforce.get_idle_count())
+
+
+func get_seconds(steps: int) -> float:
+	return steps * _rules.expedition_minutes * 60.0 / _scouting.get_speed()
+
+
+## What travelling itself takes: wagons, food for the way and, for a new settlement,
+## what it takes to found one. What is on the wagons comes on top.
+func get_travel_cost(plan: ExpeditionPlan, steps: int,
+		is_founding: bool) -> Dictionary[ResourceDef, float]:
+	var cost := Amounts.times(_rules.wagon_cost, plan.get_wagon_count())
+	Amounts.add_all(cost, Amounts.times(_rules.travel_food,
+			(plan.workers + plan.get_wagon_count()) * steps))
+	if is_founding:
+		Amounts.add_all(cost, _rules.founding_cost)
+	return cost
+
+
+func can_send(plan: ExpeditionPlan, region: WorldRegion, world: World) -> bool:
+	var from := world.current
+	var steps := get_way(from.region, region).size() - 1
+	var is_founding := world.get_settlement(region.hex) == null
+	# Somebody has to stay there, and nobody travels for nothing.
+	if not is_known() or journey != null or steps <= 0 \
+			or plan.workers > mini(_rules.most_settlers, from.workforce.get_idle_count()) \
+			or plan.get_wagon_count() > _rules.most_wagons \
+			or (plan.workers == 0 and (is_founding or plan.wagons.is_empty())):
+		return false
+	return from.storage.can_pay(_get_whole_cost(plan, steps, is_founding))
+
+
+func send(plan: ExpeditionPlan, region: WorldRegion, world: World) -> bool:
+	if not can_send(plan, region, world):
+		return false
+	var from := world.current
+	var way := get_way(from.region, region)
+	var is_founding := world.get_settlement(region.hex) == null
+	from.storage.pay(_get_whole_cost(plan, way.size() - 1, is_founding))
+	from.workforce.leave(plan.workers)
+	workers = plan.workers
+	goods = _get_goods(plan)
+	if is_founding:
+		Amounts.add_all(goods, _rules.settler_supplies)
+	journey = Journey.new(way, get_seconds(way.size() - 1))
+	left.emit()
+	return true
+
+
+## Also for time away.
+func tick(world: World, delta: float) -> void:
+	if journey == null or not journey.tick(delta):
+		return
+	var target := journey.get_target()
+	var settlement := world.get_settlement(target)
+	var is_new := settlement == null
+	if is_new:
+		settlement = world.settle(target, journey.get_start())
+	settlement.workforce.join(workers)
+	# Added as it is: wagons may bring more than a small camp usually holds.
+	settlement.storage.add_all(goods)
+	journey = null
+	workers = 0
+	goods = {}
+	arrived.emit(settlement, is_new)
+
+
+func to_save_data() -> Dictionary:
+	if journey == null:
+		return {}
+	return {"journey": journey.to_save_data(), "workers": workers,
+			"goods": Amounts.to_save_data(goods)}
+
+
+func load_save_data(data: Dictionary, catalog: Catalog) -> void:
+	if data.is_empty():
+		return
+	journey = Journey.from_save_data(data.journey, _map)
+	if journey != null:
+		workers = int(data.workers)
+		goods = Amounts.from_save_data(data.goods, catalog)
+
+
+func _get_goods(plan: ExpeditionPlan) -> Dictionary[ResourceDef, float]:
+	var loaded: Dictionary[ResourceDef, float] = {}
+	for resource in plan.wagons:
+		loaded[resource] = get_load(resource) * plan.wagons[resource]
+	return loaded
+
+
+func _get_whole_cost(plan: ExpeditionPlan, steps: int,
+		is_founding: bool) -> Dictionary[ResourceDef, float]:
+	var cost := get_travel_cost(plan, steps, is_founding)
+	Amounts.add_all(cost, _get_goods(plan))
+	return cost

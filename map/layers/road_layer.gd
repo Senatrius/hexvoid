@@ -3,10 +3,10 @@ class_name RoadLayer extends MapLayer
 ## drawn: they are just people walking across the land.
 
 func _watch() -> void:
-	_map.sight_grew.connect(forget)
-	_settlement.buildings.changed.connect(forget)
-	_settlement.roads.changed.connect(forget)
-	_settlement.modifiers.changed.connect(forget)
+	_connections.add(_map.sight_grew, forget)
+	_connections.add(_settlement.buildings.changed, forget)
+	_connections.add(_settlement.roads.changed, forget)
+	_connections.add(_settlement.modifiers.changed, forget)
 
 
 func _add_all() -> void:

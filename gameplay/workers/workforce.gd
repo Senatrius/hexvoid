@@ -71,9 +71,15 @@ func hire() -> bool:
 	return true
 
 
-## Someone who joins without the usual price, such as a wanderer.
-func join() -> void:
-	count += 1
+## People who join without the usual price, such as a wanderer or settlers. They come
+## even if there is no room yet.
+func join(newcomers := 1) -> void:
+	count += newcomers
+
+
+## Idle workers who go to live elsewhere.
+func leave(leavers: int) -> void:
+	count -= mini(leavers, get_idle_count())
 
 
 # --- Assigning ---

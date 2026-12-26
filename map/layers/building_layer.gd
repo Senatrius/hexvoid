@@ -14,8 +14,8 @@ func _process(delta: float) -> void:
 
 
 func _watch() -> void:
-	_settlement.buildings.changed.connect(forget)
-	_map.land_changed.connect(forget)
+	_connections.add(_settlement.buildings.changed, forget)
+	_connections.add(_map.land_changed, forget)
 
 
 func _add_all() -> void:

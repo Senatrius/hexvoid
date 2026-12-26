@@ -49,6 +49,10 @@ func note_scouts(region: WorldRegion) -> void:
 	_say("  %s  scouts back from a region of %s" % [_get_time(), region.kind.id])
 
 
+func note_settlers(settlement: Settlement, _is_new: bool) -> void:
+	_say("  %s  %d settlers arrived" % [_get_time(), settlement.workforce.count])
+
+
 func note_break(hours_away: float) -> void:
 	_say("  %s  away for %.1f h" % [_get_time(), hours_away])
 

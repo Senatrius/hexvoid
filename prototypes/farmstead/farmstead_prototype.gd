@@ -32,6 +32,8 @@ var _world_screen := WorldScreen.new()
 var _notice_box := NoticeBox.new()
 var _traveller_badge := TravellerBadge.new()
 var _sky_view := SkyView.new()
+# To whatever is on screen now.
+var _connections := Connections.new()
 var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 
 @onready var _map_view: MapView = %MapView
@@ -48,6 +50,7 @@ var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 @onready var _building_tab: Control = %Building
 @onready var _discoveries_button: Button = %DiscoveriesButton
 @onready var _world_button: Button = %WorldButton
+@onready var _settlement_picker: SettlementPicker = %SettlementPicker
 @onready var _research_overview: ResearchOverview = %ResearchOverview
 @onready var _buy_amount_picker: BuyAmountPicker = %BuyAmountPicker
 @onready var _building_section: BuildingSection = %BuildingSection
@@ -134,6 +137,12 @@ func _connect_world_map() -> void:
 	_world_screen.closed.connect(_leave_world_map)
 	_world_screen.scouts_sent.connect(func(region: WorldRegion) -> void:
 		_after(_world.scouting.send(region, _settlement)))
+	_world_screen.expedition_sent.connect(func(plan: ExpeditionPlan, region: WorldRegion) -> void:
+		if _world.expeditions.send(plan, region, _world):
+			_world_screen.clear_plan()
+			_refresh())
+	_world_screen.settlement_picked.connect(_look_at)
+	_settlement_picker.picked.connect(_look_at)
 	add_child(_world_screen)
 	_world_button.pressed.connect(_open_world_map)
 
@@ -241,22 +250,38 @@ func _start_map(map_seed: int) -> void:
 
 func _show_world(world: World) -> void:
 	_world = world
-	_settlement = world.current
-	_text = HexText.new(world)
-	_settlement.landmark_found.connect(_notice_box.show_landmark)
 	_last_tick_at = Time.get_unix_time_from_system()
-	_known_hex_count = 0
-	_selected_hex = null
 	world.scouting.returned.connect(func(region: WorldRegion) -> void:
 		_notice_box.show_text("Your scouts are back from %s. Open the world to see what they "
 				% region.display_name + "found."))
-	_world_screen.close()
+	world.expeditions.arrived.connect(_on_expedition_arrived)
 	_world_screen.show_world(world)
-	_map_view.show_world(world)
+	_world_screen.clear_plan()
 	_sky_view.show_world(world)
+	_look_at(world.current)
+
+
+## Shows another settlement. The others go on working.
+func _look_at(settlement: Settlement) -> void:
+	_world.current = settlement
+	_settlement = settlement
+	_text = HexText.new(_world)
+	_connections.clear()
+	_connections.add(settlement.landmark_found, _notice_box.show_landmark)
+	_known_hex_count = 0
+	_selected_hex = null
+	_notice_box.hide()
+	_world_screen.close()
+	_map_view.show_world(_world)
 	_stop_choosing()
 	# The window has its final size only after the first frame.
 	_center_on_settlement.call_deferred()
+
+
+func _on_expedition_arrived(settlement: Settlement, is_new: bool) -> void:
+	var place := _world.get_settlement_name(settlement)
+	_notice_box.show_text(("Your settlers have reached %s. Open the world to go there."
+			if is_new else "Your wagons have reached %s.") % place)
 
 
 func _save() -> void:
@@ -294,8 +319,8 @@ func _catch_up(seconds_away: float) -> void:
 
 func _describe_absence(seconds: float, before: Dictionary[StringName, float]) -> String:
 	var minutes := floori(seconds / 60.0)
-	var lines := PackedStringArray(["Your settlement worked for %d h %d min while you were away." % [
-			floori(minutes / 60.0), minutes % 60]])
+	var lines := PackedStringArray(["%s worked for %d h %d min while you were away." % [
+			_world.get_settlement_name(_settlement), floori(minutes / 60.0), minutes % 60]])
 	for resource: ResourceDef in _catalog.resources.values():
 		var change := roundi(_settlement.storage.get_amount(resource.id)
 				- before.get(resource.id, 0.0))
@@ -437,7 +462,8 @@ func _get_selected() -> BuildingInstance:
 ## Everything that stands on a hex and can be taken down again.
 func _can_select(hex: Vector2i) -> bool:
 	return _settlement.buildings.get_at(hex) != null \
-			or _settlement.land.get_planted(hex) != null or _world.projects.get_at(_settlement.region, hex) != null
+			or _settlement.land.get_planted(hex) != null \
+			or _world.projects.get_at(_settlement.region, hex) != null
 
 
 func _select(hex: Vector2i) -> void:
@@ -526,6 +552,7 @@ func _refresh_right_panel() -> void:
 	_discoveries_button.text = "Discoveries" if discoverable == 0 \
 			else "Discoveries (%d ready)" % discoverable
 	_world_button.visible = _world.scouting.is_map_known()
+	_settlement_picker.refresh(_world)
 
 
 func _set_tab(tab: Control, title: String, is_available: bool) -> void:
@@ -643,7 +670,7 @@ func _is_seen(resource: ResourceDef) -> bool:
 func _describe_stocks() -> String:
 	var parts := PackedStringArray()
 	for resource: ResourceDef in _catalog.resources.values():
-		if _is_seen(resource) and resource != _catalog.rules.travellers.currency \
+		if _settlement.storage.stocked.has(resource.id) and resource != _catalog.rules.travellers.currency \
 				and resource != _catalog.rules.travellers.guide_wants:
 			parts.append(_describe_stock(resource))
 	return ", ".join(parts)

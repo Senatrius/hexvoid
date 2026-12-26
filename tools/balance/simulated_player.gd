@@ -19,6 +19,7 @@ const NEW := 12.0
 const SMALL_CHANGE := 0.1
 ## Wishes of at least this value, such as room or workers, may delay the next unlock.
 const WORTH_A_DELAY := 3.0
+const SETTLERS := 2
 
 var _world: World
 var _settlement: Settlement
@@ -103,13 +104,32 @@ func _click(delta: float) -> void:
 func _do_free_things() -> void:
 	for hex: Vector2i in _settlement.map.ruins.keys():
 		_settlement.exploration.explore_ruins(hex, _settlement.workforce, _settlement.storage)
-	for visit: Visit in _world.visits.here.duplicate():
+	for visit: Visit in _world.visits.get_visits_in(_settlement.region):
 		var is_cheap := visit.wants.keys().all(func(resource: ResourceDef) -> bool:
 			return visit.wants[resource] <= 0.3 * _settlement.storage.get_amount(resource.id))
 		if is_cheap:
 			_world.visits.accept(visit, _world)
 	_watch_the_sky()
 	_send_scouts()
+	_send_settlers()
+
+
+# Founds one more settlement, as soon as that is possible, with a bit of everything.
+func _send_settlers() -> void:
+	if _world.settlements.size() > 1 or not _world.expeditions.is_known():
+		return
+	var plan := ExpeditionPlan.new()
+	plan.workers = SETTLERS
+	for id: StringName in [&"bread", &"wood", &"planks", &"brick", &"tools"]:
+		plan.change_wagons(_catalog.resources[id], 1)
+	# Usually everyone has work, so some have to be called back first.
+	for building in _settlement.buildings.get_workplaces():
+		while building.worker_count > 0 \
+				and _settlement.workforce.get_idle_count() < SETTLERS:
+			_settlement.workforce.unassign(building)
+	for region: WorldRegion in _world.map.regions.values():
+		if _world.expeditions.send(plan, region, _world):
+			return
 
 
 # To the nearest region nobody has seen, once there is food to spare.

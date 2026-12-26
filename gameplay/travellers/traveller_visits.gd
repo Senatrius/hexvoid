@@ -26,7 +26,7 @@ const RETRY_SECONDS := 60.0
 ## How soon someone comes at the earliest after the game was closed.
 const ARRIVAL_SECONDS := 10.0
 
-## The travellers at the market now.
+## The travellers at any market now.
 var here: Array[Visit] = []
 var seconds_to_next := 0.0
 var rng := RandomNumberGenerator.new()
@@ -48,13 +48,20 @@ func _init(world: World) -> void:
 	seconds_to_next = _rules.first_minutes * 60.0
 
 
+## Those at the market of one settlement.
+func get_visits_in(region: Vector2i) -> Array[Visit]:
+	return here.filter(func(visit: Visit) -> bool: return visit.region == region)
+
+
+## Newcomers go where the player is; whoever is already somewhere stays there.
 func tick(world: World, delta: float) -> void:
 	blessing.tick(delta)
 	for visit: Visit in here.duplicate():
 		visit.seconds_left -= delta
-		if visit.seconds_left <= 0.0 or _is_pointless(visit, world.current.map):
+		if visit.seconds_left <= 0.0 or _is_pointless(visit, world.get_settlement(visit.region).map):
 			_leave(visit)
-	if world.current == null or here.size() >= get_stall_count(world.current):
+	if world.current == null \
+			or get_visits_in(world.current.region).size() >= get_stall_count(world.current):
 		return
 	seconds_to_next -= delta
 	if seconds_to_next <= 0.0:
@@ -103,6 +110,7 @@ func make_offer(definition: TravellerDef, person: String, world: World) -> Visit
 	var visit := _offers.make(definition, get_price_factor(definition, person), world)
 	if visit != null:
 		visit.person = person
+		visit.region = world.current.region
 		if has_inn(world.current):
 			visit.seconds_left *= _rules.inn_stay_factor
 	return visit
@@ -130,7 +138,8 @@ func get_price_factor(definition: TravellerDef, person: String) -> float:
 # --- Answering ---
 
 func can_accept(visit: Visit, settlement: Settlement) -> bool:
-	return here.has(visit) and settlement.storage.can_pay(visit.wants) \
+	return here.has(visit) and visit.region == settlement.region \
+			and settlement.storage.can_pay(visit.wants) \
 			and (not visit.joins_as_worker or settlement.workforce.has_room())
 
 
@@ -164,8 +173,8 @@ func send_away(visit: Visit) -> void:
 ## after a longer time the next one arrives soon.
 func pass_time(world: World, seconds: float) -> void:
 	blessing.end()
-	if not has_inn(world.current):
-		for visit: Visit in here.duplicate():
+	for visit: Visit in here.duplicate():
+		if not has_inn(world.get_settlement(visit.region)):
 			_leave(visit)
 	seconds_to_next = maxf(seconds_to_next - seconds, minf(seconds_to_next, ARRIVAL_SECONDS))
 

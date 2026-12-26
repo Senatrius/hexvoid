@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://map/world/world_map_view.gd" id="1_view"]
 [ext_resource type="Script" path="res://map/map_camera.gd" id="2_camera"]
 [ext_resource type="Script" path="res://map/world/region_layer.gd" id="3_regions"]
-[ext_resource type="Script" path="res://map/world/scout_layer.gd" id="4_scouts"]
+[ext_resource type="Script" path="res://map/world/journey_layer.gd" id="4_journeys"]
 [ext_resource type="Script" path="res://map/layers/marker_layer.gd" id="5_markers"]
 [ext_resource type="Script" path="res://map/world/world_labels.gd" id="6_labels"]
 
@@ -19,8 +19,8 @@ script = ExtResource("2_camera")
 [node name="Regions" type="Node3D" parent="."]
 script = ExtResource("3_regions")
 
-[node name="Scouts" type="Node3D" parent="."]
-script = ExtResource("4_scouts")
+[node name="Journeys" type="Node3D" parent="."]
+script = ExtResource("4_journeys")
 
 [node name="Markers" type="Node3D" parent="."]
 unique_name_in_owner = true

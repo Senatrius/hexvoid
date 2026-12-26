@@ -1,7 +1,7 @@
 class_name Modifiers extends RefCounted
 ## Works out what all bonuses come to on the land of one settlement: those of the
-## whole world from [Bonuses], and those of the landmarks on its map. Every system
-## only asks for the result.
+## whole world from [Bonuses], what the region itself is best at, and those of the
+## landmarks on its map. Every system only asks for the result.
 ##
 ## Bonuses from the same kind of source add up. Different kinds multiply, so each
 ## of them stays worth having. Landmarks don't stack: the strongest counts.
@@ -12,14 +12,16 @@ var _bonuses: Bonuses
 # Null for the one that only answers what isn't tied to a place, such as prices of
 # discoveries.
 var _map: RegionMap
+var _speciality: SpecialityDef
 # Results by stat, then definition, then hex. Forgotten whenever anything changes.
 var _factors: Dictionary[ModifierDef.Stat, Dictionary] = {}
 var _sums: Dictionary[ModifierDef.Stat, Dictionary] = {}
 
 
-func _init(bonuses: Bonuses, map: RegionMap = null) -> void:
+func _init(bonuses: Bonuses, map: RegionMap = null, speciality: SpecialityDef = null) -> void:
 	_bonuses = bonuses
 	_map = map
+	_speciality = speciality
 	bonuses.changed.connect(_forget)
 	if map != null:
 		map.land_changed.connect(_forget)
@@ -60,6 +62,8 @@ func _get_sums_by_source(stat: ModifierDef.Stat, def: DataDef, hex: Vector2i) ->
 		for entry in _bonuses.get_entries(source):
 			sum += entry.times * _add_up(entry.modifiers, stat, def, hex)
 		sums.append(sum)
+	if _speciality != null:
+		sums.append(_add_up(_speciality.modifiers, stat, def, hex))
 	if hex != RegionMap.NOWHERE:
 		sums.append(_get_strongest_landmark(stat, def, hex))
 	return sums

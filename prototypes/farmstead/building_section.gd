@@ -20,10 +20,7 @@ signal project_given_up
 var _description := Label.new()
 var _project := ProjectSection.new()
 var _market := MarketSection.new()
-var _staff_row := HBoxContainer.new()
-var _worker_label := Label.new()
-var _remove_button := Button.new()
-var _add_button := Button.new()
+var _staff_row := StepperRow.new()
 var _recipe_choice := OptionButton.new()
 var _improve_button := Button.new()
 var _route_button := Button.new()
@@ -46,16 +43,8 @@ func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 	_market.sent_away.connect(traveller_sent_away.emit)
 	add_child(_market)
 
-	_worker_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_remove_button.text = "-"
-	_remove_button.pressed.connect(worker_removed.emit)
-	_add_button.text = "+"
-	_add_button.pressed.connect(worker_added.emit)
-	_staff_row.add_child(_worker_label)
-	for button: Button in [_remove_button, _add_button]:
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size.x = 40.0
-		_staff_row.add_child(button)
+	_staff_row.added.connect(worker_added.emit)
+	_staff_row.removed.connect(worker_removed.emit)
 	add_child(_staff_row)
 
 	_recipe_choice.focus_mode = Control.FOCUS_NONE
@@ -124,12 +113,11 @@ func _refresh_workers(settlement: Settlement, building: BuildingInstance) -> voi
 	_staff_row.visible = building != null and building.definition.has_workers()
 	if not _staff_row.visible:
 		return
-	_worker_label.text = "Workers: %d" % building.worker_count
+	var workers := "Workers: %d" % building.worker_count
 	if settlement.gathering.get_gatherers().has(building):
-		_worker_label.text += " (can use %d)" % \
-				settlement.gathering.get_useful_worker_count(building)
-	_remove_button.disabled = building.worker_count == 0
-	_add_button.disabled = settlement.workforce.get_idle_count() == 0
+		workers += " (can use %d)" % settlement.gathering.get_useful_worker_count(building)
+	_staff_row.show_state(workers, building.worker_count > 0,
+			settlement.workforce.get_idle_count() > 0)
 
 
 func _refresh_recipes(settlement: Settlement, building: BuildingInstance) -> void:

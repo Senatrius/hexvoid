@@ -4,9 +4,10 @@ class_name CampStorage extends Stockpile
 
 ## Of the settlement it belongs to.
 var region: Vector2i
-## Resources the settlement has had at least once. Things that cost something
-## else aren't shown yet.
+## Resources people here know about. Things that cost something else aren't shown yet.
 var known: Dictionary[StringName, bool] = {}
+## Those it has had at least once. Settlers know more from where they came from.
+var stocked: Dictionary[StringName, bool] = {}
 
 var _buildings: Buildings
 var _projects: Projects
@@ -29,6 +30,7 @@ func set_amount(resource_id: StringName, amount: float) -> void:
 	super(resource_id, amount)
 	if amount > 0.0:
 		known[resource_id] = true
+		stocked[resource_id] = true
 
 
 func is_known(cost: Dictionary[ResourceDef, float]) -> bool:
@@ -64,13 +66,17 @@ func store_all(amounts: Dictionary[ResourceDef, float]) -> void:
 
 
 func to_save_data() -> Dictionary:
-	return {"amounts": Dictionary(resources), "known": known.keys()}
+	return {"amounts": Dictionary(resources), "known": known.keys(),
+			"stocked": stocked.keys()}
 
 
 func load_save_data(data: Dictionary) -> void:
 	resources.assign(data.amounts)
 	for id: StringName in data.known:
 		known[id] = true
+	# In older saves both are the same.
+	for id: StringName in data.get("stocked", data.known):
+		stocked[id] = true
 
 
 func _get_free_space(resource: ResourceDef) -> float:

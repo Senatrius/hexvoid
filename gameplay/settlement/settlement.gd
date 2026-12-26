@@ -39,13 +39,14 @@ var _layout: StartingLayout
 
 
 func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bonuses: Bonuses,
-		discoveries: Discoveries, projects: Projects, catalog: Catalog) -> void:
+		discoveries: Discoveries, projects: Projects, catalog: Catalog,
+		speciality: SpecialityDef = null) -> void:
 	var rules := catalog.rules
 	region = in_region
 	_layout = layout
 	map = RegionMap.new(terrain, layout)
 	map.landmark_found.connect(_on_landmark_found)
-	modifiers = Modifiers.new(bonuses, map)
+	modifiers = Modifiers.new(bonuses, map, speciality)
 	exploration = Exploration.new(map, rules.exploration, discoveries)
 	buildings = Buildings.new(layout.settlement_hex)
 	buildings.build(rules.camp, layout.settlement_hex)
@@ -75,9 +76,20 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 
 ## Puts down what a new settlement begins with. A loaded one has it already.
 func begin(rules: ExplorationRules) -> void:
-	land.plant(rules.starting_tile, _layout.field_hex)
 	sight.look_from_all()
-	sight.look_from_tile(_layout.field_hex)
+	if _layout.field_hex != RegionMap.NOWHERE:
+		land.plant(rules.starting_tile, _layout.field_hex)
+		sight.look_from_tile(_layout.field_hex)
+
+
+## For settlers from [param home]: they know every resource it knows and put up the
+## best camp there is right away.
+func settle_in(home: Settlement, discoveries: Discoveries) -> void:
+	storage.known = home.storage.known.duplicate()
+	var camp := buildings.get_at(buildings.center).definition
+	while camp.tier_upgrade != null and discoveries.allow(camp.tier_upgrade):
+		camp = camp.tier_upgrade
+	buildings.rebuild(buildings.center, camp)
 
 
 ## Call with a fixed timestep. Upkeep comes before production, so homes take what

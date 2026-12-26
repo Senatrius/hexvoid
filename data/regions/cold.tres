@@ -27,5 +27,5 @@ name_starts = PackedStringArray("Grey", "Fir", "Raven", "Wolf", "Stone")
 name_ends = PackedStringArray("wood", "moor", "vale", "crag", "ness")
 id = &"cold"
 display_name = "Cold land"
-description = "Fir woods between bare rocks. Food is hard to grow"
+description = "Fir woods between bare rocks. Hardly any grain grows, so bring some"
 map_color = Color(0.66, 0.71, 0.61, 1)

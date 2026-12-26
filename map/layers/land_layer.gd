@@ -3,8 +3,8 @@ class_name LandLayer extends MapLayer
 ## world ends.
 
 func _watch() -> void:
-	_map.sight_grew.connect(forget)
-	_map.land_changed.connect(forget)
+	_connections.add(_map.sight_grew, forget)
+	_connections.add(_map.land_changed, forget)
 
 
 func _add_all() -> void:

@@ -1,6 +1,7 @@
 class_name World extends RefCounted
 ## Everything settlements share: discoveries, research, great projects, travellers
-## and the sky, and the map of the world. Creates the settlements and runs them. Each has its own land.
+## and the sky, and the map of the world. Creates the settlements and runs them. Each
+## has its own land.
 
 ## Where the first settlement is on the map of the world.
 const HOME := Vector2i.ZERO
@@ -16,6 +17,7 @@ var projects: Projects
 ## All regions, settled or not.
 var map: WorldMap
 var scouting: Scouting
+var expeditions: Expeditions
 var settlements: Array[Settlement] = []
 ## The one the player looks at. It pays for shared things and meets travellers.
 var current: Settlement
@@ -36,6 +38,7 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	sky = SkyWatch.new(catalog, bonuses)
 	projects = Projects.new(bonuses, discoveries, catalog)
 	scouting = Scouting.new(map, catalog.rules.world, discoveries, projects)
+	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting)
 
 
 ## [param world_seed] decides what lies beyond the first settlement.
@@ -54,6 +57,20 @@ func found_settlement(region: Vector2i, terrain: TerrainMap,
 	return settlement
 
 
+## Starts one with settlers from another region, on the land that belongs there.
+func settle(region: Vector2i, from: Vector2i) -> Settlement:
+	var land := RegionLand.make(map.get_region(region), catalog)
+	var settlement := found_settlement(region, land.terrain, land.layout)
+	settlement.settle_in(get_settlement(from), discoveries)
+	return settlement
+
+
+## What people call a settlement: like its region.
+func get_settlement_name(settlement: Settlement) -> String:
+	var region := map.get_region(settlement.region)
+	return catalog.rules.world.home_name if region == null else region.display_name
+
+
 ## The settlement in a region, or null.
 func get_settlement(region: Vector2i) -> Settlement:
 	for settlement in settlements:
@@ -67,6 +84,7 @@ func tick(delta: float) -> void:
 	visits.tick(self, delta)
 	sky.tick(self, delta)
 	scouting.tick(self, delta)
+	expeditions.tick(self, delta)
 	for settlement in settlements:
 		settlement.tick(delta)
 
@@ -80,6 +98,7 @@ func pass_time(seconds: float) -> void:
 	for settlement in settlements:
 		TimeAway.apply(settlement, seconds)
 	scouting.tick(self, seconds)
+	expeditions.tick(self, seconds)
 
 
 func to_save_data() -> Dictionary:
@@ -91,6 +110,7 @@ func to_save_data() -> Dictionary:
 		"projects": projects.to_save_data(),
 		"world_map": map.to_save_data(),
 		"scouting": scouting.to_save_data(),
+		"expeditions": expeditions.to_save_data(),
 		"current": current.region,
 		"settlements": settlements.map(func(settlement: Settlement) -> Dictionary:
 			return settlement.to_save_data()),
@@ -108,6 +128,7 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 	world.sky.load_save_data(data.get("sky", {}))
 	world.projects.load_save_data(data.get("projects", {}), all_data)
 	world.scouting.load_save_data(data.get("scouting", {}))
+	world.expeditions.load_save_data(data.get("expeditions", {}), all_data)
 	for saved in _get_saved_settlements(data):
 		world._add_settlement(saved.region, TerrainMap.from_save_data(saved.terrain),
 				StartingLayout.from_save_data(saved.layout, all_data)) \
@@ -131,8 +152,9 @@ static func _get_saved_settlements(data: Dictionary) -> Array[Dictionary]:
 
 func _add_settlement(region: Vector2i, terrain: TerrainMap,
 		layout: StartingLayout) -> Settlement:
-	var settlement := Settlement.new(
-			region, terrain, layout, bonuses, discoveries, projects, catalog)
+	var place := map.get_region(region)
+	var settlement := Settlement.new(region, terrain, layout, bonuses, discoveries, projects,
+			catalog, null if place == null else place.speciality)
 	settlements.append(settlement)
 	if current == null:
 		current = settlement

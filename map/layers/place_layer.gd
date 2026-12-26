@@ -2,9 +2,9 @@ class_name PlaceLayer extends MapLayer
 ## What there is to find: ruins, caves and landmarks.
 
 func _watch() -> void:
-	_map.sight_grew.connect(forget)
-	_settlement.buildings.changed.connect(forget)
-	_settlement.exploration.explored.connect(func(_hex: Vector2i) -> void: forget())
+	_connections.add(_map.sight_grew, forget)
+	_connections.add(_settlement.buildings.changed, forget)
+	_connections.add(_settlement.exploration.explored, func(_hex: Vector2i) -> void: forget())
 
 
 func _add_all() -> void:

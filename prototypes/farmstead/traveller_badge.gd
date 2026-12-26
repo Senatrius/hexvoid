@@ -22,7 +22,7 @@ func _init() -> void:
 
 
 func refresh(world: World) -> void:
-	var count := world.visits.here.size()
+	var count := world.visits.get_visits_in(world.current.region).size()
 	visible = count > 0
 	text = str(count)
 	tooltip_text = "%s at the market. Click to go there." % (

@@ -15,8 +15,8 @@ static func describe(region: WorldRegion) -> String:
 	var lines := PackedStringArray([region.kind.display_name, region.kind.description + "."])
 	if region.kind.is_sea():
 		return "\n".join(lines)
-	lines.append("")
 	if not region.is_scouted:
+		lines.append("")
 		lines.append("Nobody has been there yet. Scouts can find out about its soil, its water, "
 				+ "what lies in its mountains and what it is best at.")
 		return "\n".join(lines)
@@ -28,7 +28,6 @@ static func describe(region: WorldRegion) -> String:
 	lines.append("Mountains: " + ("nothing worth digging for" if ores.is_empty()
 			else ", ".join(ores)))
 	if region.speciality != null:
-		lines.append("")
 		lines.append("%s: %s" % [region.speciality.display_name,
 				region.speciality.description.to_lower()])
 	return "\n".join(lines)

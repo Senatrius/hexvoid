@@ -63,6 +63,38 @@ func test_a_project_belongs_to_one_place() -> void:
 			home.storage.get_capacity(game.data.resource(&"wood")) - 50.0, "nor does its excess go")
 
 
+func test_visitors_stay_where_they_came() -> void:
+	_start()
+	var visits := game.world.visits
+	var visit := Visit.new()
+	visit.definition = TravellerDef.new()
+	visit.seconds_left = 100.0
+	visit.joins_as_worker = true
+	visit.region = World.HOME
+	visits.here = [visit]
+	home.buildings.build(game.data.building(&"hut"), Vector2i(1, 0))
+	game.world.current = north
+	visits.tick(game.world, 1.0)
+	check(visits.get_visits_in(NORTH).is_empty(), "nobody in the north")
+	check(not visits.accept(visit, game.world), "too far away to talk to")
+	game.world.current = home
+	check(visits.accept(visit, game.world), "still waiting at home")
+	check_equal(home.workforce.count, 1, "and joins there")
+
+
+func test_pieces_of_stars_stay_where_they_fell() -> void:
+	_start()
+	var sky := game.world.sky
+	sky.current = SkyEventDef.new()
+	sky.pieces = {Vector2i(1, 1): true}
+	sky.pieces_region = World.HOME
+	game.world.current = north
+	check(sky.get_pieces_in(NORTH).is_empty(), "none in the north")
+	check(not sky.collect(Vector2i(1, 1), game.world), "nothing to pick up there")
+	game.world.current = home
+	check(sky.collect(Vector2i(1, 1), game.world), "but at home")
+
+
 func test_both_are_saved() -> void:
 	var wonder := game.data.add_project()
 	_start()
