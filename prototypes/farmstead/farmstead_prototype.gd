@@ -1,5 +1,5 @@
-extends Node2D
-## Playable test of a young settlement. Connects a [World] to the board and the
+extends Node
+## Playable test of a young settlement. Connects a [World] to the map and the
 ## panels: passes on what the player does and shows the result. No game rules live
 ## here, and what each panel says is up to the panel.
 
@@ -33,8 +33,7 @@ var _traveller_badge := TravellerBadge.new()
 var _sky_view := SkyView.new()
 var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 
-@onready var _board: FarmBoardView = %Board
-@onready var _camera: MapCamera = %Camera
+@onready var _map_view: MapView = %MapView
 @onready var _panel_fold_button: Button = %PanelFoldButton
 @onready var _craft_fold_button: Button = %CraftFoldButton
 @onready var _panel: PanelContainer = %Panel
@@ -99,7 +98,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Right-clicks on the grid arrive through the board; this one is beside it.
+	# Right-clicks on the land arrive through the map; this one is beside it.
 	var is_right_click: bool = event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_RIGHT
 	if event.is_action_pressed(&"camera_home"):
@@ -113,11 +112,11 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- Setting up ---
 
 func _connect_map() -> void:
-	_board.hex_clicked.connect(_on_hex_clicked)
-	_board.hex_right_clicked.connect(_on_hex_right_clicked)
-	_board.hover_changed.connect(_on_hover_changed)
+	_map_view.hex_clicked.connect(_on_hex_clicked)
+	_map_view.hex_right_clicked.connect(_on_hex_right_clicked)
+	_map_view.hover_changed.connect(_on_hover_changed)
 	for panel: Control in [_panel, _craft_panel]:
-		panel.mouse_entered.connect(_board.clear_hover)
+		panel.mouse_entered.connect(_map_view.clear_hover)
 	get_viewport().size_changed.connect(_refresh_panels)
 	for button: Button in [_panel_fold_button, _craft_fold_button]:
 		button.toggled.connect(func(_is_folded: bool) -> void: _refresh_panels())
@@ -232,7 +231,7 @@ func _show_world(world: World) -> void:
 	_last_tick_at = Time.get_unix_time_from_system()
 	_known_hex_count = 0
 	_selected_hex = null
-	_board.show_world(world)
+	_map_view.show_world(world)
 	_sky_view.show_world(world)
 	_stop_choosing()
 	# The window has its final size only after the first frame.
@@ -325,7 +324,7 @@ func _on_hex_right_clicked(hex: Vector2i) -> void:
 
 func _work(hex: Vector2i) -> void:
 	if _settlement.click(hex):
-		_board.flash_click(hex)
+		_map_view.flash_click(hex)
 		_refresh()
 
 
@@ -385,15 +384,14 @@ func _after(did_change: bool) -> void:
 
 func _open_discoveries() -> void:
 	_stop_choosing()
-	_board.clear_hover()
+	_map_view.clear_hover()
 	_set_map_controls(false)
 	_discovery_screen.open(_world)
 
 
 # The map stays still behind the discovery screen.
 func _set_map_controls(is_on: bool) -> void:
-	_camera.set_process(is_on)
-	_camera.set_process_unhandled_input(is_on)
+	_map_view.set_controls(is_on)
 
 
 # --- Selecting ---
@@ -429,9 +427,9 @@ func _refresh() -> void:
 	_discovery_screen.refresh(_world)
 	if _world.map.revealed.size() != _known_hex_count:
 		_known_hex_count = _world.map.revealed.size()
-		_camera.bounds = _board.get_revealed_rect()
-	_board.placeable_hexes = _get_placeable_hexes()
-	_board.selected_hex = _selected_hex
+		_map_view.camera.bounds = _map_view.get_revealed_rect()
+	_map_view.placeable_hexes = _get_placeable_hexes()
+	_map_view.selected_hex = _selected_hex
 	_refresh_hover()
 
 
@@ -508,6 +506,7 @@ func _set_tab(tab: Control, title: String, is_available: bool) -> void:
 func _refresh_panels() -> void:
 	if _world == null:
 		return
+	var view_size := get_viewport().get_visible_rect().size
 	var is_folded := _panel_fold_button.button_pressed
 	_panel.visible = not is_folded
 	var stocks := _food_label.text
@@ -523,13 +522,13 @@ func _refresh_panels() -> void:
 	_craft_fold_button.visible = has_crafts
 	_craft_fold_button.text = "<   More" if are_crafts_folded else ">"
 	_craft_fold_button.reset_size()
-	_craft_fold_button.position.x = get_viewport_rect().size.x - _craft_fold_button.size.x \
+	_craft_fold_button.position.x = view_size.x - _craft_fold_button.size.x \
 			- (0.0 if are_crafts_folded else _craft_panel.custom_minimum_size.x)
 	var left := _panel.custom_minimum_size.x if _panel.visible else 0.0
-	var right := get_viewport_rect().size.x - (
+	var right := view_size.x - (
 			_craft_panel.custom_minimum_size.x if _craft_panel.visible else 0.0)
-	_traveller_badge.place(Vector2(right, get_viewport_rect().size.y))
-	_sky_view.set_free_area(Rect2(left, 0.0, right - left, get_viewport_rect().size.y))
+	_traveller_badge.place(Vector2(right, view_size.y))
+	_sky_view.set_free_area(Rect2(left, 0.0, right - left, view_size.y))
 
 
 func _get_placeable_hexes() -> Array[Vector2i]:
@@ -550,10 +549,10 @@ func _on_hover_changed(hex: Variant) -> void:
 
 
 func _refresh_hover() -> void:
-	_board.reached_hexes = _get_reached_hexes()
+	_map_view.reached_hexes = _get_reached_hexes()
 	if _hovered_hex == null:
 		_hover_label.text = "Point at a hex to inspect it.\nMove: WASD or middle mouse\n" \
-				+ "Zoom: mouse wheel\nBack to camp: H"
+				+ "Zoom: mouse wheel\nBack to camp: H\nNames and workers: hold Alt"
 	elif _is_rebuilding and _settlement.construction.get_next_tier(_hovered_hex) != null:
 		_hover_label.text = _text.describe_next_tier(_hovered_hex)
 	else:
@@ -643,8 +642,7 @@ func _center_on_settlement() -> void:
 
 ## Puts a hex in the middle of the space between the panels.
 func _center_on(hex: Vector2i) -> void:
-	var view_size := get_viewport_rect().size
+	var view_size := get_viewport().get_visible_rect().size
 	var left := _panel.custom_minimum_size.x if _panel.visible else 0.0
 	var right := view_size.x - (_craft_panel.custom_minimum_size.x if _craft_panel.visible else 0.0)
-	_camera.show_at(HexMath.to_pixel(hex, _board.hex_size),
-			Vector2((left + right) * 0.5, view_size.y * 0.5))
+	_map_view.show_hex_at(hex, Vector2((left + right) * 0.5, view_size.y * 0.5))

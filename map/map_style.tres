@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MapStyle" format=3]
+
+[ext_resource type="Script" path="res://map/map_style.gd" id="1_style"]
+
+[resource]
+script = ExtResource("1_style")
+climate_colors = Dictionary[int, Color]({
+0: Color(0.66, 0.71, 0.61, 1),
+1: Color(0.565, 0.655, 0.447, 1),
+2: Color(0.71, 0.68, 0.44, 1),
+3: Color(0.86, 0.89, 0.9, 1),
+4: Color(0.8, 0.69, 0.48, 1)
+})

@@ -6,7 +6,7 @@ extends SceneTree
 ## after changing one system. Every method called test_* in a test_*.gd file is a
 ## test. Exits with code 1 if a check fails or a script error occurs.
 
-const FOLDERS: Array[String] = ["res://tests/systems", "res://tests/game"]
+const FOLDERS: Array[String] = ["res://tests/systems", "res://tests/game", "res://tests/map"]
 
 
 func _initialize() -> void:

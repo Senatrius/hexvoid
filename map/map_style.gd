@@ -1,0 +1,58 @@
+class_name MapStyle extends Resource
+## Colours of the land, and models for it. The light and the sky are nodes in
+## map_view.tscn. Models of buildings and landmarks are in their own data files.
+
+@export_group("Land")
+@export var climate_colors: Dictionary[TerrainMap.Climate, Color] = {}
+@export var rock := Color("a5a59e")
+## Rock in freezing land, under a little snow.
+@export var icy_rock := Color("c3cacd")
+@export var sand := Color("cdb98a")
+## Poor soil looks a little like the first, rich soil like the second and frozen
+## soil like the third.
+@export var poor_soil := Color("c2b68c")
+@export var rich_soil := Color("5f8a50")
+@export var frozen_soil := Color("e6ebec")
+@export_range(0.0, 1.0) var soil_strength := 0.4
+
+@export_group("Water and the unknown")
+@export var water := Color("6496ae")
+@export var ice := Color("b4cfdc")
+@export var fog := Color("7c94a3")
+
+@export_group("On the land")
+@export var road := Color("c4b08f")
+## Under the town.
+@export var paving := Color("ac9f88")
+@export var tilled := Color("8f7355")
+@export var sprouts := Color("8fa862")
+
+@export_group("Markers")
+@export var hovered := Color("ffffff")
+@export var selected := Color("ffc673")
+@export var in_reach := Color("ffb185")
+@export var placeable := Color("d8ffd0", 0.45)
+
+@export_group("Models")
+## Instead of the shapes built in code. See README.md for their size.
+@export var ground_model: PackedScene
+@export var water_model: PackedScene
+@export var mountain_model: PackedScene
+
+
+func get_ground_color(map: WorldMap, hex: Vector2i) -> Color:
+	var climate := map.get_climate(hex)
+	match map.terrain.ground.get(hex, TerrainMap.Ground.SOIL):
+		TerrainMap.Ground.ROCK:
+			return icy_rock if climate == TerrainMap.Climate.FREEZING else rock
+		TerrainMap.Ground.SAND:
+			return sand
+	var color := climate_colors[climate]
+	match map.terrain.soil.get(hex, TerrainMap.Soil.NORMAL):
+		TerrainMap.Soil.POOR:
+			return color.lerp(poor_soil, soil_strength)
+		TerrainMap.Soil.RICH:
+			return color.lerp(rich_soil, soil_strength)
+		TerrainMap.Soil.FROZEN:
+			return color.lerp(frozen_soil, soil_strength)
+	return color

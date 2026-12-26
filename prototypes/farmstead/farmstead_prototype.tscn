@@ -2,8 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dcfyb4miwfhao" path="res://prototypes/farmstead/farmstead_prototype.gd" id="1_main"]
 [ext_resource type="Script" uid="uid://cdmf6d47lyu15" path="res://prototypes/farmstead/build_list.gd" id="8_build"]
-[ext_resource type="Script" uid="uid://d36k75yaafsm6" path="res://prototypes/farmstead/farm_board_view.gd" id="3_board"]
-[ext_resource type="Script" uid="uid://bvhs8jx6gg2r6" path="res://prototypes/farmstead/map_camera.gd" id="4_camera"]
+[ext_resource type="PackedScene" path="res://map/map_view.tscn" id="3_map"]
 [ext_resource type="Script" uid="uid://hl3wq160kmcn" path="res://prototypes/farmstead/research_overview.gd" id="5_overview"]
 [ext_resource type="Script" uid="uid://d4cv4juty6mxc" path="res://prototypes/farmstead/building_section.gd" id="6_building"]
 [ext_resource type="Script" uid="uid://cw4qlihm7pmeu" path="res://prototypes/farmstead/buy_amount_picker.gd" id="7_buy"]
@@ -11,16 +10,11 @@
 [sub_resource type="StyleBoxFlat" id="solid_panel"]
 bg_color = Color(0.13, 0.135, 0.15, 1)
 
-[node name="FarmsteadPrototype" type="Node2D" unique_id=1365750200]
+[node name="FarmsteadPrototype" type="Node" unique_id=1365750200]
 script = ExtResource("1_main")
 
-[node name="Board" type="Node2D" parent="." unique_id=1208687892]
+[node name="MapView" parent="." instance=ExtResource("3_map")]
 unique_name_in_owner = true
-script = ExtResource("3_board")
-
-[node name="Camera" type="Camera2D" parent="." unique_id=845955335]
-unique_name_in_owner = true
-script = ExtResource("4_camera")
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=95686646]
 

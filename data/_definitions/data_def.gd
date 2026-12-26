@@ -10,6 +10,9 @@ class_name DataDef extends Resource
 @export var map_color := Color.WHITE
 ## One to three letters, until there are icons.
 @export var map_symbol := ""
+## How it looks on the map, instead of the simple shape built in code. See
+## map/README.md for its size.
+@export var map_model: PackedScene
 ## All of these have to be made before it can be built, made or used.
 @export var discovery_req: Array[DiscoveryDef] = []
 

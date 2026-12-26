@@ -1,0 +1,112 @@
+extends TestCase
+## Models for the map, and layers that place them.
+
+var library := ModelLibrary.new(load("res://map/map_style.tres"))
+
+
+func test_everything_in_the_game_has_a_model() -> void:
+	var catalog := Catalog.load_all()
+	var definitions: Array[DataDef] = []
+	definitions.append_array(catalog.buildings.values())
+	definitions.append(catalog.rules.camp)
+	for definition in definitions:
+		_check_model(library.get_building(definition), definition.id)
+	for landmark: LandmarkDef in catalog.landmarks.values():
+		_check_model(library.get_landmark(landmark), landmark.id)
+	for tile: TileDef in catalog.tiles.values():
+		_check_model(library.get_tile(tile, 12345, true), tile.id)
+
+
+func test_models_fit_on_a_hex() -> void:
+	for definition: BuildingDef in Catalog.load_all().buildings.values():
+		var box := library.get_building(definition).parts[0].mesh.get_aabb()
+		check(box.position.y > -0.2, "%s stands on the ground" % definition.id)
+		check(maxf(-box.position.x, box.end.x) < 1.0 and maxf(-box.position.z, box.end.z) < 1.0,
+				"%s stays on its hex" % definition.id)
+
+
+func test_faces_look_outwards() -> void:
+	var mesh := LowPoly.new().box(Vector3.ZERO, Vector3.ONE, Color.WHITE).build()
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in points.size():
+		check(normals[i].dot(points[i] - Vector3(0, 0.5, 0)) > 0.0, "corner %d" % i)
+
+
+func test_a_scene_replaces_the_shape_from_code() -> void:
+	var top := Node3D.new()
+	var holder := Node3D.new()
+	holder.position.y = 2.0
+	var body := MeshInstance3D.new()
+	body.mesh = BoxMesh.new()
+	body.position.x = 1.0
+	var paint := StandardMaterial3D.new()
+	body.set_surface_override_material(0, paint)
+	top.add_child(holder)
+	holder.add_child(body)
+	holder.owner = top
+	body.owner = top
+	var definition := BuildingDef.new()
+	definition.id = &"hut"
+	definition.map_model = PackedScene.new()
+	definition.map_model.pack(top)
+	top.free()
+	var model := library.get_building(definition)
+	check_equal(model.parts.size(), 1, "one mesh")
+	check_equal(model.parts[0].place.origin, Vector3(1, 2, 0), "where it is in the scene")
+	check(model.parts[0].mesh.surface_get_material(0) is StandardMaterial3D, "with its material")
+	check(library.get_building(definition) == model, "made only once")
+
+
+func test_buildings_show_once_they_are_built() -> void:
+	var game := TestWorld.new().start()
+	var layer: BuildingLayer = _show(BuildingLayer.new(), game)
+	var hut := library.get_building(game.data.building(&"hut"))
+	check(not layer._copies.has(hut), "no hut yet")
+	game.put(&"hut", Vector2i(1, 0))
+	layer._process(0.0)
+	check_equal(layer._copies[hut].places.size(), 1, "there it is")
+	check_equal(layer._copies[hut].drawn[0].instance_count, 1, "and drawn")
+	game.settlement.buildings.remove(Vector2i(1, 0))
+	layer._process(0.0)
+	check_equal(layer._copies[hut].drawn[0].instance_count, 0, "gone again")
+	layer.free()
+
+
+func test_only_known_land_is_shown() -> void:
+	var game := TestWorld.new().start()
+	var layer: LandLayer = _show(LandLayer.new(), game)
+	var ground := library.get_ground()
+	var before := layer._copies[ground].places.size()
+	check_equal(before, game.world.map.revealed.size(), "what is known")
+	game.world.map.reveal_around(TestWorld.CAMP, 8)
+	layer._process(0.0)
+	check(layer._copies[ground].places.size() > before, "more after exploring")
+	layer.free()
+
+
+func test_crops_grow_on_the_map() -> void:
+	var game := TestWorld.new().start()
+	var layer: GrowthLayer = _show(GrowthLayer.new(), game)
+	var field := game.data.tile(&"field")
+	var crops := layer._growing.filter(func(growth: GrowthLayer.Growth) -> bool:
+		return growth.tile == field)
+	check_equal(crops.size(), 1, "the first field")
+	var low := layer._get_place(crops[0]).basis.y.length()
+	game.settlement.land.set_amount(field, crops[0].hex, 1.0)
+	layer._process(1.0)
+	check(layer._get_place(crops[0]).basis.y.length() > low, "ripe crops are taller")
+	layer.free()
+
+
+func _show(layer: MapLayer, game: TestWorld) -> MapLayer:
+	layer.setup(library, load("res://map/map_style.tres"))
+	layer.show_world(game.world)
+	layer._process(0.0)
+	return layer
+
+
+func _check_model(model: MapModel, what: StringName) -> void:
+	check(not model.parts.is_empty() and model.parts[0].mesh.get_surface_count() > 0,
+			"%s has one" % what)

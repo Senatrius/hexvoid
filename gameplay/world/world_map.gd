@@ -4,6 +4,8 @@ class_name WorldMap extends RefCounted
 
 ## Soil or landmarks changed what the land is worth.
 signal land_changed
+## More of the land came into sight.
+signal sight_grew
 ## A landmark came into sight for the first time.
 signal landmark_found(hex: Vector2i)
 
@@ -50,11 +52,14 @@ func tick(delta: float) -> void:
 # --- Sight ---
 
 func reveal_around(center: Vector2i, radius: int) -> void:
+	var known_before := revealed.size()
 	for hex in HexMath.hexes_in_range(center, radius):
 		if terrain.has_hex(hex) and not revealed.has(hex):
 			revealed[hex] = true
 			if landmarks.has(hex):
 				landmark_found.emit(hex)
+	if revealed.size() > known_before:
+		sight_grew.emit()
 
 
 func is_unexplored_cave(hex: Vector2i) -> bool:

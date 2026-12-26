@@ -1,12 +1,12 @@
 class_name Hints extends RefCounted
 ## The one line that tells a new player what to do next.
 
-const REBUILDING := "Pick a green-edged building to rebuild. Point at any building to see the cost."
+const REBUILDING := "Pick a building on green land to rebuild. Point at any building to see the cost."
 
 
 static func get_hint(world: World, placing: DataDef) -> String:
 	if placing != null:
-		return "Pick a green-edged hex for the %s. %sRight-click cancels." % [
+		return "Pick a green hex for the %s. %sRight-click cancels." % [
 				placing.display_name.to_lower(),
 				"Orange marks what its workers can reach. " if placing is BuildingDef
 				and placing.gathering != null else ""]
@@ -23,14 +23,14 @@ static func _get_opening_hint(world: World) -> String:
 				return "Enough for a %s. Build it near the field." \
 						% building.display_name.to_lower()
 		if settlement.construction.can_rebuild(settlement.buildings.center):
-			return "Enough to improve your camp (C). Click it, then Rebuild on the right."
-		return "An abandoned field lies near your camp (C). Click it to work the land."
+			return "Enough to improve your camp. Click it, then Rebuild on the right."
+		return "An abandoned field lies near your camp. Click it to work the land."
 	if settlement.workforce.count == 0:
 		return "The field grows on its own now, but you still harvest it. Save up for a worker."
 	if world.exploration.ruins_explored_count == 0:
 		if settlement.workforce.get_idle_count() == settlement.workforce.count:
 			return "Your worker is idle. Click the farmstead, then + on the right."
-		return "Your worker can explore the ancient ruins (?). Click them."
+		return "Your worker can explore the ancient ruins. Click them."
 	return ""
 
 
@@ -39,7 +39,8 @@ static func _get_later_hint(world: World) -> String:
 	var missing := settlement.upkeep.get_missing()
 	if not missing.is_empty():
 		return "Your settlement lacks %s. Work is slower until there is enough." % ", ".join(
-				missing.map(CostText.resource_name))
+				missing.map(func(resource: ResourceDef) -> String:
+					return CostText.resource_name(resource)))
 	if world.discoveries.get_all().any(func(discovery: DiscoveryDef) -> bool:
 			return world.discoveries.can_make(discovery, settlement.storage)):
 		return "You know enough to make a discovery. Open Discoveries at the top."

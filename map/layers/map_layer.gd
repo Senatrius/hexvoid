@@ -1,0 +1,72 @@
+class_name MapLayer extends ModelBatch
+## One kind of thing on the map. Drawn once and kept, until something it shows
+## changes: a layer connects what matters to it to [method forget]. Only reads the
+## game.
+
+var _world: World
+var _settlement: Settlement
+var _map: WorldMap
+var _library: ModelLibrary
+var _style: MapStyle
+var _is_old := false
+
+
+func setup(library: ModelLibrary, style: MapStyle) -> void:
+	_library = library
+	_style = style
+
+
+func show_world(world: World) -> void:
+	_world = world
+	_settlement = world.current
+	_map = world.map
+	_watch()
+	forget()
+
+
+## Has everything drawn again before the next frame. Cheap to call often.
+func forget() -> void:
+	_is_old = true
+
+
+func _process(_delta: float) -> void:
+	if _is_old and _world != null:
+		_is_old = false
+		clear()
+		_add_all()
+		show_all()
+
+
+## Connects what the layer depends on.
+func _watch() -> void:
+	pass
+
+
+## Adds every model. Overridden by each layer.
+func _add_all() -> void:
+	pass
+
+
+## A soft shadow under whatever stands on a hex.
+func _add_shade(hex: Vector2i) -> void:
+	add(_library.get_plain(LandModels.shade), at(hex))
+
+
+## Where something on a hex goes. [param size] can differ from side to side.
+static func at(hex: Vector2i, turn := 0.0, size := Vector3.ONE) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, turn).scaled(size), get_center(hex))
+
+
+static func get_center(hex: Vector2i) -> Vector3:
+	var point := HexMath.to_pixel(hex, 1.0)
+	return Vector3(point.x, 0.0, point.y)
+
+
+## Any number, but always the same one for a hex.
+static func vary(hex: Vector2i) -> int:
+	return absi(hash(hex))
+
+
+## Turned so it still fits the hex.
+static func some_turn(hex: Vector2i) -> float:
+	return PI / 3.0 * (vary(hex) / 7 % 6)

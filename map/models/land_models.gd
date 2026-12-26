@@ -1,0 +1,152 @@
+class_name LandModels
+## The land itself, built in code: hexes, water, mountains, trees and crops.
+## White parts take the colour they get on the map.
+
+## Turns a six-sided shape so it fits the hex grid.
+const HEX_TURN := PI / 6.0
+const ROWS_OF_CROPS := 7
+const SHADE_SIDES := 18
+const TREE_SPOTS: Array[Vector2] = [
+	Vector2(-0.42, -0.3), Vector2(0.38, -0.38), Vector2(-0.02, 0.06), Vector2(-0.4, 0.4),
+	Vector2(0.42, 0.32),
+]
+
+
+static func ground() -> ArrayMesh:
+	return LowPoly.new() \
+			.prism(Vector3(0, -0.12, 0), 0.985, 0.985, 0.09, 6, Color(0.82, 0.82, 0.82), HEX_TURN) \
+			.prism(Vector3(0, -0.03, 0), 0.985, 0.95, 0.03, 6, Color(0.93, 0.93, 0.93), HEX_TURN,
+					Color.WHITE).build()
+
+
+## The layers of earth at the edge of the known land.
+static func earth() -> ArrayMesh:
+	return LowPoly.new() \
+			.prism(Vector3(0, -0.45, 0), 0.985, 0.985, 0.33, 6, Color("8c725a"), HEX_TURN) \
+			.prism(Vector3(0, -0.8, 0), 0.93, 0.985, 0.35, 6, Color("705a4a"), HEX_TURN) \
+			.prism(Vector3(0, -1.05, 0), 0.8, 0.93, 0.25, 6, Color("5d4e44"), HEX_TURN).build()
+
+
+## Reaches a little further than the hex, so rivers have no seams.
+static func water() -> ArrayMesh:
+	return LowPoly.new().prism(
+			Vector3(0, -0.3, 0), 1.0, 1.0, 0.14, 6, Color.WHITE, HEX_TURN).build()
+
+
+static func fog() -> ArrayMesh:
+	return LowPoly.new().prism(
+			Vector3(0, -0.3, 0), 0.985, 0.95, 0.2, 6, Color.WHITE, HEX_TURN).build()
+
+
+## Lies on the ground and covers the whole hex.
+static func paving() -> ArrayMesh:
+	return LowPoly.new().prism(
+			Vector3.ZERO, 0.95, 0.94, 0.012, 6, Color.WHITE, HEX_TURN).build()
+
+
+## The soft darkness around the foot of things, which makes them sit on the ground.
+## Under any light, and much cheaper than working it out for every pixel.
+static func shade() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_normal(Vector3.UP)
+	for i in SHADE_SIDES:
+		var from := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / SHADE_SIDES)
+		var to := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / SHADE_SIDES)
+		_add_shade(surface, [Vector3.ZERO, to * 0.55, from * 0.55], [0.3, 0.24, 0.24])
+		_add_shade(surface, [from * 0.55, to * 0.55, to * 0.92], [0.24, 0.24, 0.0])
+		_add_shade(surface, [from * 0.55, to * 0.92, from * 0.92], [0.24, 0.0, 0.0])
+	surface.set_material(preload("res://map/models/shade_material.tres"))
+	return surface.commit()
+
+
+static func mountain(variant: int) -> ArrayMesh:
+	var random := _random(variant)
+	var model := LowPoly.new()
+	model.crag(Vector3(random.randf_range(-0.12, 0.12), 0, -0.05), 0.68, 1.0 + 0.18 * variant,
+			MapPalette.DARK_STONE.lightened(0.12), MapPalette.SNOW, random)
+	for x: float in [-0.42, 0.42]:
+		model.crag(Vector3(x, 0, 0.18), 0.4, random.randf_range(0.5, 0.65),
+				MapPalette.DARK_STONE.lightened(0.12), MapPalette.DARK_STONE.lightened(0.25), random)
+	return model.build()
+
+
+static func forest(variant: int, are_firs: bool) -> ArrayMesh:
+	var random := _random(variant)
+	var model := LowPoly.new()
+	for spot in TREE_SPOTS:
+		var at := Vector3(spot.x + random.randf_range(-0.08, 0.08), 0,
+				spot.y + random.randf_range(-0.08, 0.08))
+		var size := random.randf_range(0.9, 1.25)
+		if are_firs:
+			_fir(model, at, size)
+		else:
+			_tree(model, at, size, random.randf() * TAU)
+	return model.build()
+
+
+static func crops() -> ArrayMesh:
+	var model := LowPoly.new()
+	for i in ROWS_OF_CROPS:
+		var x := lerpf(-0.66, 0.66, float(i) / (ROWS_OF_CROPS - 1))
+		model.box(Vector3(x, 0, 0), Vector3(0.15, 1.0, 1.5 - absf(x) * 1.1), Color.WHITE)
+	return model.build()
+
+
+## A few stones, or heaps of sand.
+static func heaps(variant: int) -> ArrayMesh:
+	var random := _random(variant)
+	var model := LowPoly.new()
+	for spot: Vector2 in [Vector2(-0.32, 0.2), Vector2(0.3, 0.26), Vector2(0.04, -0.3)]:
+		model.crag(Vector3(spot.x, 0, spot.y), random.randf_range(0.13, 0.2),
+				random.randf_range(0.12, 0.2), Color.WHITE, Color.WHITE, random, 5)
+	return model.build()
+
+
+## From the middle of a hex to the edge towards the player.
+static func road() -> ArrayMesh:
+	return LowPoly.new().box(Vector3(0, 0, 0.433), Vector3(0.2, 0.02, 0.87), Color.WHITE) \
+			.prism(Vector3.ZERO, 0.1, 0.1, 0.02, 8, Color.WHITE).build()
+
+
+static func bridge() -> ArrayMesh:
+	var model := LowPoly.new()
+	for i in 6:
+		model.box(Vector3(0, -0.06, 0.07 + 0.145 * i), Vector3(0.34, 0.05, 0.12),
+				MapPalette.WOOD if i % 2 == 0 else MapPalette.WOOD.lightened(0.08))
+	for x: float in [-0.17, 0.17]:
+		model.box(Vector3(x, -0.06, 0.433), Vector3(0.03, 0.13, 0.87), MapPalette.DARK_WOOD)
+	return model.build()
+
+
+static func _add_shade(surface: SurfaceTool, corners: Array[Vector3],
+		opacities: Array[float]) -> void:
+	for i in corners.size():
+		surface.set_color(Color(0.13, 0.16, 0.2, opacities[i]))
+		surface.add_vertex(corners[i] + Vector3(0.0, 0.025, 0.0))
+
+
+static func _tree(model: LowPoly, at: Vector3, size: float, turn: float) -> void:
+	model.prism(at, 0.05 * size, 0.04 * size, 0.2 * size, 5, MapPalette.TRUNK)
+	var leaves := MapPalette.LEAVES
+	model.prism(at + Vector3(0, 0.16, 0) * size, 0.13 * size, 0.25 * size, 0.13 * size, 6,
+			leaves.darkened(0.08), turn)
+	model.prism(at + Vector3(0, 0.29, 0) * size, 0.25 * size, 0.18 * size, 0.17 * size, 6,
+			leaves, turn)
+	model.prism(at + Vector3(0, 0.46, 0) * size, 0.18 * size, 0.0, 0.09 * size, 6,
+			leaves.lightened(0.08), turn)
+
+
+static func _fir(model: LowPoly, at: Vector3, size: float) -> void:
+	model.prism(at, 0.05 * size, 0.04 * size, 0.14 * size, 5, MapPalette.TRUNK)
+	model.prism(at + Vector3(0, 0.1, 0) * size, 0.24 * size, 0.0, 0.34 * size, 6,
+			MapPalette.NEEDLES)
+	model.prism(at + Vector3(0, 0.28, 0) * size, 0.18 * size, 0.0, 0.3 * size, 6,
+			MapPalette.NEEDLES.lightened(0.1), 0.5)
+
+
+# The same shapes every time the game starts.
+static func _random(variant: int) -> RandomNumberGenerator:
+	var random := RandomNumberGenerator.new()
+	random.seed = variant + 1
+	return random
