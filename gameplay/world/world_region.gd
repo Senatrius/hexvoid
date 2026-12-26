@@ -1,12 +1,15 @@
 class_name WorldRegion extends RefCounted
-## One region on the map of the world. Its kind is known from the start, the rest
-## once scouts have been there.
+## One region on the map of the world. Its kind can be seen from some way off, the
+## rest is known once scouts have been there.
 
 var hex: Vector2i
 var kind: RegionDef
+## Only places where people live have a name.
 var display_name := ""
 ## The same seed always gives the same land there.
 var map_seed := 0
+## Whether it is within sight of land that has been scouted.
+var is_seen := false
 var is_scouted := false
 
 var soil := TerrainMap.Soil.NORMAL
@@ -16,9 +19,14 @@ var ores: Array[ResourceDef] = []
 var speciality: SpecialityDef
 
 
+## Its name, or what kind of land it is.
+func get_title() -> String:
+	return kind.display_name if display_name.is_empty() else display_name
+
+
 func to_save_data() -> Dictionary:
 	return {"hex": hex, "kind": String(kind.id), "name": display_name, "seed": map_seed,
-			"is_scouted": is_scouted, "soil": soil, "has_river": has_river,
+			"is_seen": is_seen, "is_scouted": is_scouted, "soil": soil, "has_river": has_river,
 			"ores": ores.map(func(ore: ResourceDef) -> String: return String(ore.id)),
 			"speciality": "" if speciality == null else String(speciality.id)}
 
@@ -32,6 +40,8 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldRegion:
 	region.kind = catalog.regions[StringName(data.kind)]
 	region.display_name = data.name
 	region.map_seed = int(data.seed)
+	# Once, everything could be seen from the start.
+	region.is_seen = data.get("is_seen", true)
 	region.is_scouted = data.is_scouted
 	region.soil = int(data.soil) as TerrainMap.Soil
 	region.has_river = data.has_river

@@ -42,6 +42,13 @@ func get_way(from: Vector2i, region: WorldRegion) -> Array[Vector2i]:
 	return _map.get_way(from, region.hex, _scouting.has_boats())
 
 
+## Settlements need room between them.
+func is_far_enough(region: WorldRegion, world: World) -> bool:
+	return world.settlements.all(func(settlement: Settlement) -> bool:
+		return settlement.region == region.hex or HexMath.distance(
+				settlement.region, region.hex) >= _rules.settlement_distance)
+
+
 func can_add_wagon(plan: ExpeditionPlan, resource: ResourceDef, from: Settlement) -> bool:
 	return plan.get_wagon_count() < _rules.most_wagons and from.storage.has(
 			resource.id, _wagons.get_load(resource) * (plan.wagons.get(resource, 0) + 1))
@@ -68,11 +75,13 @@ func get_travel_cost(plan: ExpeditionPlan, steps: int,
 
 
 func can_send(plan: ExpeditionPlan, region: WorldRegion, world: World) -> bool:
+	if not is_known() or journey != null:
+		return false
 	var from := world.current
 	var steps := get_way(from.region, region).size() - 1
 	var is_founding := world.get_settlement(region.hex) == null
 	# Somebody has to stay there, and nobody travels for nothing.
-	if not is_known() or journey != null or steps <= 0 \
+	if steps <= 0 or (is_founding and not is_far_enough(region, world)) \
 			or plan.workers > mini(_rules.most_settlers, from.workforce.get_idle_count()) \
 			or plan.get_wagon_count() > _rules.most_wagons \
 			or (plan.workers == 0 and (is_founding or plan.wagons.is_empty())):

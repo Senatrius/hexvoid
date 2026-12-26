@@ -21,18 +21,18 @@ map_discovery = ExtResource("2_geograph")
 gate = ExtResource("3_great_ga")
 boat_discovery = ExtResource("4_navigati")
 scout_cost = Dictionary[ExtResource("5_resource"), float]({
-ExtResource("6_bread"): 10000.0,
-ExtResource("7_meat"): 10000.0
+ExtResource("6_bread"): 2000.0,
+ExtResource("7_meat"): 2000.0
 })
 scout_reward = Dictionary[ExtResource("5_resource"), float]({
-ExtResource("8_knowledg"): 30000.0
+ExtResource("8_knowledg"): 1000.0
 })
 settling_discovery = ExtResource("new_colonising")
 wagon_cost = Dictionary[ExtResource("5_resource"), float]({
 ExtResource("new_planks"): 500.0
 })
 travel_food = Dictionary[ExtResource("5_resource"), float]({
-ExtResource("6_bread"): 500.0
+ExtResource("6_bread"): 100.0
 })
 founding_cost = Dictionary[ExtResource("5_resource"), float]({
 ExtResource("new_planks"): 60000.0,

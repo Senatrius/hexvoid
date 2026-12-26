@@ -7,9 +7,11 @@ class_name WorldRules extends Resource
 ## Landmarks on the land of one region.
 @export_range(0, 20) var landmarks_per_region := 3
 ## Regions from home to the edge of the world.
-@export_range(1, 20) var radius := 5
-@export_range(0.0, 0.8, 0.01) var sea_share := 0.2
-@export_range(0.0, 0.8, 0.01) var highland_share := 0.12
+@export_range(1, 40) var radius := 20
+@export_range(0.0, 0.8, 0.01) var sea_share := 0.35
+@export_range(0.0, 0.8, 0.01) var highland_share := 0.1
+## Settlements are at least this many regions apart.
+@export_range(1, 20) var settlement_distance := 4
 @export var home_name := "Home"
 
 @export_group("Way out")
@@ -20,13 +22,23 @@ class_name WorldRules extends Resource
 ## Lets scouts cross the sea and travel faster.
 @export var boat_discovery: DiscoveryDef
 
+@export_group("Sight")
+## How far the player sees when the map of the world is first opened.
+@export_range(1, 40) var first_sight := 6
+## How far one sees from land that has been scouted.
+@export_range(1, 20) var sight := 4
+
 @export_group("Scouts")
+## Everything this close to where they go gets scouted.
+@export_range(0, 10) var scouted_around_target := 2
+## The same for the way there.
+@export_range(0, 10) var scouted_along_way := 1
 ## For every region on the way.
 @export var scout_cost: Dictionary[ResourceDef, float] = {}
 ## For every region on the way, there and back.
-@export_range(0.1, 1000.0, 0.1) var scout_minutes := 30.0
+@export_range(0.1, 1000.0, 0.1) var scout_minutes := 5.0
 @export_range(1.0, 10.0, 0.1) var boat_speed := 2.0
-## What they bring back from a region.
+## What they bring back for every region that wasn't scouted before.
 @export var scout_reward: Dictionary[ResourceDef, float] = {}
 
 @export_group("Expeditions")
@@ -43,4 +55,4 @@ class_name WorldRules extends Resource
 ## What settlers always have with them, so nobody starts with nothing.
 @export var settler_supplies: Dictionary[ResourceDef, float] = {}
 ## For every region on the way. They don't come back.
-@export_range(0.1, 1000.0, 0.1) var expedition_minutes := 60.0
+@export_range(0.1, 1000.0, 0.1) var expedition_minutes := 12.0

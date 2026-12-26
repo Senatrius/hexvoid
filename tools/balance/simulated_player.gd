@@ -20,6 +20,7 @@ const SMALL_CHANGE := 0.1
 ## Wishes of at least this value, such as room or workers, may delay the next unlock.
 const WORTH_A_DELAY := 3.0
 const SETTLERS := 2
+const SCOUTING_DISTANCE := 4
 
 var _world: World
 var _settlement: Settlement
@@ -114,36 +115,51 @@ func _do_free_things() -> void:
 	_send_settlers()
 
 
+# Not too far, but far enough to see something new, once there is food to spare.
+func _send_scouts() -> void:
+	if not _world.scouting.is_gate_open() or _world.scouting.target != null:
+		return
+	var targets := _world.scouting.get_targets(_settlement.region)
+	var best := RegionMap.NOWHERE
+	for hex in targets:
+		if best == RegionMap.NOWHERE or absi(targets[hex] - SCOUTING_DISTANCE) \
+				< absi(targets[best] - SCOUTING_DISTANCE):
+			best = hex
+	if best != RegionMap.NOWHERE:
+		_world.scouting.send(_world.map.get_region(best), _settlement)
+
+
 # Founds one more settlement, as soon as that is possible, with a bit of everything.
 func _send_settlers() -> void:
-	if _world.settlements.size() > 1 or not _world.expeditions.is_known():
+	if _world.settlements.size() > 1 or not _world.expeditions.is_known() \
+			or not _settlement.storage.can_pay(_catalog.rules.world.founding_cost):
 		return
+	var distances := _world.map.get_distances(
+			_settlement.region, _world.scouting.has_boats())
+	for hex in distances:
+		var region := _world.map.get_region(hex)
+		if region.is_scouted and not region.kind.is_sea() \
+				and _world.expeditions.is_far_enough(region, _world) \
+				and hex != _settlement.region:
+			_call_back_settlers()
+			_world.expeditions.send(_make_plan(), region, _world)
+			return
+
+
+func _make_plan() -> ExpeditionPlan:
 	var plan := ExpeditionPlan.new()
 	plan.workers = SETTLERS
 	for id: StringName in [&"bread", &"wood", &"planks", &"brick", &"tools"]:
 		plan.change_wagons(_catalog.resources[id], 1)
-	# Usually everyone has work, so some have to be called back first.
+	return plan
+
+
+# Usually everyone has work.
+func _call_back_settlers() -> void:
 	for building in _settlement.buildings.get_workplaces():
 		while building.worker_count > 0 \
 				and _settlement.workforce.get_idle_count() < SETTLERS:
 			_settlement.workforce.unassign(building)
-	for region: WorldRegion in _world.map.regions.values():
-		if _world.expeditions.send(plan, region, _world):
-			return
-
-
-# To the nearest region nobody has seen, once there is food to spare.
-func _send_scouts() -> void:
-	var nearest: WorldRegion
-	var fewest := 1 << 30
-	for region: WorldRegion in _world.map.regions.values():
-		if _world.scouting.can_send(region, _settlement):
-			var steps := _world.scouting.get_way(region, _settlement.region).size() - 1
-			if steps < fewest:
-				nearest = region
-				fewest = steps
-	if nearest != null:
-		_world.scouting.send(nearest, _settlement)
 
 
 # Starts whatever is on offer and brings everything it isn't saving for something new.

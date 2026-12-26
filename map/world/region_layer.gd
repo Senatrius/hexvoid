@@ -1,6 +1,6 @@
 class_name RegionLayer extends MapLayer
-## The regions of the world. All show their climate; those that have been scouted
-## have their full colour and show what is there.
+## The regions of the world as far as they can be seen. All show their climate; those
+## that have been scouted have their full colour and show what is there.
 
 ## How much of the fog lies over a region nobody has been to.
 const FOG_STRENGTH := 0.32
@@ -8,7 +8,8 @@ const SCENERY_SIZE := 0.9
 
 
 func _watch() -> void:
-	_connections.add(_world.scouting.returned, func(_region: WorldRegion) -> void: forget())
+	_connections.add(_world.scouting.returned,
+			func(_region: WorldRegion, _count: int) -> void: forget())
 	_connections.add(_world.projects.changed, forget)
 	_connections.add(_world.trade.changed, forget)
 	_connections.add(_world.expeditions.arrived,
@@ -16,9 +17,15 @@ func _watch() -> void:
 
 
 func _add_all() -> void:
+	var fog_hexes: Dictionary[Vector2i, bool] = {}
 	for region: WorldRegion in _world.map.regions.values():
+		if not region.is_seen:
+			continue
 		if HexMath.neighbors(region.hex).any(func(near: Vector2i) -> bool:
-				return _world.map.get_region(near) == null):
+				return not _is_seen(near)):
+			for near in HexMath.neighbors(region.hex):
+				if _world.map.regions.has(near) and not _is_seen(near):
+					fog_hexes[near] = true
 			add(_library.get_plain(LandModels.earth), at(region.hex).translated(
 					Vector3(0, -0.2, 0) if region.kind.is_sea() else Vector3.ZERO))
 		if region.kind.is_sea():
@@ -30,7 +37,13 @@ func _add_all() -> void:
 			_add_settlement(region)
 		else:
 			_add_scenery(region)
+	for hex in fog_hexes:
+		add(_library.get_plain(LandModels.fog), at(hex), _style.fog)
 	_add_roads()
+
+
+func _is_seen(hex: Vector2i) -> bool:
+	return _world.map.regions.has(hex) and _world.map.regions[hex].is_seen
 
 
 # Where wagons go again and again, except over the sea.

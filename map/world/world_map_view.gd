@@ -10,14 +10,15 @@ var selected_hex: Variant = null: # Vector2i, or null.
 		selected_hex = value
 		_markers.selected = value
 		_labels.selected = value
-## Regions that scouts can go to.
-var open_hexes: Array[Vector2i] = []:
+## The way to the selected region, if somebody could go there.
+var way: Array[Vector2i] = []:
 	set(value):
-		if value != open_hexes:
-			open_hexes = value
+		if value != way:
+			way = value
 			_markers.placeable = value
 
 var _world: World
+var _connections := Connections.new()
 
 
 ## Takes over how [param map_view] looks at the land.
@@ -34,8 +35,15 @@ func show_world(world: World) -> void:
 	for layer in _get_layers():
 		layer.show_world(world)
 	_labels.show_world(world)
-	camera.bounds = _get_rect_around(world.map.regions.keys())
+	_connections.clear()
+	_connections.add(world.scouting.returned,
+			func(_region: WorldRegion, _count: int) -> void: _update_bounds())
+	_update_bounds()
 
 
 func _has_hex(hex: Vector2i) -> bool:
-	return _world.map.regions.has(hex)
+	return _world.map.regions.has(hex) and _world.map.regions[hex].is_seen
+
+
+func _update_bounds() -> void:
+	camera.bounds = _get_rect_around(_world.map.regions.keys().filter(_has_hex))

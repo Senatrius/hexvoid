@@ -112,8 +112,7 @@ func refresh(world: World) -> void:
 	_world = world
 	if not visible:
 		return
-	_view.open_hexes = _get_open_hexes()
-	_title_label.text = "The world" if _selected == null else _selected.display_name
+	_title_label.text = "The world" if _selected == null else _selected.get_title()
 	_details_label.text = "Click a region to see what is known about it.\n\n" \
 			+ "Move: WASD or middle mouse\nZoom: mouse wheel" if _selected == null \
 			else RegionText.describe(
@@ -140,7 +139,13 @@ func _refresh_scouts() -> void:
 	var scouting := _world.scouting
 	var can_go := scouting.is_gate_open() and scouting.target == null and _selected != null \
 			and not _selected.is_scouted and not _selected.kind.is_sea()
-	var steps := scouting.get_way(_selected, _world.current.region).size() - 1 if can_go else 0
+	var way: Array[Vector2i] = []
+	if can_go:
+		way = scouting.get_way(_selected, _world.current.region)
+	elif _selected != null and _world.expeditions.is_known():
+		way = _world.expeditions.get_way(_world.current.region, _selected)
+	_view.way = way
+	var steps := way.size() - 1 if can_go else 0
 	_send_button.visible = steps > 0
 	if steps > 0:
 		_send_button.text = "Send scouts for %s" % CostText.cost(scouting.get_cost(steps))
@@ -185,26 +190,16 @@ func _get_hint(is_too_far: bool) -> String:
 		return "Nobody can leave yet. That takes the %s, which can be built in your settlement." \
 				% _world.catalog.rules.world.gate.display_name
 	if is_too_far:
-		return "Too far away for now. Scout the regions on the way there first" \
-				+ ("." if scouting.has_boats() else ", or find a way across the sea.")
+		return "There is no way there" \
+				+ (" yet." if scouting.has_boats() else " without boats.")
 	return "" if _selected != null \
-			else "Scouts can go to the marked regions, one party at a time."
+			else "Pick a region to send scouts there. They look around on the whole way."
 
 
 func _describe_journey(who: String, journey: Journey, arrival: String) -> String:
 	return "%s are on their way to %s. %s in %s, also while the game is closed." % [who,
-			_world.map.get_region(journey.get_target()).display_name, arrival,
+			_world.map.get_region(journey.get_target()).get_title(), arrival,
 			RegionText.duration(journey.seconds_left)]
-
-
-func _get_open_hexes() -> Array[Vector2i]:
-	var hexes: Array[Vector2i] = []
-	if not _world.scouting.is_gate_open() or _world.scouting.target != null:
-		return hexes
-	for region: WorldRegion in _world.map.regions.values():
-		if not _world.scouting.get_way(region, _world.current.region).is_empty():
-			hexes.append(region.hex)
-	return hexes
 
 
 # Of the part that no panel covers.

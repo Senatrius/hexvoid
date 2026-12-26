@@ -155,17 +155,21 @@ func _tick_route(world: World, route: TradeRoute, delta: float) -> void:
 
 
 func _leave(route: TradeRoute, world: World) -> bool:
-	if route.wagons <= 0 or not _has_way(route.from, route.to):
+	if route.wagons <= 0:
 		return false
 	var amount := minf(minf(_get_whole_load(route), _get_missing(route, world)),
 			_get_spare(route, world))
 	if amount <= 0.0 or amount < _get_least_load(route, world):
 		return false
+	# Last, because looking for a way takes longest.
+	var way := _get_way(route.from, route.to)
+	if way.is_empty():
+		return false
 	world.get_settlement(route.from).storage.take(route.resource.id, amount)
 	route.cargo = amount
 	route.wagons_out = route.wagons
 	route.is_returning = false
-	route.journey = Journey.new(_get_way(route.from, route.to), get_seconds(route))
+	route.journey = Journey.new(way, get_seconds(route))
 	return true
 
 

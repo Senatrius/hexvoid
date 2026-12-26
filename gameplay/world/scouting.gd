@@ -1,11 +1,13 @@
 class_name Scouting extends RefCounted
-## Scouts who find out what a region holds. One party at a time; it takes food along,
-## is gone for a while, also while the game is closed, and reports when it is back.
+## Scouts who find out what far regions hold, and all they pass on the way. One party
+## at a time; it takes food along, is gone for a while, also while the game is closed,
+## and reports when it is back.
 ##
 ## The world is passed in and never kept, so the two don't keep each other alive.
 
 signal left
-signal returned(region: WorldRegion)
+## [param count] is how much land they scouted.
+signal returned(region: WorldRegion, count: int)
 
 ## Where they are going, or null while nobody is out.
 var target: WorldRegion
@@ -43,7 +45,17 @@ func has_boats() -> bool:
 func get_way(region: WorldRegion, from: Vector2i) -> Array[Vector2i]:
 	if region.is_scouted or region.kind.is_sea():
 		return []
-	return _map.get_way(from, region.hex, has_boats())
+	return _map.get_way(from, region.hex, has_boats(), true)
+
+
+## Every region that scouts from [param from] can go to, with how many steps it is.
+func get_targets(from: Vector2i) -> Dictionary[Vector2i, int]:
+	var distances := _map.get_distances(from, has_boats(), true)
+	for hex: Vector2i in distances.keys():
+		var region := _map.get_region(hex)
+		if region.is_scouted or not region.is_seen or region.kind.is_sea():
+			distances.erase(hex)
+	return distances
 
 
 ## [param steps] is how many regions they travel one way.
@@ -61,8 +73,10 @@ func get_speed() -> float:
 
 
 func can_send(region: WorldRegion, settlement: Settlement) -> bool:
+	if not is_gate_open() or target != null:
+		return false
 	var steps := get_way(region, settlement.region).size() - 1
-	return is_gate_open() and target == null and steps > 0 \
+	return steps > 0 \
 			and settlement.storage.can_pay(get_cost(steps))
 
 
@@ -82,13 +96,16 @@ func tick(world: World, delta: float) -> void:
 	if journey == null or not journey.tick(delta):
 		return
 	var region := target
-	region.is_scouted = true
+	var count := 0
+	for hex in journey.way:
+		count += _map.scout_around(hex, _rules.scouted_around_target if hex == region.hex
+				else _rules.scouted_along_way, _rules.sight)
 	var sent_from := world.get_settlement(journey.get_start())
 	if sent_from != null:
-		sent_from.storage.store_all(_rules.scout_reward)
+		sent_from.storage.store_all(Amounts.times(_rules.scout_reward, count))
 	target = null
 	journey = null
-	returned.emit(region)
+	returned.emit(region, count)
 
 
 func to_save_data() -> Dictionary:

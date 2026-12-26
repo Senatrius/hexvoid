@@ -74,8 +74,8 @@ func _refresh_new_route(world: World, region: WorldRegion) -> void:
 	_here = world.current.region
 	_there = region.hex
 	var here_name := world.get_settlement_name(world.current)
-	_set_item_text(0, "From %s to %s" % [here_name, region.display_name])
-	_set_item_text(1, "From %s to %s" % [region.display_name, here_name])
+	_set_item_text(0, "From %s to %s" % [here_name, region.get_title()])
+	_set_item_text(1, "From %s to %s" % [region.get_title(), here_name])
 	var from := world.get_settlement(_get_from()).storage
 	var goods := world.catalog.get_wares().filter(func(resource: ResourceDef) -> bool:
 		return from.stocked.has(resource.id))

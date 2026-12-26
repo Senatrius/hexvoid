@@ -111,6 +111,10 @@ func add_regions() -> void:
 	var rules := catalog.rules.world
 	rules.radius = 3
 	rules.region_size = 200
+	rules.settlement_distance = 1
+	rules.first_sight = 3
+	rules.scouted_around_target = 0
+	rules.scouted_along_way = 0
 	rules.sea_share = 0.0
 	rules.highland_share = 0.0
 	rules.scout_minutes = 10.0

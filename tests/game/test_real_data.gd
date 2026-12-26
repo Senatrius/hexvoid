@@ -233,10 +233,13 @@ func test_every_region_has_something_to_offer() -> void:
 
 
 func test_worlds_are_open_and_offer_a_choice() -> void:
-	for world_seed in 60:
+	var first_step := catalog.rules.world.settlement_distance + WorldMap.NEAR
+	for world_seed in 30:
 		var map := WorldMap.generate(world_seed, catalog)
 		var near: Dictionary[RegionDef, bool] = {}
-		for hex in HexMath.neighbors(World.HOME):
+		for hex in HexMath.hexes_in_range(World.HOME, first_step):
 			if not map.get_region(hex).kind.is_sea():
 				near[map.get_region(hex).kind] = true
-		check(near.size() >= WorldMap.KINDS_NEAR_HOME, "a choice next to home in world %d" % world_seed)
+		check(near.size() >= WorldMap.KINDS_NEAR_HOME, "a choice in world %d" % world_seed)
+		check(map.get_distances(World.HOME, false, true).size() > 20,
+				"room to look around in world %d" % world_seed)

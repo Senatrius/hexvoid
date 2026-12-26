@@ -35,7 +35,8 @@ func test_nobody_leaves_before_the_map_and_the_gate() -> void:
 func test_scouts_take_food_and_come_back_with_news() -> void:
 	_start()
 	var news: Array[WorldRegion] = []
-	scouting.returned.connect(func(region: WorldRegion) -> void: news.append(region))
+	scouting.returned.connect(func(region: WorldRegion, _count: int) -> void:
+		news.append(region))
 	var grain := game.get_amount(&"grain")
 	scouting.send(_region(EAST), game.settlement)
 	check_near(game.get_amount(&"grain"), grain - 10.0, "food")
@@ -66,11 +67,27 @@ func test_scouts_need_enough_food() -> void:
 
 func test_further_takes_longer_and_costs_more() -> void:
 	_start()
-	check(not scouting.can_send(_region(FAR_EAST), game.settlement), "nobody knows the way")
-	_region(EAST).is_scouted = true
+	_region(FAR_EAST).is_seen = false
+	check(not scouting.can_send(_region(FAR_EAST), game.settlement), "nobody can see it")
+	_region(FAR_EAST).is_seen = true
 	scouting.send(_region(FAR_EAST), game.settlement)
 	check_near(scouting.journey.seconds_total, 20 * MINUTE, "twice as long")
 	check_near(game.get_amount(&"grain"), 80.0, "twice the food")
+
+
+func test_scouts_look_around_on_the_way() -> void:
+	var rules := game.data.catalog.rules.world
+	rules.scouted_around_target = 1
+	_start()
+	check_equal(scouting.get_targets(World.HOME).get(FAR_EAST), 2, "two steps")
+	scouting.send(_region(FAR_EAST), game.settlement)
+	scouting.tick(game.world, 30 * MINUTE)
+	check(_region(EAST).is_scouted, "what they passed")
+	check(_region(Vector2i(3, 0)).is_scouted, "and what lies beyond")
+	check(not _region(WEST).is_scouted, "not the other side of home")
+	check(not scouting.get_targets(World.HOME).has(FAR_EAST), "no need to go there again")
+	# The target and its six neighbours, all of it land. One of them was on the way.
+	check_near(game.get_amount(&"knowledge"), 7 * 5.0, "for all of it")
 
 
 func test_boats_cross_the_sea_and_are_faster() -> void:

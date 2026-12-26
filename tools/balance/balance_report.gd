@@ -45,8 +45,9 @@ func note_project(site: ProjectSite) -> void:
 	_say("  %s  %s 1: finished" % [_get_time(), site.definition.id])
 
 
-func note_scouts(region: WorldRegion) -> void:
-	_say("  %s  scouts back from a region of %s" % [_get_time(), region.kind.id])
+func note_scouts(region: WorldRegion, count: int) -> void:
+	_say("  %s  scouts back from %s, %d more regions known" % [
+			_get_time(), region.kind.id, count])
 
 
 func note_settlers(settlement: Settlement, _is_new: bool) -> void:

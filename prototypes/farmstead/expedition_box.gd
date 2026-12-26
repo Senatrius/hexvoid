@@ -66,6 +66,9 @@ func refresh(world: World, region: WorldRegion) -> void:
 
 
 func _describe_trip(world: World, steps: int, is_founding: bool) -> String:
+	if is_founding and not world.expeditions.is_far_enough(_region, world):
+		return "Too close to another settlement. They have to be %d regions apart." \
+				% world.catalog.rules.world.settlement_distance
 	if is_founding and _plan.workers == 0:
 		return "At least one idle worker has to go. Workers stay there for good."
 	var cost := world.expeditions.get_travel_cost(_plan, steps, is_founding)

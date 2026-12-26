@@ -259,9 +259,10 @@ func _start_map(map_seed: int) -> void:
 func _show_world(world: World) -> void:
 	_world = world
 	_last_tick_at = Time.get_unix_time_from_system()
-	world.scouting.returned.connect(func(region: WorldRegion) -> void:
-		_notice_box.show_text("Your scouts are back from %s. Open the world to see what they "
-				% region.display_name + "found."))
+	world.scouting.returned.connect(func(_region: WorldRegion, count: int) -> void:
+		_notice_box.show_text(
+				"Your scouts are back. They know %d more regions now. Open the world to see them."
+				% count))
 	world.expeditions.arrived.connect(_on_expedition_arrived)
 	_world_screen.show_world(world)
 	_world_screen.clear_plan()

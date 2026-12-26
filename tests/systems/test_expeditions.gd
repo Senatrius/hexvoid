@@ -133,6 +133,17 @@ func test_nobody_settles_the_unknown() -> void:
 	check(not expeditions.can_send(plan, _region(FAR_EAST), game.world), "no way there")
 
 
+func test_settlements_need_room_between_them() -> void:
+	game.data.catalog.rules.world.settlement_distance = 2
+	_start()
+	plan.workers = 1
+	check(not expeditions.can_send(plan, _region(EAST), game.world), "too close")
+	_region(FAR_EAST).is_scouted = true
+	check(expeditions.send(plan, _region(FAR_EAST), game.world), "far enough")
+	expeditions.tick(game.world, 2.0 * HOUR)
+	check(expeditions.can_send(plan, _region(FAR_EAST), game.world), "visits are always fine")
+
+
 func test_one_expedition_at_a_time() -> void:
 	_start()
 	plan.workers = 1

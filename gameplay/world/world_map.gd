@@ -1,15 +1,22 @@
 class_name WorldMap extends RefCounted
-## The map of the world: one hex is a whole region. Home is in the middle, the
-## coldest regions are at the top. Knows nothing about settlements.
+## The map of the world: one hex is a region big enough for a settlement. Home is in
+## the middle, the coldest regions are at the top. Knows nothing about settlements.
 
-const NOISE_FREQUENCY := 0.22
+## Bumps from home to the edge of the world. More make smaller seas and more of them.
+const NOISE_SCALE := 1.1
+## A different part of the same noise, so mountains and belts don't follow the coast.
+const FAR_OFF := Vector2(500.0, 0.0)
 ## How far the belts of climate wander up and down, as a share of the world.
 const BELT_WOBBLE := 0.12
 ## Nobody starts on an island: this many neighbours of home are never sea.
 const LAND_NEAR_HOME := 4
-## The first way out is a choice between at least this many kinds of land.
+## The first way out is a choice between at least this many kinds of land, not much
+## further away than the first new settlement has to be.
 const KINDS_NEAR_HOME := 2
-## Worlds that would leave some kind of region out of reach are thrown away.
+const NEAR := 4
+## At least this share of all land can be reached from home without boats.
+const HOMELAND_SHARE := 0.25
+## Worlds that don't keep to all this are thrown away.
 const MAX_TRIES := 50
 
 var regions: Dictionary[Vector2i, WorldRegion] = {}
@@ -25,6 +32,7 @@ static func generate(world_seed: int, catalog: Catalog) -> WorldMap:
 		map._fill(world_seed + i * 1000, catalog)
 		if map._is_open(catalog):
 			break
+	map.see_around(World.HOME, catalog.rules.world.first_sight)
 	return map
 
 
@@ -32,11 +40,57 @@ func get_region(hex: Vector2i) -> WorldRegion:
 	return regions.get(hex)
 
 
-## Regions on the way from one to the other, both ends included, or none. Only
-## leads through scouted land, and over the sea with [param has_boats].
-func get_way(from: Vector2i, to: Vector2i, has_boats: bool) -> Array[Vector2i]:
-	return _find_way(from, to, func(region: WorldRegion) -> bool:
-		return has_boats if region.kind.is_sea() else region.is_scouted)
+## Regions on the way from one to the other, both ends included, or none. Leads
+## through scouted land, or through all that can be seen if [param is_scouting], and
+## over the sea with [param has_boats].
+func get_way(from: Vector2i, to: Vector2i, has_boats: bool,
+		is_scouting := false) -> Array[Vector2i]:
+	var came_from := _search(from, _can_pass.bind(has_boats, is_scouting), to)
+	var way: Array[Vector2i] = []
+	if came_from.has(to) and regions[to].is_seen:
+		way = [to]
+		while way[0] != from:
+			way.push_front(came_from[way[0]])
+	return way
+
+
+## How many steps it is to every region that can be reached. Much faster than asking
+## for the way to each.
+func get_distances(from: Vector2i, has_boats: bool,
+		is_scouting := false) -> Dictionary[Vector2i, int]:
+	var came_from := _search(from, _can_pass.bind(has_boats, is_scouting))
+	var distances: Dictionary[Vector2i, int] = {from: 0}
+	# In the order they were reached, so the one before is always known.
+	for hex in came_from:
+		if hex != from:
+			distances[hex] = distances[came_from[hex]] + 1
+	return distances
+
+
+## Shows what kinds of regions there are around a hex.
+func see_around(center: Vector2i, distance: int) -> void:
+	for hex in HexMath.hexes_in_range(center, distance):
+		if regions.has(hex):
+			regions[hex].is_seen = true
+
+
+## Scouts everything around a hex and shows what lies beyond. Returns how much land
+## that is that wasn't scouted before.
+func scout_around(center: Vector2i, distance: int, sight: int) -> int:
+	var count := 0
+	for hex in HexMath.hexes_in_range(center, distance):
+		if regions.has(hex) and not regions[hex].is_scouted:
+			regions[hex].is_scouted = true
+			count += 0 if regions[hex].kind.is_sea() else 1
+	see_around(center, distance + sight)
+	return count
+
+
+## Gives a region a name of its own, if it has none.
+func name_region(hex: Vector2i) -> void:
+	var region := regions[hex]
+	if region.display_name.is_empty():
+		region.display_name = _pick_name(region)
 
 
 func to_save_data() -> Dictionary:
@@ -50,27 +104,46 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldMap:
 		var region := WorldRegion.from_save_data(saved, catalog)
 		if region != null:
 			map.regions[region.hex] = region
+	map._grow(catalog)
 	return map
 
 
-# Goes outwards ring by ring, so the first way found is the shortest.
-func _find_way(from: Vector2i, to: Vector2i, can_pass: Callable) -> Array[Vector2i]:
+# Worlds used to be much smaller. The old one stays in the middle of a new one.
+func _grow(catalog: Catalog) -> void:
+	var radius := catalog.rules.world.radius
+	if not regions.has(World.HOME) or regions.has(Vector2i(radius, 0)):
+		return
+	var bigger := generate(regions[World.HOME].map_seed, catalog)
+	for hex in bigger.regions:
+		if not regions.has(hex):
+			regions[hex] = bigger.regions[hex]
+	for hex: Vector2i in regions.keys():
+		if regions[hex].is_scouted:
+			see_around(hex, catalog.rules.world.sight)
+
+
+# Goes outwards ring by ring, so the first way found is the shortest. Returns where
+# each region was reached from. Ends early once [param to] is found.
+func _search(from: Vector2i, can_pass: Callable,
+		to := RegionMap.NOWHERE) -> Dictionary[Vector2i, Vector2i]:
 	var came_from: Dictionary[Vector2i, Vector2i] = {from: from}
 	var open: Array[Vector2i] = [from]
 	var i := 0
 	while i < open.size() and not came_from.has(to):
-		for near in HexMath.neighbors(open[i]):
-			if regions.has(near) and not came_from.has(near) \
-					and (near == to or can_pass.call(regions[near])):
-				came_from[near] = open[i]
-				open.append(near)
+		# The last step can lead anywhere, the ones before can't.
+		if i == 0 or can_pass.call(regions[open[i]]):
+			for near in HexMath.neighbors(open[i]):
+				if regions.has(near) and not came_from.has(near):
+					came_from[near] = open[i]
+					open.append(near)
 		i += 1
-	var way: Array[Vector2i] = []
-	if came_from.has(to):
-		way = [to]
-		while way[0] != from:
-			way.push_front(came_from[way[0]])
-	return way
+	return came_from
+
+
+static func _can_pass(region: WorldRegion, has_boats: bool, is_scouting: bool) -> bool:
+	if region.kind.is_sea():
+		return has_boats and region.is_seen
+	return region.is_seen if is_scouting else region.is_scouted
 
 
 # --- Making a world ---
@@ -81,7 +154,7 @@ func _fill(world_seed: int, catalog: Catalog) -> void:
 	random.seed = world_seed
 	var noise := FastNoiseLite.new()
 	noise.seed = world_seed
-	noise.frequency = NOISE_FREQUENCY
+	noise.frequency = NOISE_SCALE / rules.radius
 	var hexes := HexMath.hexes_in_range(World.HOME, rules.radius)
 	var by_height := hexes.duplicate()
 	by_height.erase(World.HOME)
@@ -92,18 +165,23 @@ func _fill(world_seed: int, catalog: Catalog) -> void:
 	var kinds: Dictionary[Vector2i, RegionDef] = {}
 	_place_kind(kinds, by_height, RegionDef.Place.SEA,
 			roundi(hexes.size() * rules.sea_share), catalog)
-	by_height.reverse()
-	_place_kind(kinds, by_height, RegionDef.Place.HIGHLAND,
+	# Mountains form ranges, along where another noise changes its sign.
+	var ridges: Dictionary[Vector2i, float] = {}
+	for hex in by_height:
+		if not kinds.has(hex):
+			ridges[hex] = absf(noise.get_noise_2dv(HexMath.to_pixel(hex, 1.0) - FAR_OFF))
+	var by_ridge := ridges.keys()
+	by_ridge.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return a < b if ridges[a] == ridges[b] else ridges[a] < ridges[b])
+	_place_kind(kinds, by_ridge, RegionDef.Place.HIGHLAND,
 			roundi(hexes.size() * rules.highland_share), catalog)
 
-	var names := {}
 	for hex in hexes:
 		if not kinds.has(hex):
-			# A different part of the same noise, so belts don't follow the coast.
-			var wobble := noise.get_noise_2dv(HexMath.to_pixel(hex, 1.0) + Vector2(500.0, 0.0))
+			var wobble := noise.get_noise_2dv(HexMath.to_pixel(hex, 1.0) + FAR_OFF)
 			kinds[hex] = _get_belt(catalog, 0.5 + 0.5 * hex.y / float(rules.radius)
 					+ (0.0 if hex == World.HOME else wobble * BELT_WOBBLE))
-		regions[hex] = _make_region(hex, kinds[hex], names, random, catalog)
+		regions[hex] = _make_region(hex, kinds[hex], random, catalog)
 	regions[World.HOME].display_name = rules.home_name
 	regions[World.HOME].is_scouted = true
 	regions[World.HOME].speciality = null
@@ -128,13 +206,12 @@ static func _get_belt(catalog: Catalog, latitude: float) -> RegionDef:
 	return catalog.regions.values()[0]
 
 
-static func _make_region(hex: Vector2i, kind: RegionDef, names: Dictionary,
+static func _make_region(hex: Vector2i, kind: RegionDef,
 		random: RandomNumberGenerator, catalog: Catalog) -> WorldRegion:
 	var region := WorldRegion.new()
 	region.hex = hex
 	region.kind = kind
 	region.map_seed = random.randi()
-	region.display_name = _pick_name(kind, names, random)
 	if kind.is_sea():
 		return region
 	region.has_river = random.randf() < kind.river_chance
@@ -154,33 +231,34 @@ static func _make_region(hex: Vector2i, kind: RegionDef, names: Dictionary,
 
 
 # No name twice, as long as there are enough.
-static func _pick_name(kind: RegionDef, taken: Dictionary,
-		random: RandomNumberGenerator) -> String:
+func _pick_name(region: WorldRegion) -> String:
+	var taken := regions.values().map(
+			func(other: WorldRegion) -> String: return other.display_name)
 	var free: Array[String] = []
-	for start in kind.name_starts:
-		for end in kind.name_ends:
+	for start in region.kind.name_starts:
+		for end in region.kind.name_ends:
 			if not taken.has(start + end):
 				free.append(start + end)
-	if free.is_empty():
-		return kind.display_name
-	var picked := free[random.randi_range(0, free.size() - 1)]
-	taken[picked] = true
-	return picked
+	return region.kind.display_name if free.is_empty() \
+			else free[region.map_seed % free.size()]
 
 
-# Whether there is a choice from the start, and every kind can be reached on foot.
 func _is_open(catalog: Catalog) -> bool:
-	var near := HexMath.neighbors(World.HOME).filter(_is_land)
-	var kinds: Dictionary[RegionDef, bool] = {}
-	for hex: Vector2i in near:
-		kinds[regions[hex].kind] = true
-	if near.size() < LAND_NEAR_HOME or kinds.size() < KINDS_NEAR_HOME:
+	if HexMath.neighbors(World.HOME).filter(_is_land).size() < LAND_NEAR_HOME:
 		return false
-	return catalog.regions.values().all(func(kind: RegionDef) -> bool:
-		return kind.is_sea() or regions.values().any(func(region: WorldRegion) -> bool:
-			return region.kind == kind and not _find_way(World.HOME, region.hex,
-					func(between: WorldRegion) -> bool: return not between.kind.is_sea()) \
-					.is_empty()))
+	var homeland := _search(World.HOME, func(region: WorldRegion) -> bool:
+		return not region.kind.is_sea()).keys().filter(_is_land)
+	var near: Dictionary[RegionDef, bool] = {}
+	var all: Dictionary[RegionDef, bool] = {}
+	for hex: Vector2i in homeland:
+		if HexMath.distance(hex, World.HOME) <= catalog.rules.world.settlement_distance + NEAR:
+			near[regions[hex].kind] = true
+	for region: WorldRegion in regions.values():
+		all[region.kind] = true
+	return near.size() >= KINDS_NEAR_HOME \
+			and homeland.size() >= HOMELAND_SHARE * regions.keys().filter(_is_land).size() \
+			and catalog.regions.values().all(func(kind: RegionDef) -> bool:
+				return kind.is_sea() or all.has(kind))
 
 
 func _is_land(hex: Vector2i) -> bool:

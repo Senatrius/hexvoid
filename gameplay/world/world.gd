@@ -68,6 +68,7 @@ func found_settlement(region: Vector2i, terrain: TerrainMap,
 
 ## Starts one with settlers from another region, on the land that belongs there.
 func settle(region: Vector2i, from: Vector2i) -> Settlement:
+	map.name_region(region)
 	var land := RegionLand.make(map.get_region(region), catalog)
 	var settlement := found_settlement(region, land.terrain, land.layout)
 	settlement.settle_in(get_settlement(from), discoveries)
@@ -77,7 +78,7 @@ func settle(region: Vector2i, from: Vector2i) -> Settlement:
 ## What people call a settlement: like its region.
 func get_settlement_name(settlement: Settlement) -> String:
 	var region := map.get_region(settlement.region)
-	return catalog.rules.world.home_name if region == null else region.display_name
+	return catalog.rules.world.home_name if region == null else region.get_title()
 
 
 ## The settlement in a region, or null.
