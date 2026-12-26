@@ -228,7 +228,6 @@ func _add_rules() -> void:
 	rules.exploration.new_climate_reward = amounts({&"knowledge": 7})
 	rules.exploration.lookout_reward = amounts({&"knowledge": 1})
 	rules.travellers = TravellerRules.new()
-	rules.travellers.comes_after = building(&"camp")
 	rules.travellers.currency = resource(&"grain")
 	rules.travellers.knowledge = resource(&"knowledge")
 	rules.travellers.prospector_wants = resource(&"bar")

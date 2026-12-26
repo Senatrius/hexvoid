@@ -103,12 +103,11 @@ func _click(delta: float) -> void:
 func _do_free_things() -> void:
 	for hex: Vector2i in _world.map.ruins.keys():
 		_world.exploration.explore_ruins(hex, _settlement.workforce, _settlement.storage)
-	var visit := _world.visits.current
-	if visit != null and _world.visits.can_accept(_settlement):
+	for visit: Visit in _world.visits.here.duplicate():
 		var is_cheap := visit.wants.keys().all(func(resource: ResourceDef) -> bool:
 			return visit.wants[resource] <= 0.3 * _settlement.storage.get_amount(resource.id))
 		if is_cheap:
-			_world.visits.accept(_world)
+			_world.visits.accept(visit, _world)
 
 
 func _buy_something() -> void:

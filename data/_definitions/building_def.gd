@@ -22,6 +22,8 @@ enum Placement {
 ## Times more that each click on the land around does, once this stands. Only the
 ## best one counts.
 @export var click_strength := 1.0
+## Travellers who can stay here at the same time. Without any, none come.
+@export var stalls := 0
 ## Used up per minute: always in homes, elsewhere only while someone works there.
 @export var upkeep: Dictionary[ResourceDef, float] = {}
 ## Share less fuel that homes next to it burn.

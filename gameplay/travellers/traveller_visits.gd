@@ -1,7 +1,7 @@
 class_name TravellerVisits extends RefCounted
-## Travellers who come by while the game is played, one at a time, each with one
-## offer that the player takes or leaves. They never come while the game is closed,
-## so they are a reward for watching, never something that is missed.
+## Travellers who come to the market while the game is played, one for each stall,
+## each with one offer that the player takes or leaves. They never come while the
+## game is closed, but then someone is soon there afterwards.
 ##
 ## Every visitor is a named person who remembers how they were treated: taking
 ## their offer raises their goodwill, which makes their prices better; sending
@@ -23,10 +23,11 @@ const MAX_GOODWILL := 5
 const UNWELCOME_GOODWILL := -3
 ## How long to wait when nobody has anything to offer.
 const RETRY_SECONDS := 60.0
+## How soon someone comes at the earliest after the game was closed.
+const ARRIVAL_SECONDS := 10.0
 
-## The traveller at the camp now, or null. Not saved: they leave when the game
-## closes.
-var current: Visit
+## The travellers at the market now. Not saved: they leave when the game closes.
+var here: Array[Visit] = []
 var seconds_to_next := 0.0
 var rng := RandomNumberGenerator.new()
 var blessing: Blessing
@@ -49,19 +50,28 @@ func _init(world: World) -> void:
 
 func tick(world: World, delta: float) -> void:
 	blessing.tick(delta)
-	if current != null:
-		current.seconds_left -= delta
-		if current.seconds_left <= 0.0:
-			_leave()
-		return
-	# Only once the opening is over.
-	if world.current == null or world.current.buildings.count(_rules.comes_after) == 0:
+	for visit: Visit in here.duplicate():
+		visit.seconds_left -= delta
+		if visit.seconds_left <= 0.0 or _is_pointless(visit, world.map):
+			_leave(visit)
+	if world.current == null or here.size() >= get_stall_count(world.current):
 		return
 	seconds_to_next -= delta
 	if seconds_to_next <= 0.0:
-		current = make_visit(world)
-		if current == null:
+		var visit := make_visit(world)
+		if visit == null:
 			seconds_to_next = RETRY_SECONDS
+		else:
+			here.append(visit)
+			seconds_to_next = _pick_seconds_between()
+
+
+## How many can stay at the same time.
+static func get_stall_count(settlement: Settlement) -> int:
+	var count := 0
+	for building in settlement.buildings.get_all():
+		count += building.definition.stalls
+	return count
 
 
 ## A visit from a kind picked by weight among those that have an offer now and
@@ -70,6 +80,9 @@ func make_visit(world: World) -> Visit:
 	var visits: Array[Visit] = []
 	var weights := PackedFloat32Array()
 	for definition in _definitions:
+		# One of a kind at a time, or two could offer the very same thing.
+		if here.any(func(visit: Visit) -> bool: return visit.definition == definition):
+			continue
 		var people := _get_willing_people(definition)
 		if people.is_empty() or definition.weight <= 0.0:
 			continue
@@ -109,42 +122,44 @@ func get_price_factor(definition: TravellerDef, person: String) -> float:
 
 # --- Answering ---
 
-func can_accept(settlement: Settlement) -> bool:
-	return current != null and settlement.storage.can_pay(current.wants) \
-			and (not current.joins_as_worker or settlement.workforce.has_room())
+func can_accept(visit: Visit, settlement: Settlement) -> bool:
+	return here.has(visit) and settlement.storage.can_pay(visit.wants) \
+			and (not visit.joins_as_worker or settlement.workforce.has_room())
 
 
-func accept(world: World) -> bool:
+func accept(visit: Visit, world: World) -> bool:
 	var settlement := world.current
-	if not can_accept(settlement):
+	if not can_accept(visit, settlement):
 		return false
-	settlement.storage.pay(current.wants)
-	settlement.storage.store_all(current.gives)
-	if current.joins_as_worker:
+	settlement.storage.pay(visit.wants)
+	settlement.storage.store_all(visit.gives)
+	if visit.joins_as_worker:
 		settlement.workforce.join()
-	if current.reveal_hex != WorldMap.NOWHERE:
-		world.map.reveal_around(current.reveal_hex, GUIDE_SIGHT)
-	if current.cave_hex != WorldMap.NOWHERE:
-		world.map.reveal_around(current.cave_hex, 1)
-		world.exploration.explore_cave_for_free(current.cave_hex, settlement.storage)
-	if current.blessing > 0.0:
-		blessing.start(current.blessing, current.blessing_seconds)
-	_change_goodwill(1)
-	_leave()
+	if visit.reveal_hex != WorldMap.NOWHERE:
+		world.map.reveal_around(visit.reveal_hex, GUIDE_SIGHT)
+	if visit.cave_hex != WorldMap.NOWHERE:
+		world.map.reveal_around(visit.cave_hex, 1)
+		world.exploration.explore_cave_for_free(visit.cave_hex, settlement.storage)
+	if visit.blessing > 0.0:
+		blessing.start(visit.blessing, visit.blessing_seconds)
+	_change_goodwill(visit, 1)
+	_leave(visit)
 	return true
 
 
-func send_away() -> void:
-	if current != null:
-		_change_goodwill(-1)
-		_leave()
+func send_away(visit: Visit) -> void:
+	if here.has(visit):
+		_change_goodwill(visit, -1)
+		_leave(visit)
 
 
-## For time away: the traveller just goes on, and a blessing ends.
-func end_all() -> void:
+## For time away: travellers go on, a blessing ends, and after a longer time the
+## next one arrives soon.
+func pass_time(seconds: float) -> void:
 	blessing.end()
-	if current != null:
-		_leave()
+	for visit: Visit in here.duplicate():
+		_leave(visit)
+	seconds_to_next = maxf(seconds_to_next - seconds, minf(seconds_to_next, ARRIVAL_SECONDS))
 
 
 func to_save_data() -> Dictionary:
@@ -170,17 +185,25 @@ func _get_willing_people(definition: TravellerDef) -> Array[String]:
 	return people
 
 
-func _get_current_memory() -> Memory:
-	return memories.get_or_add(get_key(current.definition, current.person), Memory.new())
+# The player found meanwhile what a guide or prospector would have shown.
+func _is_pointless(visit: Visit, map: WorldMap) -> bool:
+	return map.revealed.has(visit.reveal_hex) or map.explored_caves.has(visit.cave_hex)
 
 
-func _change_goodwill(change: int) -> void:
-	var memory := _get_current_memory()
+func _remember(visit: Visit) -> Memory:
+	return memories.get_or_add(get_key(visit.definition, visit.person), Memory.new())
+
+
+func _change_goodwill(visit: Visit, change: int) -> void:
+	var memory := _remember(visit)
 	memory.goodwill = clampi(memory.goodwill + change, UNWELCOME_GOODWILL, MAX_GOODWILL)
 
 
 # A visit that was never answered counts as one too, but changes nothing else.
-func _leave() -> void:
-	_get_current_memory().visits += 1
-	current = null
-	seconds_to_next = rng.randf_range(_rules.min_minutes, _rules.max_minutes) * 60.0
+func _leave(visit: Visit) -> void:
+	_remember(visit).visits += 1
+	here.erase(visit)
+
+
+func _pick_seconds_between() -> float:
+	return rng.randf_range(_rules.min_minutes, _rules.max_minutes) * 60.0

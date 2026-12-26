@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://diawws0ti851l"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_grain"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="4_wood"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="5_planks"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="6_brick"]
+[ext_resource type="Resource" uid="uid://dy40dqnlfgwgy" path="res://data/discoveries/trading.tres" id="7_trading"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="8_discover"]
+
+[resource]
+script = ExtResource("1_building")
+tier = 1
+reveal_radius = 1
+placement_rules = Array[int]([0])
+stalls = 2
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_grain"): 8000.0,
+ExtResource("4_wood"): 1500.0,
+ExtResource("5_planks"): 600.0,
+ExtResource("6_brick"): 500.0
+})
+cost_growth = 4.0
+id = &"market"
+display_name = "Market"
+description = "Travellers with goods and offers stay here for a while. Room for two at a time"
+map_color = Color(0.55, 0.38, 0.72, 1)
+map_symbol = "Mk"
+discovery_req = Array[ExtResource("8_discover")]([ExtResource("7_trading")])

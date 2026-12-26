@@ -19,6 +19,7 @@ enum Stat {
 	HEATING, ## Share added to the fuel homes burn. Below zero saves fuel.
 	FOOD_NEEDS, ## Share added to the food homes use. Below zero saves food.
 	BUILD_PRICE, ## Share added to every price on a hex. Below zero is a discount.
+	ROAD_SPEED, ## Share added to how much faster carriers are on roads.
 }
 
 @export var stat := Stat.GROWTH_SPEED

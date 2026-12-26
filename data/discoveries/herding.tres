@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://bevm5xb2201fo"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://4jnmi4mr2vgx" path="res://data/resources/meat.tres" id="4_meat"]
+[ext_resource type="Resource" uid="uid://cum52q1lbd51b" path="res://data/discoveries/hunting.tres" id="5_hunting"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(-2, 1)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 2000.0,
+ExtResource("4_meat"): 500.0
+})
+id = &"herding"
+display_name = "Herding"
+description = "Hunters can bring animals home and raise them on a ranch"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("5_hunting")])

@@ -1,11 +1,10 @@
 class_name TravellerRules extends Resource
 
-## Minutes of play after the first building of this kind until the first visit.
-@export var first_minutes := 2.0
-@export var comes_after: BuildingDef
+## Minutes after the first market stands until the first visit.
+@export var first_minutes := 1.0
 @export var min_minutes := 3.0
 @export var max_minutes := 6.0
-@export var stay_minutes := 2.0
+@export var stay_minutes := 10.0
 ## What most travellers pay and ask for.
 @export var currency: ResourceDef
 @export var knowledge: ResourceDef

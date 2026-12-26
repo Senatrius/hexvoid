@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/_definitions/gathering_spec.gd" id="9_0pn1l"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="10_i1xc3"]
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="11_jriwi"]
+[ext_resource type="Resource" uid="uid://daueynxa3hk7k" path="res://data/gathering/ranch.tres" id="new_ranch"]
 
 [sub_resource type="Resource" id="Resource_a7858"]
 script = ExtResource("9_0pn1l")
@@ -22,6 +23,7 @@ script = ExtResource("11_jriwi")
 tier = 1
 reveal_radius = 2
 placement_rules = Array[int]([1])
+tier_upgrade = ExtResource("new_ranch")
 built_after = ExtResource("1_nyimn")
 cost = Dictionary[ExtResource("2_ympsj"), float]({
 ExtResource("3_jd3rj"): 800.0,

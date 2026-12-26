@@ -52,7 +52,7 @@ func tick(delta: float) -> void:
 func pass_time(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
-	visits.end_all()
+	visits.pass_time(seconds)
 	for settlement in settlements:
 		TimeAway.apply(settlement, seconds)
 	map.tick(seconds)

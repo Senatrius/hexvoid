@@ -6,26 +6,66 @@ var game := TestWorld.new()
 var visits: TravellerVisits
 
 
-func test_they_come_after_the_opening_and_leave_again() -> void:
+func test_they_come_to_a_market_and_leave_again() -> void:
 	_add(Kind.WORKER)
 	_start()
 	visits.tick(game.world, 1000.0)
-	check(visits.current == null, "too early")
-	game.put(&"camp", Vector2i(1, 0))
+	check(visits.here.is_empty(), "nowhere to stay")
+	game.data.building(&"barn").stalls = 1
+	game.put(&"barn", Vector2i(1, 0))
 	visits.tick(game.world, 1000.0)
-	check(visits.current != null, "someone comes")
-	visits.tick(game.world, 1000.0)
-	check(visits.current == null, "and leaves")
+	check_equal(visits.here.size(), 1, "someone comes")
+	visits.tick(game.world, 500.0)
+	check_equal(visits.here.size(), 1, "and takes their time")
+	visits.tick(game.world, 101.0)
+	check(visits.here.is_empty(), "but leaves in the end")
 	check_equal(visits.memories.values()[0].visits, 1, "remembers the visit")
 	check_equal(visits.memories.values()[0].goodwill, 0, "without hard feelings")
+
+
+func test_a_market_has_room_for_one_of_each_kind_per_stall() -> void:
+	game.data.building(&"barn").stalls = 2
+	for kind in [Kind.WORKER, Kind.TEACHER, Kind.BLESSING]:
+		_add(kind).names = ["Ann", "Bob"]
+	_start()
+	game.put(&"barn", Vector2i(1, 0))
+	for i in 3:
+		visits.tick(game.world, visits.seconds_to_next)
+	check_equal(visits.here.size(), 2, "two stalls")
+	check(visits.here[0].definition != visits.here[1].definition, "different kinds")
+
+
+func test_someone_comes_soon_after_a_break() -> void:
+	_start()
+	visits.seconds_to_next = 300.0
+	game.world.pass_time(100.0)
+	check_near(visits.seconds_to_next, 200.0, "a short one just passes")
+	game.world.pass_time(10000.0)
+	check_near(visits.seconds_to_next, 10.0, "a long one")
+
+
+func test_a_guide_leaves_once_the_place_is_found() -> void:
+	game.data.catalog.rules.exploration.camp_sight = 3
+	game.data.building(&"barn").stalls = 1
+	game.layout.ruins = {Vector2i(0, 5): true}
+	var guide := _add(Kind.GUIDE)
+	_start()
+	game.put(&"barn", Vector2i(1, 0))
+	visits.here = [visits.make_offer(guide, "Ann", game.world)]
+	visits.seconds_to_next = 1000.0
+	visits.tick(game.world, 1.0)
+	check_equal(visits.here.size(), 1, "waits")
+	game.world.map.reveal_around(Vector2i(0, 5), 0)
+	visits.tick(game.world, 1.0)
+	check(visits.here.is_empty(), "nothing left to show")
 
 
 func test_a_wanderer_joins_if_there_is_room() -> void:
 	var wanderer := _add(Kind.WORKER)
 	_start()
 	game.give({&"grain": 100})
-	visits.current = visits.make_offer(wanderer, "Ann", game.world)
-	check(visits.accept(game.world), "accepted")
+	visits.here = [visits.make_offer(wanderer, "Ann", game.world)]
+	check(visits.accept(visits.here[0], game.world), "accepted")
 	check_equal(game.settlement.workforce.count, 1, "one more")
 	check(game.get_amount(&"grain") < 100.0, "for food")
 	game.settlement.workforce.count = 2
@@ -50,9 +90,9 @@ func test_traders_take_the_most_and_give_the_least() -> void:
 	game.give({&"grain": 200, &"ore": 5})
 	check(visits.make_offer(trader, "Ann", game.world) == null, "no plenty of anything")
 	game.give({&"grain": 300})
-	visits.current = visits.make_offer(trader, "Ann", game.world)
-	check_equal(visits.current.wants, game.data.amounts({&"grain": 100}), "a fifth of the stock")
-	check_equal(visits.current.gives.keys(), [game.data.resource(&"ore")], "what is short")
+	visits.here = [visits.make_offer(trader, "Ann", game.world)]
+	check_equal(visits.here[0].wants, game.data.amounts({&"grain": 100}), "a fifth of the stock")
+	check_equal(visits.here[0].gives.keys(), [game.data.resource(&"ore")], "what is short")
 
 
 func test_teachers_and_buyers() -> void:
@@ -77,12 +117,12 @@ func test_guides_and_prospectors_show_the_nearest() -> void:
 	_start()
 	game.world.map.explored_caves.clear()
 	game.give({&"grain": 1000, &"wood": 1000, &"bar": 1000})
-	visits.current = visits.make_offer(guide, "Ann", game.world)
-	check_equal(visits.current.reveal_hex, Vector2i(0, 5), "the nearest ruins")
-	check(visits.accept(game.world), "accepted")
+	visits.here = [visits.make_offer(guide, "Ann", game.world)]
+	check_equal(visits.here[0].reveal_hex, Vector2i(0, 5), "the nearest ruins")
+	check(visits.accept(visits.here[0], game.world), "accepted")
 	check(game.world.map.revealed.has(Vector2i(0, 5)), "shown")
-	visits.current = visits.make_offer(prospector, "Ann", game.world)
-	check(visits.accept(game.world), "accepted")
+	visits.here = [visits.make_offer(prospector, "Ann", game.world)]
+	check(visits.accept(visits.here[0], game.world), "accepted")
 	check(game.world.map.explored_caves.has(Vector2i(5, 0)), "the nearest cave")
 	check_equal(game.get_amount(&"knowledge"), 5.0, "teaches as usual")
 
@@ -93,8 +133,8 @@ func test_a_blessing_ends() -> void:
 	pilgrim.duration_minutes = 1.0
 	_start()
 	game.give({&"grain": 1000})
-	visits.current = visits.make_offer(pilgrim, "Ann", game.world)
-	visits.accept(game.world)
+	visits.here = [visits.make_offer(pilgrim, "Ann", game.world)]
+	visits.accept(visits.here[0], game.world)
 	var farm := game.put(&"farm", Vector2i(1, 0))
 	check_near(game.settlement.work_speed.get_skill(farm), 1.5, "blessed")
 	check(visits.make_offer(pilgrim, "Ann", game.world) == null, "not twice")
@@ -108,8 +148,8 @@ func test_they_remember_how_they_were_treated() -> void:
 	game.give({&"grain": 1000})
 	var usual := visits.get_price_factor(wanderer, "Ann")
 	for i in 3:
-		visits.current = visits.make_offer(wanderer, "Ann", game.world)
-		visits.send_away()
+		visits.here = [visits.make_offer(wanderer, "Ann", game.world)]
+		visits.send_away(visits.here[0])
 	check(visits.get_price_factor(wanderer, "Ann") > usual, "dearer")
 	check(visits.make_visit(game.world) == null, "and doesn't come back")
 	var loaded := TravellerVisits.new(game.world)

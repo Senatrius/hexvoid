@@ -27,6 +27,20 @@ func test_ways_join_roads_and_go_round_buildings() -> void:
 	check(ways.get_way_to_camp(FAR).seconds > seconds, "which takes longer")
 
 
+func test_paving_only_helps_on_roads() -> void:
+	game.layout.old_roads = [Vector2i(4, 0), Vector2i(3, 1), Vector2i(2, 1), Vector2i(1, 1)]
+	_start()
+	game.put(&"farm", FAR)
+	game.put(&"farm", Vector2i(0, -5))
+	var by_road := ways.get_way_to_camp(FAR).seconds
+	var by_land := ways.get_way_to_camp(Vector2i(0, -5)).seconds
+	game.world.modifiers.set_source(Modifiers.Source.DISCOVERY, &"a",
+			[TestData.modifier(ModifierDef.Stat.ROAD_SPEED, 1.0)])
+	var saved_by_road := by_road - ways.get_way_to_camp(FAR).seconds
+	var saved_by_land := by_land - ways.get_way_to_camp(Vector2i(0, -5)).seconds
+	check(saved_by_road > 2.0 * saved_by_land, "the last step into the paved town aside")
+
+
 func test_a_blocked_building_has_no_way() -> void:
 	for hex in HexMath.neighbors(FAR):
 		game.terrain.soil.erase(hex)

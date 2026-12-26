@@ -1,5 +1,5 @@
 class_name Visit extends RefCounted
-## A traveller at the camp now, and what they offer.
+## A traveller at the market now, and what they offer.
 
 var definition: TravellerDef
 var person := ""

@@ -160,7 +160,7 @@ func _draw() -> void:
 			_draw_hex(hex, 0.9, ICE)
 	_draw_routes()
 	_draw_carriers()
-	_draw_traveller()
+	_draw_travellers()
 	for hex in placeable_hexes:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in _flashes:
@@ -406,14 +406,16 @@ func _draw_routes() -> void:
 					HexMath.to_pixel(target, hex_size), ROUTE, hex_size * 0.07, hex_size * 0.25)
 
 
-# A visitor waits at the edge of the camp.
-func _draw_traveller() -> void:
-	if _world.visits.current == null:
-		return
-	var spot := HexMath.to_pixel(_settlement.buildings.center, hex_size) \
-			+ Vector2(0.45, -0.35) * hex_size
-	draw_circle(spot, hex_size * 0.2, CARRIER_EDGE)
-	draw_circle(spot, hex_size * 0.15, TRAVELLER)
+# Travellers stand at the edge of the markets, as many as there are stalls.
+func _draw_travellers() -> void:
+	var left := _world.visits.here.size()
+	for building in _settlement.buildings.get_all():
+		for stall in mini(building.definition.stalls, left):
+			left -= 1
+			var spot := HexMath.to_pixel(building.position, hex_size) \
+					+ Vector2(0.7, -0.3 + 0.45 * stall) * hex_size
+			draw_circle(spot, hex_size * 0.2, CARRIER_EDGE)
+			draw_circle(spot, hex_size * 0.15, TRAVELLER)
 
 
 func _draw_carriers() -> void:

@@ -12,8 +12,11 @@ signal route_pressed
 signal upgrade_pressed
 signal demolish_confirmed
 signal recipe_picked(recipe: RecipeDef)
+signal offer_accepted(visit: Visit)
+signal traveller_sent_away(visit: Visit)
 
 var _description := Label.new()
+var _market := MarketSection.new()
 var _staff_row := HBoxContainer.new()
 var _worker_label := Label.new()
 var _remove_button := Button.new()
@@ -33,6 +36,9 @@ var _research_buttons: Dictionary[ResearchDef, ResearchButton] = {}
 func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_description)
+	_market.accepted.connect(offer_accepted.emit)
+	_market.sent_away.connect(traveller_sent_away.emit)
+	add_child(_market)
 
 	_worker_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_remove_button.text = "-"
@@ -76,6 +82,9 @@ func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> v
 		_is_asking = false
 	_description.text = text.describe_field(hex) if building == null \
 			else text.describe_building(hex)
+	_market.visible = building != null and building.definition.stalls > 0
+	if _market.visible:
+		_market.refresh(world)
 	_refresh_workers(settlement, building)
 	_refresh_recipes(settlement, building)
 	_refresh_route(world, building)

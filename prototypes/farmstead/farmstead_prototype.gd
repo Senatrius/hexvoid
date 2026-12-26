@@ -29,7 +29,7 @@ var _map_seed := 0
 var _refresh_timer := Timer.new()
 var _discovery_screen := DiscoveryScreen.new()
 var _notice_box := NoticeBox.new()
-var _traveller_box := TravellerBox.new()
+var _traveller_badge := TravellerBadge.new()
 var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 
 @onready var _board: FarmBoardView = %Board
@@ -153,6 +153,13 @@ func _connect_right_panel() -> void:
 	_building_section.recipe_picked.connect(func(recipe: RecipeDef) -> void:
 		_after(_settlement.production.set_recipe(_get_selected(), recipe)))
 	_building_section.route_pressed.connect(_on_route_pressed)
+	_building_section.offer_accepted.connect(func(visit: Visit) -> void:
+		_after(_world.visits.accept(visit, _world)))
+	_building_section.traveller_sent_away.connect(func(visit: Visit) -> void:
+		_world.visits.send_away(visit)
+		_refresh())
+	_traveller_badge.pressed.connect(_go_to_market)
+	$Hud.add_child(_traveller_badge)
 
 
 func _add_craft_section(definition: BuildingDef) -> void:
@@ -167,7 +174,7 @@ func _add_craft_section(definition: BuildingDef) -> void:
 	_craft_sections[definition] = section
 
 
-# News and visitors, at the top of the map under the Discoveries button.
+# News, at the top of the map under the Discoveries button.
 func _make_top_column() -> void:
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -178,12 +185,7 @@ func _make_top_column() -> void:
 	column.offset_top = 50.0
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_notice_box)
-	column.add_child(_traveller_box)
 	$Hud.add_child(column)
-	_traveller_box.accepted.connect(func() -> void: _after(_world.visits.accept(_world)))
-	_traveller_box.sent_away.connect(func() -> void:
-		_world.visits.send_away()
-		_refresh())
 
 
 # Tabs with counts only fit with less padding than the default theme's.
@@ -403,7 +405,7 @@ func _refresh() -> void:
 	_refresh_left_panel()
 	_refresh_right_panel()
 	_refresh_panels()
-	_traveller_box.refresh(_world)
+	_traveller_badge.refresh(_world)
 	_discovery_screen.refresh(_world)
 	if _world.map.revealed.size() != _known_hex_count:
 		_known_hex_count = _world.map.revealed.size()
@@ -503,6 +505,9 @@ func _refresh_panels() -> void:
 	_craft_fold_button.reset_size()
 	_craft_fold_button.position.x = get_viewport_rect().size.x - _craft_fold_button.size.x \
 			- (0.0 if are_crafts_folded else _craft_panel.custom_minimum_size.x)
+	_traveller_badge.place(Vector2(get_viewport_rect().size.x - (
+			_craft_panel.custom_minimum_size.x if _craft_panel.visible else 0.0),
+			get_viewport_rect().size.y))
 
 
 func _get_placeable_hexes() -> Array[Vector2i]:
@@ -595,10 +600,24 @@ func _describe_settlement() -> String:
 	return "\n".join(lines)
 
 
-## Puts the camp in the middle of the space between the panels.
+# Shows the first market, with whoever is there in the side panel.
+func _go_to_market() -> void:
+	for building in _settlement.buildings.get_all():
+		if building.definition.stalls > 0:
+			_stop_choosing()
+			_select(building.position)
+			_center_on(building.position)
+			return
+
+
 func _center_on_settlement() -> void:
+	_center_on(_settlement.buildings.center)
+
+
+## Puts a hex in the middle of the space between the panels.
+func _center_on(hex: Vector2i) -> void:
 	var view_size := get_viewport_rect().size
 	var left := _panel.custom_minimum_size.x if _panel.visible else 0.0
 	var right := view_size.x - (_craft_panel.custom_minimum_size.x if _craft_panel.visible else 0.0)
-	_camera.show_at(HexMath.to_pixel(_settlement.buildings.center, _board.hex_size),
+	_camera.show_at(HexMath.to_pixel(hex, _board.hex_size),
 			Vector2((left + right) * 0.5, view_size.y * 0.5))

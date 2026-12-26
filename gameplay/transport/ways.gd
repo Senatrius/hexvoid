@@ -157,7 +157,7 @@ func _find_way(from: Vector2i, to: Vector2i) -> Way:
 	var open: Dictionary[Vector2i, float] = {from: 0.0}
 	var came_from: Dictionary[Vector2i, Vector2i] = {}
 	var costs: Dictionary[Vector2i, float] = {from: 0.0}
-	var cheapest_step := 1.0 / _rules.road_speed
+	var cheapest_step := 1.0 / _get_road_speed()
 	while not open.is_empty():
 		var current := _get_cheapest(open)
 		open.erase(current)
@@ -191,6 +191,10 @@ static func _walk_back(came_from: Dictionary[Vector2i, Vector2i], from: Vector2i
 	return hexes
 
 
+func _get_road_speed() -> float:
+	return _rules.road_speed * _modifiers.get_factor(ModifierDef.Stat.ROAD_SPEED)
+
+
 func _get_hexes_per_second() -> float:
 	return _rules.carrier_speed * _modifiers.get_factor(ModifierDef.Stat.CARRIER_SPEED)
 
@@ -200,13 +204,13 @@ func _get_hexes_per_second() -> float:
 func _get_step_cost(hex: Vector2i, goal: Vector2i) -> float:
 	# The town is paved already.
 	if _buildings.is_town(hex):
-		return 1.0 / _rules.road_speed
+		return 1.0 / _get_road_speed()
 	if hex == goal:
 		return 1.0
 	if not _map.terrain.soil.has(hex) or _buildings.get_at(hex) != null:
 		return INF
 	if _roads.roads.has(hex):
-		return 1.0 / _rules.road_speed
+		return 1.0 / _get_road_speed()
 	if _land.has_forest(hex) or _land.get_planted(hex) != null:
 		return _rules.rough_step_cost
 	return 1.0
