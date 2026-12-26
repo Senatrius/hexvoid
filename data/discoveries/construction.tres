@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://bgyyp5q7rcij3"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="4_iron_bar"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="5_brick"]
+[ext_resource type="Resource" uid="uid://dv0eu5mbjaph7" path="res://data/discoveries/housing.tres" id="6_housing"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(2, -2)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 24000.0,
+ExtResource("4_iron_bar"): 6000.0,
+ExtResource("5_brick"): 8000.0
+})
+id = &"construction"
+display_name = "Construction"
+description = "Workshops, seed houses, mills, brickworks and quarries can be rebuilt into something far bigger"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_housing")])

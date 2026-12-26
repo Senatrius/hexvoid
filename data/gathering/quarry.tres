@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://bxmvjnxoemxup" path="res://data/_definitions/gathering_spec.gd" id="10_gatherin"]
 [ext_resource type="Resource" uid="uid://e5gaeq73r7tp" path="res://data/discoveries/masonry.tres" id="11_masonry"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="12_discover"]
+[ext_resource type="Resource" uid="uid://cbrkbbgfqjqu6" path="res://data/gathering/great_quarry.tres" id="new_great_quarry"]
 
 [sub_resource type="Resource" id="Resource_planks"]
 script = ExtResource("7_later_co")
@@ -29,6 +30,7 @@ script = ExtResource("1_building")
 tier = 1
 reveal_radius = 2
 placement_rules = Array[int]([1])
+tier_upgrade = ExtResource("new_great_quarry")
 cost = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_grain"): 350.0,
 ExtResource("4_wood"): 40.0,

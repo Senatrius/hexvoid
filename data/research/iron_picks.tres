@@ -10,7 +10,7 @@
 script = ExtResource("4_4ud32")
 stat = 3
 amount = 0.25
-targets = Array[StringName]([&"mines", &"deep_mine", &"quarry"])
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"sand_pit"])
 
 [resource]
 script = ExtResource("1_g5x1d")

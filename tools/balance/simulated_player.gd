@@ -305,11 +305,21 @@ func _is_storage_too_small() -> bool:
 	return full.size() >= 2 or full.has(_food)
 
 
-# Every map has some minerals, so a player keeps looking for those that are missing.
+# Every map has some minerals, so a player keeps looking for those that are missing,
+# and for land that something new could work.
 func _needs_to_explore() -> bool:
+	if _catalog.buildings.values().any(_is_waiting_for_land):
+		return true
 	return not _world.map.deposits.keys().any(_world.map.is_unexplored_cave) \
 			and _catalog.get_deposits().any(func(resource: ResourceDef) -> bool:
 				return resource.is_mandatory and not _settlement.storage.known.has(resource.id))
+
+
+func _is_waiting_for_land(building: BuildingDef) -> bool:
+	return building.tier <= 1 and building.gathering != null and not building.is_mine() \
+			and _settlement.construction.is_known(building) \
+			and _settlement.buildings.count(building) == 0 \
+			and _sites.pick(building) == WorldMap.NOWHERE
 
 
 func _are_full(definition: BuildingDef) -> bool:

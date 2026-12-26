@@ -6,9 +6,10 @@
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="3_1fyn0"]
 [ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="4_iqxee"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_p1rn1"]
-[ext_resource type="Resource" uid="uid://ch6sbyc2og6nq" path="res://data/discoveries/carpentry.tres" id="6_d5dj1"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_dcqoe"]
 [ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="new_glass"]
+[ext_resource type="Resource" uid="uid://bcv84e4ulmhju" path="res://data/discoveries/engineering.tres" id="new_engineering"]
 
 [resource]
 script = ExtResource("2_u4jd2")
@@ -19,12 +20,13 @@ cost = Dictionary[ExtResource("1_4fkl8"), float]({
 ExtResource("2_nm63k"): 900000.0,
 ExtResource("3_1fyn0"): 80000.0,
 ExtResource("4_iqxee"): 80000.0,
-ExtResource("new_brick"): 40000.0
+ExtResource("new_brick"): 40000.0,
+ExtResource("new_glass"): 15000.0
 })
 cost_growth = 2.0
 id = &"lighthouse"
 display_name = "Lighthouse"
 map_color = Color(0.15135917, 0.7692979, 0.6607649, 1)
 map_symbol = "Lh"
-discovery_req = Array[ExtResource("5_p1rn1")]([ExtResource("6_d5dj1")])
+discovery_req = Array[ExtResource("5_p1rn1")]([ExtResource("new_engineering")])
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

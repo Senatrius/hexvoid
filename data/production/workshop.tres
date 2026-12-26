@@ -14,6 +14,7 @@
 [ext_resource type="Resource" uid="uid://dfohj3hpvx1mt" path="res://data/recipes/bronze_tools.tres" id="new_bronze_tools"]
 [ext_resource type="Resource" uid="uid://2j3tp0e3m33q" path="res://data/recipes/iron_tools.tres" id="new_iron_tools"]
 [ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="new_bronze_bar"]
+[ext_resource type="Resource" uid="uid://bihpwg5grxevu" path="res://data/production/manufactory.tres" id="new_manufactory"]
 
 [sub_resource type="Resource" id="Resource_0fmmw"]
 script = ExtResource("6_c5ylr")
@@ -37,6 +38,7 @@ tier = 1
 reveal_radius = 1
 placement_rules = Array[int]([0])
 built_after = ExtResource("1_kdmhd")
+tier_upgrade = ExtResource("new_manufactory")
 cost = Dictionary[ExtResource("1_ihxnb"), float]({
 ExtResource("3_833nk"): 300.0,
 ExtResource("4_8a5ct"): 30.0

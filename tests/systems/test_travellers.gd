@@ -44,6 +44,34 @@ func test_someone_comes_soon_after_a_break() -> void:
 	check_near(visits.seconds_to_next, 10.0, "a long one")
 
 
+func test_an_inn_keeps_guests_longer_and_while_away() -> void:
+	game.data.building(&"barn").stalls = 1
+	game.data.building(&"house").housing.accept_travellers = true
+	var wanderer := _add(Kind.WORKER)
+	_start()
+	game.put(&"barn", Vector2i(1, 0))
+	visits.here = [visits.make_offer(wanderer, "Ann", game.world)]
+	check_near(visits.here[0].seconds_left, 600.0, "ten minutes without an inn")
+	game.world.pass_time(100.0)
+	check(visits.here.is_empty(), "nobody waits outside")
+	game.put(&"house", Vector2i(-1, 0))
+	visits.here = [visits.make_offer(wanderer, "Ann", game.world)]
+	check_near(visits.here[0].seconds_left, 1800.0, "three times as long")
+	game.world.pass_time(100000.0)
+	check_equal(visits.here.size(), 1, "waits inside")
+	var loaded := World.from_save_data(game.world.to_save_data(), game.data.catalog)
+	var guest := loaded.visits.here[0]
+	check_equal([guest.definition, guest.person, guest.joins_as_worker, guest.wants],
+			[wanderer, "Ann", true, visits.here[0].wants], "even in a save")
+
+
+func test_older_saves_only_remember_people() -> void:
+	var wanderer := _add(Kind.WORKER)
+	_start()
+	visits.load_save_data({"traveller0/Ann": {"visits": 2, "goodwill": 1}}, game.data.catalog)
+	check_equal(visits.get_memory(wanderer, "Ann").visits, 2, "visits")
+
+
 func test_a_guide_leaves_once_the_place_is_found() -> void:
 	game.data.catalog.rules.exploration.camp_sight = 3
 	game.data.building(&"barn").stalls = 1
@@ -153,7 +181,7 @@ func test_they_remember_how_they_were_treated() -> void:
 	check(visits.get_price_factor(wanderer, "Ann") > usual, "dearer")
 	check(visits.make_visit(game.world) == null, "and doesn't come back")
 	var loaded := TravellerVisits.new(game.world)
-	loaded.load_save_data(visits.to_save_data())
+	loaded.load_save_data(visits.to_save_data(), game.data.catalog)
 	check_equal(loaded.get_memory(wanderer, "Ann").goodwill, -3, "even after loading")
 
 

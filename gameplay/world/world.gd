@@ -52,7 +52,7 @@ func tick(delta: float) -> void:
 func pass_time(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
-	visits.pass_time(seconds)
+	visits.pass_time(self, seconds)
 	for settlement in settlements:
 		TimeAway.apply(settlement, seconds)
 	map.tick(seconds)
@@ -80,7 +80,7 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 	world.discoveries.load_save_data(data.discoveries, all_data)
 	world.research.load_save_data(data.research, all_data)
 	world.exploration.load_save_data(data.exploration)
-	world.visits.load_save_data(data.travellers)
+	world.visits.load_save_data(data.travellers, all_data)
 	for saved: Dictionary in data.settlements:
 		world._add_settlement(saved.camp).load_save_data(saved, all_data)
 	return world

@@ -259,10 +259,17 @@ func _get_wild_hexes(tile: TileDef) -> Array[Vector2i]:
 		TileDef.Origin.FORESTS:
 			return terrain.forests.keys()
 		TileDef.Origin.ROCKS:
-			return terrain.soil.keys().filter(func(hex: Vector2i) -> bool:
-				return terrain.ground.get(hex) == TerrainMap.Ground.ROCK \
-						and hex != _buildings.center)
+			return _get_open_ground(TerrainMap.Ground.ROCK)
+		TileDef.Origin.SANDS:
+			return _get_open_ground(TerrainMap.Ground.SAND)
 	return []
+
+
+func _get_open_ground(kind: TerrainMap.Ground) -> Array[Vector2i]:
+	var terrain := _map.terrain
+	return terrain.soil.keys().filter(func(hex: Vector2i) -> bool:
+		return terrain.ground.get(hex) == kind and not terrain.forests.has(hex) \
+				and hex != _buildings.center)
 
 
 func _get_click_strength() -> float:

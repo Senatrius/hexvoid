@@ -10,6 +10,8 @@
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_v0ycq"]
 [ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="7_mjfrj"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_u6k2h"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="new_bread"]
+[ext_resource type="Resource" uid="uid://clkuqj0ac0ps1" path="res://data/discoveries/glassblowing.tres" id="new_glassblowing"]
 
 [sub_resource type="Resource" id="Resource_e0rn5"]
 script = ExtResource("4_qakkc")
@@ -24,19 +26,25 @@ reveal_radius = 1
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_5oip6"), float]({
 ExtResource("3_f57cs"): 60.0,
-ExtResource("7_mjfrj"): 10.0,
-ExtResource("2_kjfyu"): 25.0
+ExtResource("2_kjfyu"): 25.0,
+ExtResource("new_bread"): 20.0,
+ExtResource("7_mjfrj"): 5.0
 })
 warmth = 0.1
+stalls = 1
 built_after = ExtResource("1_4e6q6")
 cost = Dictionary[ExtResource("1_5oip6"), float]({
-ExtResource("2_kjfyu"): 1000.0,
-ExtResource("3_qakkc"): 300.0,
-ExtResource("7_mjfrj"): 50.0
+ExtResource("3_f57cs"): 60000.0,
+ExtResource("2_kjfyu"): 12000.0,
+ExtResource("3_qakkc"): 8000.0,
+ExtResource("7_mjfrj"): 2000.0
 })
+cost_growth = 4.0
 housing = SubResource("Resource_e0rn5")
 id = &"inn"
+discovery_req = Array[ExtResource("5_v0ycq")]([ExtResource("new_glassblowing")])
 display_name = "Inn"
+description = "Travellers stay 3 times as long, come twice as often and wait while you are away. Room for one more of them"
 map_color = Color(0.7882353, 0.56078434, 0.23921569, 1)
 map_symbol = "In"
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

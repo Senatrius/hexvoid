@@ -42,8 +42,6 @@ const IN_REACH := Color("ff9d5c")
 const ICE := Color(0.8, 0.92, 1.0, 0.55)
 const FIELD_EDGE := Color("e8d9a8")
 const SPROUT := Color("7fb04f")
-const STONES := Color("9aa1ab")
-const STONES_IN_REACH := Color("dfe5ee")
 const TREE := Color("1f5c3a")
 const TREE_IN_REACH := Color("35a35f")
 const PLACEABLE := Color("8dff9c")
@@ -193,8 +191,8 @@ func _draw_tile_layer(tile: TileDef) -> void:
 				_draw_planted(tile, hex)
 			TileDef.Origin.FORESTS:
 				_draw_forest(tile, hex)
-			TileDef.Origin.ROCKS:
-				_draw_stones(tile, hex)
+			TileDef.Origin.ROCKS, TileDef.Origin.SANDS:
+				_draw_heaps(tile, hex)
 
 
 # A dashed edge means nothing in reach takes care of it, so only clicks make it
@@ -260,10 +258,10 @@ func _draw_forest(tile: TileDef, hex: Vector2i) -> void:
 		]), color)
 
 
-# Three stones that get smaller as they are taken.
-func _draw_stones(tile: TileDef, hex: Vector2i) -> void:
-	var color := STONES if _settlement.land.get_gatherers(tile, hex).is_empty() \
-			else STONES_IN_REACH
+# Three heaps that get smaller as they are taken.
+func _draw_heaps(tile: TileDef, hex: Vector2i) -> void:
+	var color := tile.map_color if _settlement.land.get_gatherers(tile, hex).is_empty() \
+			else tile.map_color.lightened(0.6)
 	var radius := hex_size * lerpf(0.06, 0.18, _settlement.land.get_amount(tile, hex))
 	for offset: Vector2 in [Vector2(-0.3, 0.16), Vector2(0.28, 0.22), Vector2(0.02, -0.26)]:
 		draw_circle(HexMath.to_pixel(hex, hex_size) + offset * hex_size, radius, color)

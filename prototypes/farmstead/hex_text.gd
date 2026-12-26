@@ -129,6 +129,8 @@ func _describe_home(building: BuildingInstance) -> PackedStringArray:
 		"%s, heating %d%%" % [CLIMATE_NAMES[_world.map.get_climate(hex)],
 				roundi(_settlement.heating.get_factor(hex) * 100.0)],
 	])
+	if building.definition.housing.accept_travellers:
+		lines.insert(0, building.definition.description)
 	var share := _settlement.upkeep.get_share(building.definition)
 	if share < 0.995:
 		lines.append("Supplied: %d%%" % floori(share * 100.0))

@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="6_ocnsu"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_n2d7l"]
 [ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="new_bronze_bar"]
+[ext_resource type="Resource" uid="uid://byjwubctj3dy5" path="res://data/production/nursery.tres" id="new_nursery"]
 
 [sub_resource type="Resource" id="Resource_s5if1"]
 script = ExtResource("6_ocnsu")
@@ -35,6 +36,7 @@ tier = 1
 reveal_radius = 1
 placement_rules = Array[int]([0])
 built_after = ExtResource("1_5d3om")
+tier_upgrade = ExtResource("new_nursery")
 cost = Dictionary[ExtResource("1_eojot"), float]({
 ExtResource("2_s3qqf"): 300.0,
 ExtResource("3_5fg66"): 30.0

@@ -1,7 +1,7 @@
 class_name TravellerVisits extends RefCounted
 ## Travellers who come to the market while the game is played, one for each stall,
-## each with one offer that the player takes or leaves. They never come while the
-## game is closed, but then someone is soon there afterwards.
+## each with one offer that the player takes or leaves. Nobody new comes while the
+## game is closed, but guests of an inn wait there for the player.
 ##
 ## Every visitor is a named person who remembers how they were treated: taking
 ## their offer raises their goodwill, which makes their prices better; sending
@@ -26,7 +26,7 @@ const RETRY_SECONDS := 60.0
 ## How soon someone comes at the earliest after the game was closed.
 const ARRIVAL_SECONDS := 10.0
 
-## The travellers at the market now. Not saved: they leave when the game closes.
+## The travellers at the market now.
 var here: Array[Visit] = []
 var seconds_to_next := 0.0
 var rng := RandomNumberGenerator.new()
@@ -63,7 +63,7 @@ func tick(world: World, delta: float) -> void:
 			seconds_to_next = RETRY_SECONDS
 		else:
 			here.append(visit)
-			seconds_to_next = _pick_seconds_between()
+			seconds_to_next = _pick_seconds_between(world.current)
 
 
 ## How many can stay at the same time.
@@ -72,6 +72,11 @@ static func get_stall_count(settlement: Settlement) -> int:
 	for building in settlement.buildings.get_all():
 		count += building.definition.stalls
 	return count
+
+
+static func has_inn(settlement: Settlement) -> bool:
+	return settlement.buildings.get_homes().any(func(home: BuildingInstance) -> bool:
+		return home.definition.housing.accept_travellers)
 
 
 ## A visit from a kind picked by weight among those that have an offer now and
@@ -98,6 +103,8 @@ func make_offer(definition: TravellerDef, person: String, world: World) -> Visit
 	var visit := _offers.make(definition, get_price_factor(definition, person), world)
 	if visit != null:
 		visit.person = person
+		if has_inn(world.current):
+			visit.seconds_left *= _rules.inn_stay_factor
 	return visit
 
 
@@ -153,28 +160,37 @@ func send_away(visit: Visit) -> void:
 		_leave(visit)
 
 
-## For time away: travellers go on, a blessing ends, and after a longer time the
-## next one arrives soon.
-func pass_time(seconds: float) -> void:
+## For time away: travellers go on unless there is an inn, a blessing ends, and
+## after a longer time the next one arrives soon.
+func pass_time(world: World, seconds: float) -> void:
 	blessing.end()
-	for visit: Visit in here.duplicate():
-		_leave(visit)
+	if not has_inn(world.current):
+		for visit: Visit in here.duplicate():
+			_leave(visit)
 	seconds_to_next = maxf(seconds_to_next - seconds, minf(seconds_to_next, ARRIVAL_SECONDS))
 
 
 func to_save_data() -> Dictionary:
-	var data := {}
+	var remembered := {}
 	for key in memories:
-		data[key] = {"visits": memories[key].visits, "goodwill": memories[key].goodwill}
-	return data
+		remembered[key] = {"visits": memories[key].visits, "goodwill": memories[key].goodwill}
+	return {"memories": remembered, "seconds_to_next": seconds_to_next,
+			"here": here.map(func(visit: Visit) -> Dictionary: return visit.to_save_data())}
 
 
-func load_save_data(data: Dictionary) -> void:
-	for key: String in data:
+func load_save_data(data: Dictionary, catalog: Catalog) -> void:
+	# Older saves only hold the memories.
+	var remembered: Dictionary = data.get("memories", data)
+	for key: String in remembered:
 		var memory := Memory.new()
-		memory.visits = int(data[key].visits)
-		memory.goodwill = int(data[key].goodwill)
+		memory.visits = int(remembered[key].visits)
+		memory.goodwill = int(remembered[key].goodwill)
 		memories[key] = memory
+	seconds_to_next = data.get("seconds_to_next", seconds_to_next)
+	for saved: Dictionary in data.get("here", []):
+		var visit := Visit.from_save_data(saved, catalog)
+		if visit != null:
+			here.append(visit)
 
 
 func _get_willing_people(definition: TravellerDef) -> Array[String]:
@@ -205,5 +221,6 @@ func _leave(visit: Visit) -> void:
 	here.erase(visit)
 
 
-func _pick_seconds_between() -> float:
-	return rng.randf_range(_rules.min_minutes, _rules.max_minutes) * 60.0
+func _pick_seconds_between(settlement: Settlement) -> float:
+	var seconds := rng.randf_range(_rules.min_minutes, _rules.max_minutes) * 60.0
+	return seconds / _rules.inn_visits_factor if has_inn(settlement) else seconds

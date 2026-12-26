@@ -28,6 +28,7 @@ func assign(wishes: Array[Wish], recipes: Array[RecipeDef]) -> void:
 	var missing := _get_missing(wishes, recipes)
 	_pick_recipes(missing)
 	_feed(workplaces)
+	_supply_homes(workplaces)
 	_staff_every_needed(workplaces, missing)
 	# Workers go one by one to where the most work is left per worker there.
 	while _settlement.workforce.get_idle_count() > 0:
@@ -142,6 +143,23 @@ func _feed(workplaces: Array[BuildingInstance]) -> void:
 		if made >= needed or free.is_empty():
 			return
 		free[0].add_worker()
+
+
+# The same for everything else homes use, such as bread and wood.
+func _supply_homes(workplaces: Array[BuildingInstance]) -> void:
+	var needs := _settlement.upkeep.get_all_needs()
+	for resource in needs:
+		if resource == _food:
+			continue
+		var made := 0.0
+		for building in workplaces:
+			made += Income.get_output(_settlement, building).get(resource, 0.0)
+		for building in workplaces:
+			var by_one: float = Income.get_output_of_one(_settlement, building).get(resource, 0.0)
+			while by_one > 0.0 and made < needs[resource] * FOOD_MARGIN \
+					and _settlement.workforce.get_idle_count() > 0 and not _is_full(building):
+				building.add_worker()
+				made += by_one
 
 
 # One worker everywhere something is missing, the quickest jobs first. Without this,

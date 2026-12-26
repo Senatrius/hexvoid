@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://c5hbjofvi6t8k"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="3_coal"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="4_grain"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="5_wood"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="6_brick"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="7_iron_bar"]
+[ext_resource type="Resource" uid="uid://d0typssrd3pjr" path="res://data/recipes/glass.tres" id="8_glass"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="9_recipe_d"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="10_producti"]
+[ext_resource type="Resource" uid="uid://clkuqj0ac0ps1" path="res://data/discoveries/glassblowing.tres" id="11_glassblo"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="12_discover"]
+
+[sub_resource type="Resource" id="Resource_work"]
+script = ExtResource("10_producti")
+recipes = Array[ExtResource("9_recipe_d")]([ExtResource("8_glass")])
+
+[resource]
+script = ExtResource("1_building")
+tier = 1
+reveal_radius = 1
+placement_rules = Array[int]([1, 0])
+upkeep = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_coal"): 20.0
+})
+warmth = 0.3
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("4_grain"): 60000.0,
+ExtResource("5_wood"): 10000.0,
+ExtResource("6_brick"): 6000.0,
+ExtResource("7_iron_bar"): 2500.0
+})
+cost_growth = 4.0
+level_price = 10.0
+production = SubResource("Resource_work")
+id = &"glassworks"
+display_name = "Glassworks"
+description = "Melts sand into glass"
+map_color = Color(0.45, 0.7, 0.76, 1)
+map_symbol = "Gw"
+discovery_req = Array[ExtResource("12_discover")]([ExtResource("11_glassblo")])

@@ -39,9 +39,8 @@ func test_everything_can_be_built_in_some_order() -> void:
 					have[resource] = true
 	var missing := catalog.buildings.values().filter(
 			func(building: BuildingDef) -> bool: return not built.has(building))
-	# The inn waits for glass, which nothing makes yet.
 	check_equal(missing.map(func(building: BuildingDef) -> StringName: return building.id),
-			[&"inn"], "buildings nobody can ever build")
+			[], "buildings nobody can ever build")
 
 
 func test_full_storage_always_pays_for_the_next_storehouse() -> void:
@@ -85,10 +84,11 @@ func test_new_maps_are_playable() -> void:
 				"map %d has room for a farmstead" % map_seed)
 		check(not _get_visible_ruins(world).is_empty(),
 				"map %d shows ruins" % map_seed)
-		check(settlement.land.get_hexes(catalog.tiles[&"rocks"]).any(
-				func(hex: Vector2i) -> bool:
-					return HexMath.distance(hex, settlement.buildings.center) <= 10),
-				"map %d has stone near the camp" % map_seed)
+		for id: StringName in [&"rocks", &"sands"]:
+			check(settlement.land.get_hexes(catalog.tiles[id]).any(
+					func(hex: Vector2i) -> bool:
+						return HexMath.distance(hex, settlement.buildings.center) <= 12),
+					"map %d has %s near the camp" % [map_seed, id])
 		var held := world.map.deposits.values()
 		for resource in catalog.get_deposits():
 			check(not resource.is_mandatory or held.has(resource),

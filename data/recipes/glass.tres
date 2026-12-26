@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://d0typssrd3pjr"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://deb7epya53t6m" path="res://data/resources/sand.tres" id="3_sand"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="4_coal"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="5_glass"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_sand"): 2.0,
+ExtResource("4_coal"): 1.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("5_glass"): 1.0
+})
+seconds = 12.0
+id = &"make_glass"
+display_name = "Make Glass"

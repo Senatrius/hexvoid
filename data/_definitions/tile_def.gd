@@ -6,6 +6,7 @@ enum Origin {
 	PLANTED, ## Bought by the player, one hex at a time.
 	FORESTS, ## On every forest from the start, and gone once that is cleared.
 	ROCKS, ## The same on all rocky ground.
+	SANDS, ## The same on all sandy ground without trees.
 }
 
 ## Why the land doesn't allow a tile.

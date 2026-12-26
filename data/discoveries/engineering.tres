@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://bcv84e4ulmhju"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="4_iron_bar"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="5_planks"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="6_modifier"]
+[ext_resource type="Resource" uid="uid://bgyyp5q7rcij3" path="res://data/discoveries/construction.tres" id="7_construc"]
+[ext_resource type="Resource" uid="uid://dqilv5jcl7wia" path="res://data/discoveries/roads.tres" id="8_roads"]
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("6_modifier")
+stat = 4
+amount = 1.0
+targets = Array[StringName]([&"lumber_yard", &"foresters_lodge", &"quarry", &"great_quarry", &"sand_pit", &"hunting_cabin", &"ranch"])
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(3, -2)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 55000.0,
+ExtResource("4_iron_bar"): 25000.0,
+ExtResource("5_planks"): 25000.0
+})
+modifiers = Array[ExtResource("6_modifier")]([SubResource("Resource_4")])
+id = &"engineering"
+display_name = "Engineering"
+description = "Watchtowers can become lighthouses. Lumber yards, quarries, sand pits and hunters reach 1 hex further"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("7_construc"), ExtResource("8_roads")])
