@@ -27,6 +27,8 @@ func _init(world: World) -> void:
 
 ## [param placing] is what the player is about to put there, or null.
 func describe(hex: Vector2i, placing: DataDef = null) -> String:
+	if _world.projects.get_at(hex) != null:
+		return ProjectSection.describe(_world.projects.get_at(hex)) + "\nClick for details"
 	if _settlement.buildings.get_at(hex) != null:
 		return describe_building(hex) + "\nClick for details"
 	if _world.map.ruins.has(hex):

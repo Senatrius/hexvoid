@@ -8,7 +8,7 @@ class_name Modifiers extends RefCounted
 
 signal changed
 
-enum Source { RESEARCH, DISCOVERY, BLESSING }
+enum Source { RESEARCH, DISCOVERY, BLESSING, SKY, PROJECT }
 
 class Entry:
 	var modifiers: Array[ModifierDef] = []

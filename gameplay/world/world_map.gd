@@ -19,6 +19,8 @@ var explored_caves: Dictionary[Vector2i, bool] = {}
 var landmarks: Dictionary[Vector2i, LandmarkDef] = {}
 ## Roads that are there whatever the traffic: an old road, or ice.
 var lasting_roads: Array[Vector2i] = []
+## Set of hexes that great projects cover. Nothing else fits there.
+var project_hexes: Dictionary[Vector2i, bool] = {}
 ## Set of hexes the player can see. Nothing can be done outside of it.
 var revealed: Dictionary[Vector2i, bool] = {}
 

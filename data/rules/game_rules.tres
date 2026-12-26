@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://dhsl7ruqeur1i" path="res://data/rules/travellers.tres" id="7_l7csh"]
 [ext_resource type="Resource" uid="uid://dknce487h71wk" path="res://data/rules/workers.tres" id="8_4knxj"]
 [ext_resource type="Resource" uid="uid://djjqg1ivx5jus" path="res://data/camp/camp.tres" id="new_camp"]
+[ext_resource type="Resource" uid="uid://dkjkxwoaulymn" path="res://data/rules/sky.tres" id="new_sky"]
 
 [resource]
 script = ExtResource("4_d8yrf")
@@ -20,3 +21,4 @@ storage = ExtResource("5_yy5a5")
 transport = ExtResource("6_woajw")
 exploration = ExtResource("2_6e44d")
 travellers = ExtResource("7_l7csh")
+sky = ExtResource("new_sky")

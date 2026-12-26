@@ -48,14 +48,20 @@ func is_available(discovery: DiscoveryDef) -> bool:
 	return not is_made(discovery) and allow(discovery) and has_place(discovery)
 
 
+## What it costs now. A comet can make it cheaper for a while.
+func get_cost(discovery: DiscoveryDef) -> Dictionary[ResourceDef, float]:
+	return Amounts.rounded_up(Amounts.times(discovery.cost,
+			_modifiers.get_factor(ModifierDef.Stat.DISCOVERY_PRICE)))
+
+
 func can_make(discovery: DiscoveryDef, storage: CampStorage) -> bool:
-	return is_available(discovery) and storage.can_pay(discovery.cost)
+	return is_available(discovery) and storage.can_pay(get_cost(discovery))
 
 
 func make(discovery: DiscoveryDef, storage: CampStorage) -> bool:
 	if not can_make(discovery, storage):
 		return false
-	storage.pay(discovery.cost)
+	storage.pay(get_cost(discovery))
 	_learn(discovery)
 	return true
 

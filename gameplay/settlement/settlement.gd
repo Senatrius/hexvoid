@@ -26,11 +26,11 @@ var upgrades: BuildingUpgrades
 
 
 func _init(camp_hex: Vector2i, map: WorldMap, modifiers: Modifiers, discoveries: Discoveries,
-		catalog: Catalog) -> void:
+		projects: Projects, catalog: Catalog) -> void:
 	var rules := catalog.rules
 	buildings = Buildings.new(camp_hex)
 	buildings.build(rules.camp, camp_hex)
-	storage = CampStorage.new(buildings, map, rules.storage)
+	storage = CampStorage.new(buildings, map, projects, rules.storage)
 	land = Land.new(catalog.tiles.values(), map, buildings, modifiers)
 	workforce = Workforce.new(buildings, storage, modifiers, rules.workers)
 	heating = Heating.new(map, buildings, modifiers, rules.homes)

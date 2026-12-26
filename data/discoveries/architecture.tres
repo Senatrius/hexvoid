@@ -19,5 +19,5 @@ ExtResource("4_ur7ta"): 90000.0
 })
 id = &"architecture"
 display_name = "Architecture"
-description = "Houses can become manors"
+description = "Houses can become manors, and great projects can begin: buildings larger than anything before"
 discovery_req = Array[ExtResource("5_fjr4y")]([ExtResource("6_1q5lh"), ExtResource("7_ejf2p")])

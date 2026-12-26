@@ -110,7 +110,8 @@ func refresh(world: World) -> void:
 	else:
 		_title_label.text = _selected.display_name
 		_details_label.text = _describe(_selected)
-		_discover_button.text = "Discover for " + CostText.cost(_selected.cost)
+		_discover_button.text = "Discover for " + CostText.cost(
+				world.discoveries.get_cost(_selected))
 		_discover_button.disabled = not _can_make(_selected)
 	queue_redraw()
 

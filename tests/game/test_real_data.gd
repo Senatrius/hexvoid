@@ -43,6 +43,25 @@ func test_everything_can_be_built_in_some_order() -> void:
 			[], "buildings nobody can ever build")
 
 
+## Anything in a project that nobody can make would leave it a ruin forever.
+func test_great_projects_can_be_finished() -> void:
+	var makes: Array = catalog.get_deposits()
+	for building: BuildingDef in catalog.buildings.values():
+		makes.append_array(building.income.keys())
+		if building.gathering != null:
+			for tile in building.gathering.resource_tiles:
+				makes.append_array(tile.yields.keys())
+		if building.production != null:
+			for recipe in building.production.recipes:
+				makes.append_array(recipe.output.keys())
+	for project: ProjectDef in catalog.projects.values():
+		check(project.shape.has(Vector2i.ZERO), "%s covers the hex picked for it" % project.id)
+		check(not project.stages.is_empty(), "%s has stages" % project.id)
+		for stage in project.stages:
+			check(not stage.cost.is_empty() and stage.cost.keys().all(makes.has),
+					"%s of %s" % [stage.display_name, project.id])
+
+
 func test_full_storage_always_pays_for_the_next_storehouse() -> void:
 	var game := _start_game(3)
 	var storehouse := catalog.buildings[&"storehouse"]

@@ -18,7 +18,7 @@ func is_free(hex: Vector2i) -> bool:
 			and hex != _buildings.center and _buildings.get_at(hex) == null \
 			and _land.get_planted(hex) == null and not _map.ruins.has(hex) \
 			and not _map.landmarks.has(hex) and not _map.is_protected_forest(hex) \
-			and not _map.is_ice(hex)
+			and not _map.is_ice(hex) and not _map.project_hexes.has(hex)
 
 
 func can_place(definition: BuildingDef, hex: Vector2i) -> bool:

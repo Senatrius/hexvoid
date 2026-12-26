@@ -17,12 +17,19 @@ func setup(catalog: Catalog) -> void:
 		# versions are only rebuilt.
 		if building.tier <= 1 and building.production == null and not building.is_mine():
 			_add_button(building)
+	for project: ProjectDef in catalog.projects.values():
+		_add_button(project)
 
 
-func refresh(settlement: Settlement, placing: DataDef) -> void:
-	var construction := settlement.construction
+func refresh(world: World, placing: DataDef) -> void:
+	var construction := world.current.construction
 	for def in _buttons:
 		var button := _buttons[def]
+		if def is ProjectDef:
+			button.visible = world.projects.is_available(def)
+			button.text = "Cancel placement" if placing == def \
+					else "%s (great project)" % def.display_name
+			continue
 		var cost: Dictionary[ResourceDef, float]
 		var can_afford: bool
 		if def is TileDef:

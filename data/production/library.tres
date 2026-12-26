@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="12_saegt"]
 [ext_resource type="Resource" uid="uid://bgb7u75dcdwaj" path="res://data/discoveries/literature.tres" id="new_literature"]
 [ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="new_bronze_bar"]
+[ext_resource type="Resource" uid="uid://c8qy74h8jb5as" path="res://data/production/university.tres" id="new_university"]
 
 [sub_resource type="Resource" id="Resource_isytb"]
 script = ExtResource("6_pbupn")
@@ -35,6 +36,7 @@ tier = 1
 reveal_radius = 1
 placement_rules = Array[int]([0])
 built_after = ExtResource("1_8bx76")
+tier_upgrade = ExtResource("new_university")
 cost = Dictionary[ExtResource("2_slvdj"), float]({
 ExtResource("3_mcw18"): 550.0,
 ExtResource("4_7a61w"): 75.0

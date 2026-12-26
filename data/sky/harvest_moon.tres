@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkyEventDef" format=3 uid="uid://dkft0mfbmf468"]
+
+[ext_resource type="Script" uid="uid://dofiquc3rr2rn" path="res://data/_definitions/sky_event_def.gd" id="1_sky_even"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_modifier")
+stat = 0
+amount = 1.0
+
+[resource]
+script = ExtResource("1_sky_even")
+kind = 2
+weight = 1.0
+seconds = 240.0
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_0")])
+sky_tint = Color(1, 0.72, 0.3, 0.14)
+id = &"harvest_moon"
+display_name = "Harvest moon"
+description = "Everything on the land grows twice as fast under its light"

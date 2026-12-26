@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://cc14yy8whall7"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="4_stone"]
+[ext_resource type="Resource" uid="uid://bgb7u75dcdwaj" path="res://data/discoveries/literature.tres" id="5_literatu"]
+[ext_resource type="Resource" uid="uid://dqilv5jcl7wia" path="res://data/discoveries/roads.tres" id="6_roads"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(3, -1)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 40000.0,
+ExtResource("4_stone"): 15000.0
+})
+id = &"astronomy"
+display_name = "Astronomy"
+description = "A star circle teaches by itself and shows what happens in the sky: falling stars, eclipses, comets"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("5_literatu"), ExtResource("6_roads")])

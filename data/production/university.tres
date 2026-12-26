@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://c8qy74h8jb5as"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_grain"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="5_brick"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="6_glass"]
+[ext_resource type="Resource" uid="uid://6s25tci652aw" path="res://data/recipes/write_books.tres" id="7_write_bo"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="8_recipe_d"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="9_producti"]
+[ext_resource type="Resource" uid="uid://dgpcllc1s2ub7" path="res://data/discoveries/education.tres" id="10_educatio"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="11_discover"]
+
+[sub_resource type="Resource" id="Resource_work"]
+script = ExtResource("9_producti")
+recipes = Array[ExtResource("8_recipe_d")]([ExtResource("7_write_bo")])
+output_factor = 3.0
+
+[resource]
+script = ExtResource("1_building")
+tier = 2
+reveal_radius = 1
+placement_rules = Array[int]([0])
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_grain"): 600000.0,
+ExtResource("4_planks"): 50000.0,
+ExtResource("5_brick"): 60000.0,
+ExtResource("6_glass"): 15000.0
+})
+cost_growth = 1.3
+level_price = 10.0
+production = SubResource("Resource_work")
+id = &"university"
+display_name = "University"
+description = "Three times as much knowledge from the same grain"
+map_color = Color(0.22, 0.34, 0.62, 1)
+map_symbol = "Un"
+discovery_req = Array[ExtResource("11_discover")]([ExtResource("10_educatio")])

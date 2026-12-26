@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://beu05hg4onttl"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_research"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
+[ext_resource type="Resource" uid="uid://b6qrwp0at8303" path="res://data/resources/star_iron.tres" id="4_star_iro"]
+
+[sub_resource type="Resource" id="Resource_speed"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = 0.1
+
+[resource]
+script = ExtResource("1_research")
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed")])
+max_level = 0
+cost = Dictionary[ExtResource("3_resource"), float]({
+ExtResource("4_star_iro"): 20.0
+})
+cost_growth = 1.6
+id = &"star_blades"
+display_name = "Star blades"
+description = "Tools edged with star iron: everyone works 10% faster"

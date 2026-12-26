@@ -12,6 +12,8 @@ var discoveries: Discoveries
 var research: Research
 var exploration: Exploration
 var visits: TravellerVisits
+var sky: SkyWatch
+var projects: Projects
 var settlements: Array[Settlement] = []
 ## The one the player looks at. It pays for shared things and meets travellers.
 var current: Settlement
@@ -29,6 +31,8 @@ func _init(terrain: TerrainMap, layout: StartingLayout, all_data: Catalog) -> vo
 	research = Research.new(catalog.research.values(), modifiers, discoveries)
 	exploration = Exploration.new(map, catalog.rules.exploration, discoveries)
 	visits = TravellerVisits.new(self)
+	sky = SkyWatch.new(catalog, modifiers)
+	projects = Projects.new(map, modifiers, discoveries, catalog)
 
 
 static func start_new(terrain: TerrainMap, layout: StartingLayout, all_data: Catalog) -> World:
@@ -44,6 +48,7 @@ static func start_new(terrain: TerrainMap, layout: StartingLayout, all_data: Cat
 func tick(delta: float) -> void:
 	map.tick(delta)
 	visits.tick(self, delta)
+	sky.tick(self, delta)
 	for settlement in settlements:
 		settlement.tick(delta)
 
@@ -53,6 +58,7 @@ func pass_time(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
 	visits.pass_time(self, seconds)
+	sky.pass_time()
 	for settlement in settlements:
 		TimeAway.apply(settlement, seconds)
 	map.tick(seconds)
@@ -67,6 +73,8 @@ func to_save_data() -> Dictionary:
 		"research": research.to_save_data(),
 		"exploration": exploration.to_save_data(),
 		"travellers": visits.to_save_data(),
+		"sky": sky.to_save_data(),
+		"projects": projects.to_save_data(),
 		"settlements": settlements.map(func(settlement: Settlement) -> Dictionary:
 			return settlement.to_save_data()),
 	}
@@ -81,13 +89,16 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 	world.research.load_save_data(data.research, all_data)
 	world.exploration.load_save_data(data.exploration)
 	world.visits.load_save_data(data.travellers, all_data)
+	world.sky.load_save_data(data.get("sky", {}))
+	world.projects.load_save_data(data.get("projects", {}), all_data)
 	for saved: Dictionary in data.settlements:
 		world._add_settlement(saved.camp).load_save_data(saved, all_data)
 	return world
 
 
 func _add_settlement(camp_hex: Vector2i) -> Settlement:
-	var settlement := Settlement.new(camp_hex, map, modifiers, discoveries, catalog)
+	var settlement := Settlement.new(
+			camp_hex, map, modifiers, discoveries, projects, catalog)
 	settlements.append(settlement)
 	if current == null:
 		current = settlement

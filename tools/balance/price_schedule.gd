@@ -85,9 +85,12 @@ static func _make_stages() -> Array[Stage]:
 		Stage.new(10.0, {"construction": 1.4, "inn": 0.6}),
 		Stage.new(11.0, {"deep_mining": 1.4}),
 		Stage.new(11.75, {"deep_mine": 0.6, "supply_routes": 0.4, "salting": 0.4}),
+		Stage.new(12.0, {"astronomy": 1.4, "star_circle": 0.6}),
 		Stage.new(12.75, {"engineering": 1.4}),
 		Stage.new(14.0, {"goldsmithing": 1.4}),
 		Stage.new(14.75, {"goldsmith": 0.6, "timber_yard": 0.6, "star_metal": 0.8}),
+		Stage.new(15.75, {"education": 1.4, "university": 0.7}),
+		Stage.new(16.5, {"optics": 1.4, "observatory": 0.7}),
 		Stage.new(17.0, {"architecture": 1.8}),
 		Stage.new(20.0, {"lighthouse": 1.4}),
 	]

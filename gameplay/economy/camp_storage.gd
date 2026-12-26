@@ -1,20 +1,23 @@
 class_name CampStorage extends Stockpile
 ## What a settlement has. Holds only so much of each resource; what comes in
-## beyond that is lost.
+## beyond that goes to the great project that is being built, or is lost.
 
 ## Resources the settlement has had at least once. Things that cost something
 ## else aren't shown yet.
 var known: Dictionary[StringName, bool] = {}
 
 var _buildings: Buildings
+var _projects: Projects
 var _map: WorldMap
 var _rules: StorageRules
 var _capacities: Dictionary[ResourceDef, float] = {}
 
 
-func _init(buildings: Buildings, map: WorldMap, rules: StorageRules) -> void:
+func _init(buildings: Buildings, map: WorldMap, projects: Projects,
+		rules: StorageRules) -> void:
 	_buildings = buildings
 	_map = map
+	_projects = projects
 	_rules = rules
 	buildings.changed.connect(_forget_capacities)
 
@@ -35,17 +38,18 @@ func get_capacity(resource: ResourceDef) -> float:
 	return _capacities[resource]
 
 
+## How much more of it has a use: in the camp or for the great project.
 func get_room(resource: ResourceDef) -> float:
-	return maxf(get_capacity(resource) - get_amount(resource.id), 0.0)
+	return _get_free_space(resource) + _projects.get_missing(resource)
 
 
-## Adds what fits and returns how much that was. A stock that is above its cap,
-## after a storehouse was taken down, keeps what it has.
+## Adds what fits, passes the rest on and returns how much of it had a use. A stock
+## that is above its cap, after a storehouse was taken down, keeps what it has.
 func store(resource: ResourceDef, amount: float) -> float:
-	var added := minf(amount, get_room(resource))
+	var added := minf(amount, _get_free_space(resource))
 	if added > 0.0:
 		add(resource.id, added)
-	return added
+	return added + _projects.deliver(resource, amount - added)
 
 
 func store_all(amounts: Dictionary[ResourceDef, float]) -> void:
@@ -61,6 +65,10 @@ func load_save_data(data: Dictionary) -> void:
 	resources.assign(data.amounts)
 	for id: StringName in data.known:
 		known[id] = true
+
+
+func _get_free_space(resource: ResourceDef) -> float:
+	return maxf(get_capacity(resource) - get_amount(resource.id), 0.0)
 
 
 func _forget_capacities() -> void:

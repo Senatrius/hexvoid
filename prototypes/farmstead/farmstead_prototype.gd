@@ -30,6 +30,7 @@ var _refresh_timer := Timer.new()
 var _discovery_screen := DiscoveryScreen.new()
 var _notice_box := NoticeBox.new()
 var _traveller_badge := TravellerBadge.new()
+var _sky_view := SkyView.new()
 var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 
 @onready var _board: FarmBoardView = %Board
@@ -158,8 +159,17 @@ func _connect_right_panel() -> void:
 	_building_section.traveller_sent_away.connect(func(visit: Visit) -> void:
 		_world.visits.send_away(visit)
 		_refresh())
+	_building_section.project_delivered.connect(func(share: float) -> void:
+		_after(_world.projects.deliver_from(_settlement.storage, share)))
+	_building_section.project_given_up.connect(func() -> void:
+		_world.projects.abandon(_settlement.storage)
+		_refresh())
 	_traveller_badge.pressed.connect(_go_to_market)
 	$Hud.add_child(_traveller_badge)
+	_sky_view.star_clicked.connect(func() -> void: _after(_world.sky.catch_star(_world)))
+	$Hud.add_child(_sky_view)
+	# Behind the panels.
+	$Hud.move_child(_sky_view, 0)
 
 
 func _add_craft_section(definition: BuildingDef) -> void:
@@ -223,6 +233,7 @@ func _show_world(world: World) -> void:
 	_known_hex_count = 0
 	_selected_hex = null
 	_board.show_world(world)
+	_sky_view.show_world(world)
 	_stop_choosing()
 	# The window has its final size only after the first frame.
 	_center_on_settlement.call_deferred()
@@ -278,12 +289,18 @@ func _describe_absence(seconds: float, before: Dictionary[StringName, float]) ->
 # --- What the player does ---
 
 func _on_hex_clicked(hex: Vector2i) -> void:
+	if _world.sky.collect(hex, _world):
+		_refresh()
+		return
 	if _is_choosing():
 		if _try_chosen(hex):
 			_stop_choosing()
 		else:
 			# Nothing is spent or selected by a click that just missed.
 			_work(hex)
+		return
+	if _world.projects.get_at(hex) != null:
+		_select(hex)
 		return
 	if _settlement.buildings.get_at(hex) != null:
 		_select(hex)
@@ -315,6 +332,8 @@ func _work(hex: Vector2i) -> void:
 func _try_chosen(hex: Vector2i) -> bool:
 	if _is_rebuilding:
 		return _settlement.construction.rebuild(hex)
+	if _placing is ProjectDef:
+		return _world.projects.start(_placing, hex, _settlement)
 	if _placing is TileDef:
 		return _settlement.construction.plant(_placing, hex)
 	return _settlement.construction.build(_placing, hex)
@@ -385,7 +404,8 @@ func _get_selected() -> BuildingInstance:
 
 ## Everything that stands on a hex and can be taken down again.
 func _can_select(hex: Vector2i) -> bool:
-	return _settlement.buildings.get_at(hex) != null or _settlement.land.get_planted(hex) != null
+	return _settlement.buildings.get_at(hex) != null \
+			or _settlement.land.get_planted(hex) != null or _world.projects.get_at(hex) != null
 
 
 func _select(hex: Vector2i) -> void:
@@ -423,7 +443,7 @@ func _refresh_left_panel() -> void:
 	_counts_label.text = _describe_settlement()
 	_counts_label.visible = workforce.is_hiring()
 	_hint_label.text = Hints.REBUILDING if _is_rebuilding else Hints.get_hint(_world, _placing)
-	_build_list.refresh(_settlement, _placing)
+	_build_list.refresh(_world, _placing)
 	_worker_button.visible = workforce.is_hiring()
 	_worker_button.text = "Worker (%s)" % (
 			CostText.cost(workforce.get_cost()) if workforce.has_room() else "no room")
@@ -505,14 +525,18 @@ func _refresh_panels() -> void:
 	_craft_fold_button.reset_size()
 	_craft_fold_button.position.x = get_viewport_rect().size.x - _craft_fold_button.size.x \
 			- (0.0 if are_crafts_folded else _craft_panel.custom_minimum_size.x)
-	_traveller_badge.place(Vector2(get_viewport_rect().size.x - (
-			_craft_panel.custom_minimum_size.x if _craft_panel.visible else 0.0),
-			get_viewport_rect().size.y))
+	var left := _panel.custom_minimum_size.x if _panel.visible else 0.0
+	var right := get_viewport_rect().size.x - (
+			_craft_panel.custom_minimum_size.x if _craft_panel.visible else 0.0)
+	_traveller_badge.place(Vector2(right, get_viewport_rect().size.y))
+	_sky_view.set_free_area(Rect2(left, 0.0, right - left, get_viewport_rect().size.y))
 
 
 func _get_placeable_hexes() -> Array[Vector2i]:
 	if _is_rebuilding:
 		return _settlement.construction.get_rebuildable_hexes()
+	if _placing is ProjectDef:
+		return _world.projects.get_places(_placing, _settlement)
 	if _placing is TileDef:
 		return _settlement.construction.sites.get_planting_sites(_placing)
 	if _placing is BuildingDef:
@@ -541,6 +565,9 @@ func _get_reached_hexes() -> Array[Vector2i]:
 	var hexes: Array[Vector2i] = []
 	if _hovered_hex == null:
 		return hexes
+	if _placing is ProjectDef:
+		return _placing.get_hexes(_hovered_hex) \
+				if _world.projects.can_place(_placing, _hovered_hex, _settlement) else hexes
 	var building := _settlement.buildings.get_at(_hovered_hex)
 	var definition: BuildingDef = building.definition if building != null \
 			else _placing as BuildingDef

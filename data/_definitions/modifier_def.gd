@@ -20,6 +20,7 @@ enum Stat {
 	FOOD_NEEDS, ## Share added to the food homes use. Below zero saves food.
 	BUILD_PRICE, ## Share added to every price on a hex. Below zero is a discount.
 	ROAD_SPEED, ## Share added to how much faster carriers are on roads.
+	DISCOVERY_PRICE, ## Share added to what discoveries cost. Below zero is a discount.
 }
 
 @export var stat := Stat.GROWTH_SPEED

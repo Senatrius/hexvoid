@@ -44,6 +44,20 @@ func add_rocks() -> TileDef:
 	return rocks
 
 
+## A project on two hexes with two stages: 10 wood, then 20 grain and 5 ore.
+func add_project() -> ProjectDef:
+	var project := ProjectDef.new()
+	project.id = &"wonder"
+	project.shape = [Vector2i.ZERO, Vector2i(1, 0)]
+	for cost: Dictionary in [{&"wood": 10}, {&"grain": 20, &"ore": 5}]:
+		var stage := ProjectStage.new()
+		stage.cost = amounts(cost)
+		project.stages.append(stage)
+	project.modifiers = [modifier(ModifierDef.Stat.WORK_SPEED, 1.0)]
+	catalog.add(project)
+	return project
+
+
 ## Amounts by resource, written with ids.
 func amounts(by_id: Dictionary) -> Dictionary[ResourceDef, float]:
 	var result: Dictionary[ResourceDef, float] = {}
@@ -232,4 +246,5 @@ func _add_rules() -> void:
 	rules.travellers.knowledge = resource(&"knowledge")
 	rules.travellers.prospector_wants = resource(&"bar")
 	rules.travellers.guide_wants = resource(&"wood")
+	rules.sky = SkyRules.new()
 	catalog.rules = rules

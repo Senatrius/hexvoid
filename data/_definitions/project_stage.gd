@@ -1,0 +1,6 @@
+class_name ProjectStage extends Resource
+## One part of a great project. The next one starts when everything for this one
+## has been delivered.
+
+@export var display_name := ""
+@export var cost: Dictionary[ResourceDef, float] = {}

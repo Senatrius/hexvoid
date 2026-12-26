@@ -16,6 +16,7 @@ const SOIL_COLORS: Dictionary[TerrainMap.Soil, Color] = {
 const FOG := Color("35383d")
 const ROAD := Color("d8c29a")
 const CARRIER := Color("fffbe8")
+const STAR_PIECE := Color("fff3b0")
 const TRAVELLER := Color("c58cff")
 const CARRIER_EDGE := Color("3a2f22")
 const ROUTE := Color(1.0, 1.0, 1.0, 0.45)
@@ -34,6 +35,7 @@ const ROCK_GROUND := Color("747b85")
 const SAND_GROUND := Color("c4a06b")
 const PEAK := Color("858d99")
 const CAVE := Color("16181c")
+const BUILDING_SITE := Color("5b5048")
 const IMPROVED := Color("ffe9a8")
 const SELECTED := Color("ffb347")
 const PROGRESS := Color("ffffff")
@@ -82,6 +84,7 @@ func show_world(world: World) -> void:
 	_settlement.mining.produced.connect(_flash.bind(CLICK_FLASH))
 	_settlement.production.produced.connect(_flash.bind(CLICK_FLASH))
 	world.exploration.explored.connect(_flash.bind(GATHER_FLASH))
+	world.sky.collected.connect(_flash.bind(GATHER_FLASH))
 
 
 ## Shows that a click on a hex did something.
@@ -147,6 +150,8 @@ func _draw() -> void:
 		_draw_deposit(hex)
 	for building in _settlement.buildings.get_all():
 		_draw_building_instance(building)
+	for site in _world.projects.get_sites():
+		_draw_project(site)
 	for hex in _map.ruins:
 		if _map.revealed.has(hex):
 			_draw_building(hex, RUINS, "?")
@@ -159,6 +164,8 @@ func _draw() -> void:
 	_draw_routes()
 	_draw_carriers()
 	_draw_travellers()
+	for hex in _world.sky.pieces:
+		_draw_star_piece(hex)
 	for hex in placeable_hexes:
 		_draw_hex(hex, 0.86, PLACEABLE, false)
 	for hex in _flashes:
@@ -225,6 +232,18 @@ func _draw_building_instance(building: BuildingInstance) -> void:
 		_draw_hex(hex, 0.8, IMPROVED, false)
 	if definition.production != null or definition.is_mine():
 		_draw_progress(hex, minf(building.progress, 1.0))
+
+
+# Fills up from the first hex to the last while it is built.
+func _draw_project(site: ProjectSite) -> void:
+	var hexes := site.get_hexes()
+	var done := site.get_progress() * hexes.size()
+	for i in hexes.size():
+		_draw_hex(hexes[i], 1.0, BUILDING_SITE)
+		_draw_hex(hexes[i], clampf(done - i, 0.0, 1.0), site.definition.map_color)
+	_draw_label(site.position, site.definition.map_symbol, Color.WHITE)
+	if not site.is_finished():
+		_draw_progress(site.position, site.get_progress())
 
 
 func _draw_deposit(hex: Vector2i) -> void:
@@ -414,6 +433,12 @@ func _draw_travellers() -> void:
 					+ Vector2(0.7, -0.3 + 0.45 * stall) * hex_size
 			draw_circle(spot, hex_size * 0.2, CARRIER_EDGE)
 			draw_circle(spot, hex_size * 0.15, TRAVELLER)
+
+
+func _draw_star_piece(hex: Vector2i) -> void:
+	var center := HexMath.to_pixel(hex, hex_size)
+	draw_circle(center, hex_size * 0.5, Color(STAR_PIECE, 0.35))
+	draw_circle(center, hex_size * 0.22, STAR_PIECE)
 
 
 func _draw_carriers() -> void:

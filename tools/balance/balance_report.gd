@@ -41,6 +41,10 @@ func note_purchase(wish: Wish) -> void:
 	_say("  %s  %s %d: %s" % [_get_time(), wish.id, _counts[wish.id], ", ".join(parts)])
 
 
+func note_project(site: ProjectSite) -> void:
+	_say("  %s  %s 1: finished" % [_get_time(), site.definition.id])
+
+
 func note_break(hours_away: float) -> void:
 	_say("  %s  away for %.1f h" % [_get_time(), hours_away])
 

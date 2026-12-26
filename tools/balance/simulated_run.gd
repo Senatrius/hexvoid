@@ -26,9 +26,11 @@ func _init(map_seed: int) -> void:
 	world = World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog), catalog)
 	# Travellers come by chance. The same map should give the same run.
 	world.visits.rng.seed = map_seed
+	world.sky.rng.seed = map_seed
 	player = SimulatedPlayer.new(world)
 	report = BalanceReport.new(world)
 	player.bought.connect(report.note_purchase)
+	world.projects.finished.connect(report.note_project)
 
 
 func play(until: float) -> void:

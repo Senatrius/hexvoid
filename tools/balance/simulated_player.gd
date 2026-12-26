@@ -108,6 +108,36 @@ func _do_free_things() -> void:
 			return visit.wants[resource] <= 0.3 * _settlement.storage.get_amount(resource.id))
 		if is_cheap:
 			_world.visits.accept(visit, _world)
+	_watch_the_sky()
+
+
+# Starts whatever is on offer and brings everything it isn't saving for something new.
+func _work_on_projects(wishes: Array[Wish]) -> void:
+	var projects := _world.projects
+	var storage := _settlement.storage
+	if projects.current == null:
+		for project in projects.get_available():
+			var places := projects.get_places(project, _settlement)
+			if not places.is_empty() and projects.start(project, places[0], _settlement):
+				return
+		return
+	var saved: Dictionary[ResourceDef, float] = {}
+	for unlock in _get_next_unlocks(wishes):
+		Amounts.add_all(saved, unlock.cost)
+	for resource: ResourceDef in projects.current.get_cost().keys():
+		if projects.current == null:
+			return
+		var spare: float = storage.get_amount(resource.id) - saved.get(resource, 0.0)
+		if spare > 0.0:
+			storage.add(resource.id, -projects.deliver(resource, spare))
+
+
+# Looks up in time, but not at once.
+func _watch_the_sky() -> void:
+	if _world.sky.get_progress() > 0.5:
+		_world.sky.catch_star(_world)
+		for hex: Vector2i in _world.sky.pieces.keys().slice(0, 1):
+			_world.sky.collect(hex, _world)
 
 
 func _buy_something() -> void:
@@ -159,6 +189,7 @@ func _plan_workers() -> void:
 				if not recipes.has(recipe):
 					recipes.append(recipe)
 	var wishes := get_wishes()
+	_work_on_projects(wishes)
 	var goals := wishes.slice(0, 5)
 	for unlock: Wish in _get_next_unlocks(wishes).slice(0, 2):
 		if not goals.has(unlock):
@@ -169,6 +200,12 @@ func _plan_workers() -> void:
 				and _settlement.storage.is_known(recipe.input):
 			goals.push_front(Wish.new("try " + recipe.id, Amounts.times(recipe.output, 100.0),
 					NEW, Callable()))
+	var project := _world.projects.current
+	if project != null:
+		var missing: Dictionary[ResourceDef, float] = {}
+		for resource in project.get_cost():
+			missing[resource] = project.get_missing(resource)
+		goals.append(Wish.new("project", missing, NEW, Callable()))
 	_planner.assign(goals, recipes)
 
 
@@ -233,7 +270,7 @@ func _wish_for_knowledge(wishes: Array[Wish]) -> void:
 	var storage := _settlement.storage
 	for discovery in _world.discoveries.get_all():
 		if _world.discoveries.is_revealed(discovery) and _world.discoveries.is_available(discovery):
-			wishes.append(Wish.new(discovery.id, discovery.cost, NEW,
+			wishes.append(Wish.new(discovery.id, _world.discoveries.get_cost(discovery), NEW,
 					_world.discoveries.make.bind(discovery, storage)))
 	for hex: Vector2i in _world.map.deposits:
 		if _world.exploration.knows_caves() and _world.map.is_unexplored_cave(hex) \

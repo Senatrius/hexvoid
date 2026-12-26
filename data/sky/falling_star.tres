@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkyEventDef" format=3 uid="uid://c3yphuoxj6ks2"]
+
+[ext_resource type="Script" uid="uid://dofiquc3rr2rn" path="res://data/_definitions/sky_event_def.gd" id="1_sky_even"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+
+[resource]
+script = ExtResource("1_sky_even")
+kind = 0
+weight = 1.2
+seconds = 14.0
+reward = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 0.06
+})
+id = &"falling_star"
+display_name = "Falling star"
+description = "Click it before it is gone: whoever sees where it goes learns something"

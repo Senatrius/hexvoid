@@ -10,5 +10,6 @@ class_name GameRules extends Resource
 @export var transport: TransportRules
 @export var exploration: ExplorationRules
 @export var travellers: TravellerRules
+@export var sky: SkyRules
 ## Time away counts for at most this long.
 @export_range(0.0, 1000.0, 0.5, "or_greater") var max_offline_hours := 12.0

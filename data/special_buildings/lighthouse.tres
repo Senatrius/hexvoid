@@ -8,8 +8,8 @@
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_p1rn1"]
 [ext_resource type="Script" uid="uid://btlor1cbhovnj" path="res://data/_definitions/later_cost.gd" id="7_dcqoe"]
 [ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
-[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="new_glass"]
 [ext_resource type="Resource" uid="uid://bcv84e4ulmhju" path="res://data/discoveries/engineering.tres" id="new_engineering"]
+[ext_resource type="Resource" uid="uid://8p04gf374e5u" path="res://data/resources/lens.tres" id="new_lens"]
 
 [resource]
 script = ExtResource("2_u4jd2")
@@ -21,7 +21,7 @@ ExtResource("2_nm63k"): 900000.0,
 ExtResource("3_1fyn0"): 80000.0,
 ExtResource("4_iqxee"): 80000.0,
 ExtResource("new_brick"): 40000.0,
-ExtResource("new_glass"): 15000.0
+ExtResource("new_lens"): 4000.0
 })
 cost_growth = 2.0
 id = &"lighthouse"

@@ -207,7 +207,8 @@ func _get_step_cost(hex: Vector2i, goal: Vector2i) -> float:
 		return 1.0 / _get_road_speed()
 	if hex == goal:
 		return 1.0
-	if not _map.terrain.soil.has(hex) or _buildings.get_at(hex) != null:
+	if not _map.terrain.soil.has(hex) or _buildings.get_at(hex) != null \
+			or _map.project_hexes.has(hex):
 		return INF
 	if _roads.roads.has(hex):
 		return 1.0 / _get_road_speed()

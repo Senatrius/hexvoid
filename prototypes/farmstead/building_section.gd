@@ -14,8 +14,11 @@ signal demolish_confirmed
 signal recipe_picked(recipe: RecipeDef)
 signal offer_accepted(visit: Visit)
 signal traveller_sent_away(visit: Visit)
+signal project_delivered(share: float)
+signal project_given_up
 
 var _description := Label.new()
+var _project := ProjectSection.new()
 var _market := MarketSection.new()
 var _staff_row := HBoxContainer.new()
 var _worker_label := Label.new()
@@ -34,6 +37,9 @@ var _research_buttons: Dictionary[ResearchDef, ResearchButton] = {}
 
 
 func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
+	_project.delivered.connect(project_delivered.emit)
+	_project.given_up.connect(project_given_up.emit)
+	add_child(_project)
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_description)
 	_market.accepted.connect(offer_accepted.emit)
@@ -75,6 +81,12 @@ func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 
 
 func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> void:
+	var site := world.projects.get_at(hex)
+	for child: Control in get_children():
+		child.visible = (child == _project) == (site != null)
+	if site != null:
+		_project.refresh(world, site)
+		return
 	var settlement := world.current
 	var building := settlement.buildings.get_at(hex)
 	if hex != _shown_hex:

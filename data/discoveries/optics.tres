@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://b2rdwpet36qoy"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="4_glass"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="5_silver_b"]
+[ext_resource type="Resource" uid="uid://cc14yy8whall7" path="res://data/discoveries/astronomy.tres" id="6_astronom"]
+[ext_resource type="Resource" uid="uid://clkuqj0ac0ps1" path="res://data/discoveries/glassblowing.tres" id="7_glassblo"]
+[ext_resource type="Resource" uid="uid://dwcioxy6npmak" path="res://data/discoveries/goldsmithing.tres" id="8_goldsmit"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(4, -1)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 120000.0,
+ExtResource("4_glass"): 20000.0,
+ExtResource("5_silver_b"): 15000.0
+})
+id = &"optics"
+display_name = "Optics"
+description = "Glassworks can grind lenses, for observatories and lighthouses"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_astronom"), ExtResource("7_glassblo"), ExtResource("8_goldsmit")])

@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="SkyRules" format=3 uid="uid://dkjkxwoaulymn"]
+
+[ext_resource type="Script" uid="uid://bv7uvet8cfcb0" path="res://data/_definitions/rules/sky_rules.gd" id="1_sky_rule"]
+
+[resource]
+script = ExtResource("1_sky_rule")

@@ -7,7 +7,7 @@
 script = ExtResource("1_land")
 id = &"meteor_crater"
 display_name = "Meteor crater"
-description = "A fallen star: explore it like a cave to mine star iron, found nowhere else"
+description = "A fallen star: explore it like a cave to mine star iron"
 map_symbol = "Mc"
 map_color = Color(0.72, 0.82, 0.95, 1)
 any_climate = true

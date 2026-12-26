@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://civbsa42vgwg3"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="4_grain"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="5_brick"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="6_iron_bar"]
+[ext_resource type="Resource" uid="uid://8p04gf374e5u" path="res://data/resources/lens.tres" id="7_lens"]
+[ext_resource type="Resource" uid="uid://b2rdwpet36qoy" path="res://data/discoveries/optics.tres" id="8_optics"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="9_discover"]
+
+[resource]
+script = ExtResource("1_building")
+tier = 2
+reveal_radius = 2
+placement_rules = Array[int]([1])
+income = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 400.0
+})
+sky_power = 2.0
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("4_grain"): 500000.0,
+ExtResource("5_brick"): 50000.0,
+ExtResource("6_iron_bar"): 40000.0,
+ExtResource("7_lens"): 3000.0
+})
+cost_growth = 3.0
+id = &"observatory"
+display_name = "Observatory"
+description = "A telescope: what happens in the sky is worth twice as much and lasts twice as long"
+map_color = Color(0.24, 0.26, 0.5, 1)
+map_symbol = "Ob"
+discovery_req = Array[ExtResource("9_discover")]([ExtResource("8_optics")])

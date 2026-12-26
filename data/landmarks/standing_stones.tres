@@ -8,7 +8,7 @@
 script = ExtResource("2_57ohv")
 stat = 3
 amount = 0.5
-targets = Array[StringName]([&"library"])
+targets = Array[StringName]([&"library", &"university"])
 
 [resource]
 script = ExtResource("1_land")

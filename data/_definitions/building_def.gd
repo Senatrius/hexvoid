@@ -22,6 +22,9 @@ enum Placement {
 ## Times more that each click on the land around does, once this stands. Only the
 ## best one counts.
 @export var click_strength := 1.0
+## How well it watches the sky: with 2.0, what happens there is worth twice as much
+## as with 1.0. Without any, nothing is seen. Only the best one counts.
+@export var sky_power := 0.0
 ## Travellers who can stay here at the same time. Without any, none come.
 @export var stalls := 0
 ## Used up per minute: always in homes, elsewhere only while someone works there.
