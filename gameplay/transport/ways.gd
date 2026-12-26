@@ -71,6 +71,11 @@ func is_road_end(hex: Vector2i) -> bool:
 	return _buildings.is_town(hex) or (building != null and building.needs_carrier())
 
 
+## Whether carriers cross water without getting wet.
+func has_bridges() -> bool:
+	return _modifiers.get_factor(ModifierDef.Stat.WATER_SPEED) > 1.0
+
+
 # --- Supply routes ---
 
 func sends_to_production(hex: Vector2i) -> bool:
@@ -199,16 +204,19 @@ func _get_hexes_per_second() -> float:
 	return _rules.carrier_speed * _modifiers.get_factor(ModifierDef.Stat.CARRIER_SPEED)
 
 
-# Roads are cheap to walk, fields and forests dear, and only the town lets
-# carriers pass through its buildings. INF where nothing can walk.
+# Roads are cheap to walk, fields and forests dear, water dearer, and only the town
+# lets carriers pass through its buildings. INF where nothing can walk.
 func _get_step_cost(hex: Vector2i, goal: Vector2i) -> float:
 	# The town is paved already.
 	if _buildings.is_town(hex):
 		return 1.0 / _get_road_speed()
 	if hex == goal:
 		return 1.0
-	if not _map.terrain.soil.has(hex) or _buildings.get_at(hex) != null \
-			or _map.project_hexes.has(hex):
+	if _map.is_open_water(hex):
+		return maxf(1.0 / _get_road_speed(), _rules.wading_step_cost
+				/ _modifiers.get_factor(ModifierDef.Stat.WATER_SPEED))
+	if not _map.terrain.has_hex(hex) or _map.terrain.mountains.has(hex) \
+			or _buildings.get_at(hex) != null or _map.project_hexes.has(hex):
 		return INF
 	if _roads.roads.has(hex):
 		return 1.0 / _get_road_speed()

@@ -17,9 +17,33 @@ func test_every_map_has_the_same_shares() -> void:
 	var first := _generate(1)
 	var second := _generate(2)
 	check_equal(first.mountains.size(), second.mountains.size(), "mountains")
-	check_equal(first.soil.size() + first.mountains.size(), 1000, "every hex is one or the other")
+	check_equal(first.soil.size() + first.mountains.size() + first.water.size(), 1000,
+			"every hex is one of the three")
 	for hex in first.forests:
 		check(first.soil.has(hex), "forests grow on land")
+
+
+func test_rivers_run_from_the_mountains_off_the_map() -> void:
+	for map_seed in 8:
+		var terrain := _generate(map_seed)
+		for river in _get_rivers(terrain):
+			check(river.any(func(hex: Vector2i) -> bool:
+				return HexMath.neighbors(hex).any(func(near: Vector2i) -> bool:
+					return terrain.mountains.has(near))), "map %d: starts at a mountain" % map_seed)
+			check(river.any(func(hex: Vector2i) -> bool:
+				return HexMath.neighbors(hex).any(func(near: Vector2i) -> bool:
+					return not terrain.has_hex(near))), "map %d: leaves the map" % map_seed)
+
+
+func test_every_camp_has_water_near() -> void:
+	var catalog := Catalog.load_all()
+	for map_seed in 12:
+		var terrain := _generate(map_seed)
+		var camp := StartingLayout.generate(terrain, map_seed, catalog).settlement_hex
+		check(terrain.soil.has(camp), "map %d: stands on land" % map_seed)
+		check(terrain.water.keys().any(func(hex: Vector2i) -> bool:
+			return HexMath.distance(hex, camp) <= StartingLayout.WATER_MAX_DISTANCE),
+				"map %d: near water" % map_seed)
 
 
 func test_basic_minerals_are_near_but_not_in_view() -> void:
@@ -68,6 +92,23 @@ func test_landmarks_shape_the_land() -> void:
 				check(not layout.ice.is_empty(), "ice")
 			LandmarkDef.Effect.OLD_ROAD:
 				check(not layout.old_roads.is_empty(), "road")
+
+
+# Water that hangs together.
+func _get_rivers(terrain: TerrainMap) -> Array[Array]:
+	var rivers: Array[Array] = []
+	var left := terrain.water.duplicate()
+	while not left.is_empty():
+		var river: Array[Vector2i] = [left.keys()[0]]
+		left.erase(river[0])
+		var i := 0
+		while i < river.size():
+			for near in HexMath.neighbors(river[i]):
+				if left.erase(near):
+					river.append(near)
+			i += 1
+		rivers.append(river)
+	return rivers
 
 
 func _generate(map_seed: int) -> TerrainMap:

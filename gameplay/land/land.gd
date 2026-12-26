@@ -262,6 +262,8 @@ func _get_wild_hexes(tile: TileDef) -> Array[Vector2i]:
 			return _get_open_ground(TerrainMap.Ground.ROCK)
 		TileDef.Origin.SANDS:
 			return _get_open_ground(TerrainMap.Ground.SAND)
+		TileDef.Origin.WATERS:
+			return terrain.water.keys()
 	return []
 
 
@@ -306,7 +308,9 @@ func _work_out_growth(tile: TileDef, hex: Vector2i) -> float:
 
 # Harvests per second, by the land and all bonuses but no building.
 func _get_natural_growth(tile: TileDef, hex: Vector2i) -> float:
-	return tile.get_land_growth(_map.terrain.soil[hex], _map.get_climate(hex)) \
+	# Water has no soil, so only the climate counts there.
+	var soil: TerrainMap.Soil = _map.terrain.soil.get(hex, TerrainMap.Soil.NORMAL)
+	return tile.get_land_growth(soil, _map.get_climate(hex)) \
 			* _modifiers.get_factor(ModifierDef.Stat.GROWTH_SPEED, tile, hex) / tile.grow_seconds
 
 

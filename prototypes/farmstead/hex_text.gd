@@ -37,8 +37,11 @@ func describe(hex: Vector2i, placing: DataDef = null) -> String:
 	if _world.map.landmarks.has(hex):
 		return _describe_landmark(hex)
 	if _world.map.is_ice(hex):
-		return "Ice of the frozen lake: nothing can be built here, but carriers cross it " \
-				+ "as fast as on road"
+		return _with_wild("Ice: nothing can be built here, but carriers cross it as fast as on road",
+				hex)
+	if _world.map.is_open_water(hex):
+		return _with_wild("Water: %s" % ("carriers cross it on bridges, as fast as on road"
+				if _settlement.ways.has_bridges() else "carriers can wade through, slowly"), hex)
 	if _world.map.terrain.mountains.has(hex):
 		return _describe_mountain(hex)
 	return _describe_land(hex, placing)
@@ -70,9 +73,10 @@ func describe_building(hex: Vector2i) -> String:
 func describe_field(hex: Vector2i) -> String:
 	var tile := _settlement.land.get_planted(hex)
 	var seconds := _settlement.land.get_grow_seconds(tile, hex)
-	return "%s on %s, %s land\n%s, %s" % [tile.display_name,
+	return "%s on %s, %s land%s\n%s, %s" % [tile.display_name,
 			SOIL_NAMES[_world.map.terrain.soil[hex]],
-			CLIMATE_NAMES[_world.map.get_climate(hex)].to_lower(), _describe_harvest(tile, hex),
+			CLIMATE_NAMES[_world.map.get_climate(hex)].to_lower(), _describe_water(hex),
+			_describe_harvest(tile, hex),
 			"only grows when clicked" if is_inf(seconds) else "ripens in %.1f s" % seconds]
 
 
@@ -203,8 +207,8 @@ func _describe_land(hex: Vector2i, placing: DataDef) -> String:
 		lines.append(describe_field(hex))
 		lines.append("Right-click for details")
 		return "\n".join(lines)
-	lines.append("%s, %s%s" % [CLIMATE_NAMES[_world.map.get_climate(hex)],
-			SOIL_NAMES[_world.map.terrain.soil[hex]], _describe_ground(hex)])
+	lines.append("%s, %s%s%s" % [CLIMATE_NAMES[_world.map.get_climate(hex)],
+			SOIL_NAMES[_world.map.terrain.soil[hex]], _describe_ground(hex), _describe_water(hex)])
 	for tile in land.tiles:
 		if tile.origin == TileDef.Origin.PLANTED:
 			lines.append("%s: %s" % [tile.display_name, _describe_prospect(tile, hex)])
@@ -216,6 +220,14 @@ func _describe_land(hex: Vector2i, placing: DataDef) -> String:
 	if discount > 0.0:
 		lines.append("Building here costs %s%% less" % CostText.percent(discount))
 	return "\n".join(lines)
+
+
+# [param text], and what lives there.
+func _with_wild(text: String, hex: Vector2i) -> String:
+	for tile in _settlement.land.tiles:
+		if _settlement.land.has(tile, hex):
+			text += "\n" + _describe_wild(tile, hex)
+	return text
 
 
 func _describe_wild(tile: TileDef, hex: Vector2i) -> String:
@@ -255,6 +267,10 @@ func _describe_ground(hex: Vector2i) -> String:
 		TerrainMap.Ground.SAND:
 			return ", sandy"
 	return ""
+
+
+func _describe_water(hex: Vector2i) -> String:
+	return ", watered" if _world.map.is_watered(hex) else ""
 
 
 func _describe_landmark(hex: Vector2i) -> String:

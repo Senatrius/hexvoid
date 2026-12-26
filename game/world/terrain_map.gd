@@ -1,6 +1,6 @@
 class_name TerrainMap
 extends RefCounted
-## The natural land: mountains, soil quality and where forests grow. Knows nothing about
+## The natural land: mountains, water, soil quality and where forests grow. Knows nothing about
 ## farming or costs. The same hexes, seed and shares always give the same land.
 
 enum Ground { ROCK, SOIL, SAND }
@@ -48,8 +48,10 @@ const BAND_SHARES: Dictionary[Climate, Dictionary] = {
 var mountains: Dictionary[Vector2i, bool] = {}
 ## Surface type of every terrain hex, including mountains.
 var ground: Dictionary[Vector2i, Ground] = {}
-## Soil quality of every non-mountain hex. This remains separate from its surface.
+## Soil quality of every hex that is neither mountain nor water. This remains separate from its surface.
 var soil: Dictionary[Vector2i, Soil] = {}
+## Set of hexes under rivers and lakes. They have a surface but no soil.
+var water: Dictionary[Vector2i, bool] = {}
 ## Set of hexes that start out forested.
 var forests: Dictionary[Vector2i, bool] = {}
 
@@ -72,6 +74,7 @@ static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
 	for climate in CLIMATE_ORDER:
 		var mountain_noise := fine_height if climate == Climate.COLD else height
 		map._fill_mountains(bands[climate], BAND_SHARES[climate], mountain_noise)
+	map._add_water(all_hexes, height)
 	for climate in CLIMATE_ORDER:
 		map._fill_band(bands[climate], BAND_SHARES[climate], fertility, tree_cover)
 	return map
@@ -81,7 +84,8 @@ static func generate(all_hexes: Array[Vector2i], map_seed: int) -> TerrainMap:
 ## never alters a map someone is already playing.
 func to_save_data() -> Dictionary:
 	return {"soil": Dictionary(soil), "ground": Dictionary(ground),
-			"mountains": mountains.keys(), "forests": forests.keys()}
+			"mountains": mountains.keys(), "water": water.keys(),
+			"forests": forests.keys()}
 
 
 static func from_save_data(data: Dictionary) -> TerrainMap:
@@ -90,6 +94,9 @@ static func from_save_data(data: Dictionary) -> TerrainMap:
 		map.soil[hex] = data.soil[hex]
 	for hex: Vector2i in data.mountains:
 		map.mountains[hex] = true
+	# Saves from before there was water.
+	for hex: Vector2i in data.get("water", []):
+		map.water[hex] = true
 	for hex: Vector2i in data.forests:
 		map.forests[hex] = true
 	# Older saves have no ground field; keep their existing land buildable and
@@ -106,14 +113,14 @@ static func from_save_data(data: Dictionary) -> TerrainMap:
 
 
 func has_hex(hex: Vector2i) -> bool:
-	return soil.has(hex) or mountains.has(hex)
+	return soil.has(hex) or mountains.has(hex) or water.has(hex)
 
 
 ## Five equal temperature bands from the top of the map down. The band is
 ## derived from the saved terrain's bounds, so no separate climate save data is needed.
 func get_climate(hex: Vector2i) -> Climate:
 	if _top_row > _bottom_row:
-		for each: Vector2i in soil.keys() + mountains.keys():
+		for each: Vector2i in soil.keys() + mountains.keys() + water.keys():
 			_top_row = mini(_top_row, each.y)
 			_bottom_row = maxi(_bottom_row, each.y)
 	var height := _bottom_row - _top_row + 1
@@ -132,9 +139,17 @@ func _fill_mountains(hexes: Array[Vector2i], shares: Dictionary,
 		ground[hex] = Ground.ROCK
 
 
+func _add_water(hexes: Array[Vector2i], height: Dictionary[Vector2i, float]) -> void:
+	var land := hexes.filter(func(hex: Vector2i) -> bool: return not mountains.has(hex))
+	water = Rivers.find(land, mountains, height)
+	for hex in water:
+		ground[hex] = Ground.SOIL
+
+
 func _fill_band(hexes: Array[Vector2i], shares: Dictionary,
 		fertility: Dictionary[Vector2i, float], tree_cover: Dictionary[Vector2i, float]) -> void:
-	var land := hexes.filter(func(hex: Vector2i) -> bool: return not mountains.has(hex))
+	var land := hexes.filter(func(hex: Vector2i) -> bool:
+		return not mountains.has(hex) and not water.has(hex))
 	for hex in land:
 		ground[hex] = Ground.SOIL
 

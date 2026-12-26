@@ -13,7 +13,12 @@
 script = ExtResource("6_modifier")
 stat = 4
 amount = 1.0
-targets = Array[StringName]([&"lumber_yard", &"foresters_lodge", &"quarry", &"great_quarry", &"sand_pit", &"hunting_cabin", &"ranch"])
+targets = Array[StringName]([&"lumber_yard", &"foresters_lodge", &"quarry", &"great_quarry", &"sand_pit", &"hunting_cabin", &"ranch", &"fishing_hut"])
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("6_modifier")
+stat = 16
+amount = 5.0
 
 [resource]
 script = ExtResource("1_discover")
@@ -23,8 +28,8 @@ ExtResource("3_knowledg"): 55000.0,
 ExtResource("4_iron_bar"): 25000.0,
 ExtResource("5_planks"): 25000.0
 })
-modifiers = Array[ExtResource("6_modifier")]([SubResource("Resource_4")])
+modifiers = Array[ExtResource("6_modifier")]([SubResource("Resource_4"), SubResource("Resource_5")])
 id = &"engineering"
 display_name = "Engineering"
-description = "Watchtowers can become lighthouses. Lumber yards, quarries, sand pits and hunters reach 1 hex further"
+description = "Watchtowers can become lighthouses. Lumber yards, quarries, sand pits, hunters and fishers reach 1 hex further. Bridges: carriers cross water as fast as on road"
 discovery_req = Array[ExtResource("1_discover")]([ExtResource("7_construc"), ExtResource("8_roads")])

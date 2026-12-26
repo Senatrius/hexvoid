@@ -24,6 +24,9 @@ var project_hexes: Dictionary[Vector2i, bool] = {}
 ## Set of hexes the player can see. Nothing can be done outside of it.
 var revealed: Dictionary[Vector2i, bool] = {}
 
+# Sets of hexes: rivers and lakes that froze over, and land next to open water.
+var _frozen_water: Dictionary[Vector2i, bool] = {}
+var _watered: Dictionary[Vector2i, bool] = {}
 # Seconds the world has run, by which land gets better.
 var _clock := 0.0
 # How many steps each soil-improving landmark has made the land better.
@@ -35,7 +38,8 @@ func _init(land: TerrainMap, layout: StartingLayout) -> void:
 	ruins = layout.ruins.duplicate()
 	deposits = layout.deposits
 	landmarks = layout.landmarks
-	lasting_roads = layout.old_roads + layout.ice
+	_sort_water()
+	lasting_roads = layout.old_roads + layout.ice + _frozen_water.keys()
 
 
 func tick(delta: float) -> void:
@@ -78,10 +82,26 @@ func is_by_mountain(hex: Vector2i) -> bool:
 			func(near: Vector2i) -> bool: return terrain.mountains.has(near))
 
 
-## Part of a frozen lake.
+## A frozen river, or part of a frozen lake.
 func is_ice(hex: Vector2i) -> bool:
-	return lasting_roads.has(hex) \
-			and get_landmark_strength(hex, LandmarkDef.Effect.FROZEN_LAKE) > 0.0
+	return _frozen_water.has(hex) or (lasting_roads.has(hex) \
+			and get_landmark_strength(hex, LandmarkDef.Effect.FROZEN_LAKE) > 0.0)
+
+
+## A river or lake that isn't frozen.
+func is_open_water(hex: Vector2i) -> bool:
+	return terrain.water.has(hex) and not _frozen_water.has(hex)
+
+
+## Land next to open water, where things grow faster.
+func is_watered(hex: Vector2i) -> bool:
+	return _watered.has(hex)
+
+
+## Next to a river or lake, frozen or not.
+func is_shore(hex: Vector2i) -> bool:
+	return HexMath.neighbors(hex).any(
+			func(near: Vector2i) -> bool: return terrain.water.has(near))
 
 
 ## A forest that an ancient grove keeps from being cleared.
@@ -119,6 +139,18 @@ func load_save_data(data: Dictionary) -> void:
 		revealed[hex] = true
 	_clock = data.clock
 	_soil_steps.assign(data.soil_steps)
+
+
+# Water freezes over in freezing land, except around a hot spring.
+func _sort_water() -> void:
+	for hex in terrain.water:
+		if get_climate(hex) == TerrainMap.Climate.FREEZING:
+			_frozen_water[hex] = true
+	for hex in terrain.water:
+		if is_open_water(hex):
+			for near in HexMath.neighbors(hex):
+				if terrain.soil.has(near):
+					_watered[near] = true
 
 
 # Clover meadows make the land around them better over time.

@@ -11,6 +11,8 @@ const SETTLEMENT_MAX_DISTANCE := 4
 ## Trees that must stand this close to the camp, for the first lumber camp.
 const TREE_MAX_DISTANCE := 3
 const MIN_TREES := 3
+## Water comes this close to the camp, if the land allows it.
+const WATER_MAX_DISTANCE := 5
 ## The first ruins can be seen from the camp, the others have to be found.
 const FIRST_RUIN_DISTANCE := 4
 const RUIN_COUNT := 5
@@ -46,7 +48,7 @@ static func generate(terrain: TerrainMap, layout_seed: int, catalog: Catalog) ->
 	var layout := StartingLayout.new()
 
 	# Trying camps in random order finds one that has a usable field in range.
-	for settlement in _shuffled(open_hexes, rng):
+	for settlement in _with_water_first(terrain, _shuffled(open_hexes, rng)):
 		if HexMath.distance(settlement, Vector2i.ZERO) > SETTLEMENT_MAX_DISTANCE \
 				or _count_open_neighbors(terrain, settlement) < 3 \
 				or _count_trees_near(terrain, settlement) < MIN_TREES:
@@ -217,6 +219,15 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> StartingLayout
 	for hex: Vector2i in data.ice:
 		layout.ice.append(hex)
 	return layout
+
+
+static func _with_water_first(terrain: TerrainMap, hexes: Array[Vector2i]) -> Array[Vector2i]:
+	var is_near_water := func(hex: Vector2i) -> bool:
+		return HexMath.hexes_in_range(hex, WATER_MAX_DISTANCE).any(
+				func(near: Vector2i) -> bool: return terrain.water.has(near))
+	var near := hexes.filter(is_near_water)
+	near.append_array(hexes.filter(func(hex: Vector2i) -> bool: return not is_near_water.call(hex)))
+	return near
 
 
 static func _count_trees_near(terrain: TerrainMap, center: Vector2i) -> int:

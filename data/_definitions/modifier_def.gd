@@ -21,6 +21,7 @@ enum Stat {
 	BUILD_PRICE, ## Share added to every price on a hex. Below zero is a discount.
 	ROAD_SPEED, ## Share added to how much faster carriers are on roads.
 	DISCOVERY_PRICE, ## Share added to what discoveries cost. Below zero is a discount.
+	WATER_SPEED, ## Share added to how fast carriers cross water, up to road speed.
 }
 
 @export var stat := Stat.GROWTH_SPEED
@@ -31,6 +32,8 @@ enum Stat {
 ## Only on land in one of these climates. Empty means everywhere.
 @export var climates: Array[TerrainMap.Climate] = []
 @export var only_by_mountain := false
+## Only on land next to open water.
+@export var only_watered := false
 
 
 func is_for(def: DataDef) -> bool:

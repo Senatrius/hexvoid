@@ -38,6 +38,14 @@ func with_deposit(hex: Vector2i, id: StringName) -> TestWorld:
 	return self
 
 
+## Puts a river or lake on every one of [param hexes].
+func with_water(hexes: Array[Vector2i]) -> TestWorld:
+	for hex in hexes:
+		terrain.soil.erase(hex)
+		terrain.water[hex] = true
+	return self
+
+
 func with_landmark(hex: Vector2i, landmark: LandmarkDef) -> TestWorld:
 	layout.landmarks[hex] = landmark
 	return self

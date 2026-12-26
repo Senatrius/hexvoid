@@ -8,7 +8,7 @@ class_name Modifiers extends RefCounted
 
 signal changed
 
-enum Source { RESEARCH, DISCOVERY, BLESSING, SKY, PROJECT }
+enum Source { RESEARCH, DISCOVERY, BLESSING, SKY, PROJECT, LAND }
 
 class Entry:
 	var modifiers: Array[ModifierDef] = []
@@ -104,12 +104,14 @@ func _add_up(modifiers: Array[ModifierDef], stat: ModifierDef.Stat, def: DataDef
 
 
 func _is_right_place(modifier: ModifierDef, hex: Vector2i) -> bool:
-	if modifier.climates.is_empty() and not modifier.only_by_mountain:
+	if modifier.climates.is_empty() and not modifier.only_by_mountain \
+			and not modifier.only_watered:
 		return true
 	if hex == WorldMap.NOWHERE:
 		return false
 	return (modifier.climates.is_empty() or modifier.climates.has(_map.get_climate(hex))) \
-			and (not modifier.only_by_mountain or _map.is_by_mountain(hex))
+			and (not modifier.only_by_mountain or _map.is_by_mountain(hex)) \
+			and (not modifier.only_watered or _map.is_watered(hex))
 
 
 func _forget() -> void:

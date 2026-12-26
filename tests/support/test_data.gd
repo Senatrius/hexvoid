@@ -44,6 +44,20 @@ func add_rocks() -> TileDef:
 	return rocks
 
 
+## Fish in the water, and a hut on the shore that catches them.
+func add_fish() -> TileDef:
+	var fish := TileDef.new()
+	fish.id = &"fish"
+	fish.origin = TileDef.Origin.WATERS
+	fish.grow_seconds = 10.0
+	fish.capacity = 3
+	fish.yields = amounts({&"meat": 4})
+	catalog.add(fish)
+	var fishery := _add_building(&"fishery", BuildingDef.Placement.SHORE, {&"grain": 10})
+	fishery.gathering = _gathering([fish])
+	return fish
+
+
 ## A project on two hexes with two stages: 10 wood, then 20 grain and 5 ore.
 func add_project() -> ProjectDef:
 	var project := ProjectDef.new()

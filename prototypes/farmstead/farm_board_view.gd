@@ -41,6 +41,7 @@ const SELECTED := Color("ffb347")
 const PROGRESS := Color("ffffff")
 const RUINS := Color("8d949c")
 const IN_REACH := Color("ff9d5c")
+const WATER := Color("3f7fa8")
 const ICE := Color(0.8, 0.92, 1.0, 0.55)
 const FIELD_EDGE := Color("e8d9a8")
 const SPROUT := Color("7fb04f")
@@ -179,6 +180,8 @@ func _draw() -> void:
 func _draw_land(hex: Vector2i) -> void:
 	if _map.terrain.mountains.has(hex):
 		_draw_mountain(hex)
+	elif _map.terrain.water.has(hex):
+		_draw_hex(hex, 1.0, WATER)
 	else:
 		_draw_hex(hex, 0.95, _get_ground_color(hex))
 	var tint := CLIMATE_TINTS[_map.terrain.get_climate(hex)]
@@ -384,11 +387,12 @@ func _flash(hex: Vector2i, opacity: float) -> void:
 
 
 # Roads join each other and whatever buildings they lead to. Unworn ways
-# aren't drawn: they are just people walking across the land.
+# aren't drawn: they are just people walking across the land, or wading.
 func _draw_roads() -> void:
 	var width := hex_size * 0.22
 	for hex in _settlement.roads.roads:
-		if not _map.revealed.has(hex):
+		if not _map.revealed.has(hex) \
+				or (_map.is_open_water(hex) and not _settlement.ways.has_bridges()):
 			continue
 		var center := HexMath.to_pixel(hex, hex_size)
 		draw_circle(center, width * 0.5, ROAD)

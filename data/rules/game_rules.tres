@@ -10,6 +10,13 @@
 [ext_resource type="Resource" uid="uid://dknce487h71wk" path="res://data/rules/workers.tres" id="8_4knxj"]
 [ext_resource type="Resource" uid="uid://djjqg1ivx5jus" path="res://data/camp/camp.tres" id="new_camp"]
 [ext_resource type="Resource" uid="uid://dkjkxwoaulymn" path="res://data/rules/sky.tres" id="new_sky"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="new_modifier_def"]
+
+[sub_resource type="Resource" id="Resource_watered"]
+script = ExtResource("new_modifier_def")
+amount = 0.5
+targets = Array[StringName]([&"grain_field", &"forest"])
+only_watered = true
 
 [resource]
 script = ExtResource("4_d8yrf")
@@ -22,3 +29,4 @@ transport = ExtResource("6_woajw")
 exploration = ExtResource("2_6e44d")
 travellers = ExtResource("7_l7csh")
 sky = ExtResource("new_sky")
+land_modifiers = Array[ExtResource("new_modifier_def")]([SubResource("Resource_watered")])

@@ -27,6 +27,7 @@ func _init(terrain: TerrainMap, layout: StartingLayout, all_data: Catalog) -> vo
 	map = WorldMap.new(terrain, layout)
 	map.landmark_found.connect(_on_landmark_found)
 	modifiers = Modifiers.new(map)
+	modifiers.set_source(Modifiers.Source.LAND, &"land", catalog.rules.land_modifiers)
 	discoveries = Discoveries.new(catalog.discoveries.values(), modifiers, _has_place)
 	research = Research.new(catalog.research.values(), modifiers, discoveries)
 	exploration = Exploration.new(map, catalog.rules.exploration, discoveries)

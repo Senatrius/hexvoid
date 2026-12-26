@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://byylv8fjtkruf"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://cum52q1lbd51b" path="res://data/discoveries/hunting.tres" id="4_hunting"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(-2, 0)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 40.0
+})
+id = &"fishing"
+display_name = "Fishing"
+description = "Huts by the water bring in fish, even through the ice"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("4_hunting")])

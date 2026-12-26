@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TileDef" format=3 uid="uid://bsyamiy7is6d"]
+
+[ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="1_tile_def"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bnwbo3l55t7k1" path="res://data/resources/fish.tres" id="3_fish"]
+
+[resource]
+script = ExtResource("1_tile_def")
+origin = 4
+grow_seconds = 60.0
+capacity = 3
+climate_growth = Dictionary[int, float]({
+3: 0.5
+})
+yields = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_fish"): 8.0
+})
+work_seconds = 10.0
+id = &"fish"
+display_name = "Fish"
+map_color = Color(0.56, 0.74, 0.84, 1)

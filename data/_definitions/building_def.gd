@@ -7,7 +7,7 @@ enum Placement {
 	DEPOSIT, ## An explored cave.
 	FOREST, ## A forest, which is cleared.
 	MOUNTAIN, ## A mountain without a cave.
-	WATER, ## Not on any map yet.
+	SHORE, ## Open land next to a river or lake.
 }
 
 @export var tier := 0

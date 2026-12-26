@@ -61,6 +61,8 @@ func _allows(rule: BuildingDef.Placement, hex: Vector2i) -> bool:
 		BuildingDef.Placement.MOUNTAIN:
 			return _map.revealed.has(hex) and _map.terrain.mountains.has(hex) \
 					and not _map.deposits.has(hex) and _buildings.get_at(hex) == null
+		BuildingDef.Placement.SHORE:
+			return is_free(hex) and not _land.has_forest(hex) and _map.is_shore(hex)
 	return false
 
 
