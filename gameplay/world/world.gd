@@ -1,6 +1,6 @@
 class_name World extends RefCounted
 ## Everything settlements share: discoveries, research, great projects, travellers
-## and the sky. Creates the settlements and runs them. Each has its own land.
+## and the sky, and the map of the world. Creates the settlements and runs them. Each has its own land.
 
 ## Where the first settlement is on the map of the world.
 const HOME := Vector2i.ZERO
@@ -13,6 +13,9 @@ var research: Research
 var visits: TravellerVisits
 var sky: SkyWatch
 var projects: Projects
+## All regions, settled or not.
+var map: WorldMap
+var scouting: Scouting
 var settlements: Array[Settlement] = []
 ## The one the player looks at. It pays for shared things and meets travellers.
 var current: Settlement
@@ -21,8 +24,9 @@ var current: Settlement
 var _modifiers: Modifiers
 
 
-func _init(all_data: Catalog) -> void:
+func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	catalog = all_data
+	map = world_map
 	bonuses = Bonuses.new()
 	bonuses.set_source(Bonuses.Source.LAND, &"land", catalog.rules.land_modifiers)
 	_modifiers = Modifiers.new(bonuses)
@@ -31,10 +35,13 @@ func _init(all_data: Catalog) -> void:
 	visits = TravellerVisits.new(self)
 	sky = SkyWatch.new(catalog, bonuses)
 	projects = Projects.new(bonuses, discoveries, catalog)
+	scouting = Scouting.new(map, catalog.rules.world, discoveries, projects)
 
 
-static func start_new(terrain: TerrainMap, layout: StartingLayout, all_data: Catalog) -> World:
-	var world := World.new(all_data)
+## [param world_seed] decides what lies beyond the first settlement.
+static func start_new(terrain: TerrainMap, layout: StartingLayout, all_data: Catalog,
+		world_seed: int) -> World:
+	var world := World.new(all_data, WorldMap.generate(world_seed, all_data))
 	world.found_settlement(HOME, terrain, layout)
 	return world
 
@@ -59,6 +66,7 @@ func get_settlement(region: Vector2i) -> Settlement:
 func tick(delta: float) -> void:
 	visits.tick(self, delta)
 	sky.tick(self, delta)
+	scouting.tick(self, delta)
 	for settlement in settlements:
 		settlement.tick(delta)
 
@@ -71,6 +79,7 @@ func pass_time(seconds: float) -> void:
 	sky.pass_time()
 	for settlement in settlements:
 		TimeAway.apply(settlement, seconds)
+	scouting.tick(self, seconds)
 
 
 func to_save_data() -> Dictionary:
@@ -80,6 +89,8 @@ func to_save_data() -> Dictionary:
 		"travellers": visits.to_save_data(),
 		"sky": sky.to_save_data(),
 		"projects": projects.to_save_data(),
+		"world_map": map.to_save_data(),
+		"scouting": scouting.to_save_data(),
 		"current": current.region,
 		"settlements": settlements.map(func(settlement: Settlement) -> Dictionary:
 			return settlement.to_save_data()),
@@ -87,12 +98,16 @@ func to_save_data() -> Dictionary:
 
 
 static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
-	var world := World.new(all_data)
+	# Saves from before there was a world outside get a new one.
+	var world_map := WorldMap.from_save_data(data.world_map, all_data) \
+			if data.has("world_map") else WorldMap.generate(randi(), all_data)
+	var world := World.new(all_data, world_map)
 	world.discoveries.load_save_data(data.discoveries, all_data)
 	world.research.load_save_data(data.research, all_data)
 	world.visits.load_save_data(data.travellers, all_data)
 	world.sky.load_save_data(data.get("sky", {}))
 	world.projects.load_save_data(data.get("projects", {}), all_data)
+	world.scouting.load_save_data(data.get("scouting", {}))
 	for saved in _get_saved_settlements(data):
 		world._add_settlement(saved.region, TerrainMap.from_save_data(saved.terrain),
 				StartingLayout.from_save_data(saved.layout, all_data)) \

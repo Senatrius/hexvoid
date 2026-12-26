@@ -24,7 +24,8 @@ func _init(map_seed: int) -> void:
 	var catalog := Catalog.load_all()
 	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, MAP_SIZE), map_seed,
 			catalog.rules.exploration.home_climates)
-	world = World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog), catalog)
+	world = World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog), catalog,
+			map_seed)
 	# Travellers come by chance. The same map should give the same run.
 	world.visits.rng.seed = map_seed
 	world.sky.rng.seed = map_seed
@@ -32,6 +33,7 @@ func _init(map_seed: int) -> void:
 	report = BalanceReport.new(world)
 	player.bought.connect(report.note_purchase)
 	world.projects.finished.connect(report.note_project)
+	world.scouting.returned.connect(report.note_scouts)
 
 
 func play(until: float) -> void:

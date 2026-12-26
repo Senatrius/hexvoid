@@ -47,7 +47,8 @@ func test_every_project_changes_something_everywhere() -> void:
 	for project: ProjectDef in catalog.projects.values():
 		var opens_something := catalog.buildings.values().any(
 				func(building: BuildingDef) -> bool: return building.needs_project == project)
-		check(opens_something or not project.modifiers.is_empty(), "%s" % project.id)
+		check(opens_something or not project.modifiers.is_empty()
+				or project == catalog.rules.world.gate, "%s" % project.id)
 
 
 ## A wrong number in a data file would go unnoticed otherwise.
@@ -202,7 +203,8 @@ func _get_visible_ruins(world: World) -> Array[Vector2i]:
 
 func _start_game(map_seed: int) -> World:
 	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 1000), map_seed)
-	return World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog), catalog)
+	return World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog), catalog,
+			map_seed)
 
 
 func _click_for(settlement: Settlement, field: Vector2i, id: StringName) -> void:
@@ -216,3 +218,25 @@ func _build(settlement: Settlement, id: StringName) -> bool:
 	var definition := catalog.buildings[id]
 	var sites := settlement.construction.sites.get_sites(definition)
 	return not sites.is_empty() and settlement.construction.build(definition, sites[0])
+
+
+func test_every_region_has_something_to_offer() -> void:
+	for kind: RegionDef in catalog.regions.values():
+		if kind.is_sea():
+			continue
+		check(not kind.soil_weights.is_empty(), "%s has soil" % kind.id)
+		check(not kind.climates.is_empty(), "%s has a climate" % kind.id)
+		check(kind.ores.size() >= kind.most_ores, "%s has enough ores" % kind.id)
+		check(catalog.specialities.values().any(func(speciality: SpecialityDef) -> bool:
+			return speciality.regions.has(kind) and not speciality.needs_river),
+				"%s is always best at something" % kind.id)
+
+
+func test_worlds_are_open_and_offer_a_choice() -> void:
+	for world_seed in 60:
+		var map := WorldMap.generate(world_seed, catalog)
+		var near: Dictionary[RegionDef, bool] = {}
+		for hex in HexMath.neighbors(World.HOME):
+			if not map.get_region(hex).kind.is_sea():
+				near[map.get_region(hex).kind] = true
+		check(near.size() >= WorldMap.KINDS_NEAR_HOME, "a choice next to home in world %d" % world_seed)

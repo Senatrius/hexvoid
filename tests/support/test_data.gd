@@ -86,6 +86,36 @@ func add_project() -> ProjectDef:
 	return project
 
 
+## A world two regions wide around home, all of it land. The sea is a kind too, but
+## only comes with a share of it.
+func add_regions() -> void:
+	for id: StringName in [&"cold_land", &"warm_land", &"sea"]:
+		var kind := RegionDef.new()
+		kind.id = id
+		kind.display_name = String(id)
+		kind.name_starts = ["North", "South", "East", "West", "Far"]
+		kind.name_ends = ["ham", "ton", "ford", "dale", "wick"]
+		kind.ores = [resource(&"ore"), resource(&"coal")]
+		kind.fewest_ores = 1
+		kind.most_ores = 2
+		kind.soil_weights = {TerrainMap.Soil.NORMAL: 1.0}
+		catalog.add(kind)
+	catalog.regions[&"cold_land"].latitude_to = 0.5
+	catalog.regions[&"warm_land"].latitude_from = 0.5
+	catalog.regions[&"sea"].place = RegionDef.Place.SEA
+	var speciality := SpecialityDef.new()
+	speciality.id = &"good_land"
+	speciality.regions = [catalog.regions[&"cold_land"], catalog.regions[&"warm_land"]]
+	catalog.add(speciality)
+	var rules := catalog.rules.world
+	rules.radius = 3
+	rules.sea_share = 0.0
+	rules.highland_share = 0.0
+	rules.scout_minutes = 10.0
+	rules.scout_cost = amounts({&"grain": 10})
+	rules.scout_reward = amounts({&"knowledge": 5})
+
+
 ## Amounts by resource, written with ids.
 func amounts(by_id: Dictionary) -> Dictionary[ResourceDef, float]:
 	var result: Dictionary[ResourceDef, float] = {}
@@ -275,4 +305,5 @@ func _add_rules() -> void:
 	rules.travellers.prospector_wants = resource(&"bar")
 	rules.travellers.guide_wants = resource(&"wood")
 	rules.sky = SkyRules.new()
+	rules.world = WorldRules.new()
 	catalog.rules = rules

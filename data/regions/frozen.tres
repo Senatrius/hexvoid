@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="RegionDef" format=3 uid="uid://bdq2que5iiket"]
+
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="1_region_d"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="2_coal"]
+[ext_resource type="Resource" uid="uid://qsxdxoh2et7h" path="res://data/resources/iron_ore.tres" id="3_iron_ore"]
+[ext_resource type="Resource" uid="uid://dlmu21cn1v6op" path="res://data/resources/copper_ore.tres" id="4_copper_o"]
+[ext_resource type="Resource" uid="uid://vnmev72qtbva" path="res://data/resources/silver_ore.tres" id="5_silver_o"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="6_resource"]
+
+[resource]
+script = ExtResource("1_region_d")
+latitude_from = 0
+latitude_to = 0.2
+climates = Array[int]([3])
+look = 2
+soil_weights = Dictionary[int, float]({
+3: 3.0,
+0: 1.0
+})
+river_chance = 0.3
+ores = Array[ExtResource("6_resource")]([ExtResource("2_coal"), ExtResource("3_iron_ore"), ExtResource("4_copper_o"), ExtResource("5_silver_o")])
+fewest_ores = 2
+most_ores = 4
+name_starts = PackedStringArray("Frost", "Ice", "Snow", "White", "Winter")
+name_ends = PackedStringArray("mere", "holm", "reach", "fell", "gard")
+id = &"frozen"
+display_name = "Frozen land"
+description = "Ice and rock. Plenty of ore and coal, but hardly anything grows"
+map_color = Color(0.86, 0.89, 0.9, 1)

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpecialityDef" format=3 uid="uid://0hgol22g6btw"]
+
+[ext_resource type="Script" uid="uid://btgsfq51wdcoo" path="res://data/_definitions/speciality_def.gd" id="1_speciali"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="3_frozen"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="4_cold"]
+[ext_resource type="Resource" uid="uid://bpso7hyl040fa" path="res://data/regions/mountains.tres" id="5_mountain"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="6_region_d"]
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = 1.0
+targets = Array[StringName]([&"mines", &"deep_mine"])
+
+[resource]
+script = ExtResource("1_speciali")
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_bonus1")])
+regions = Array[ExtResource("6_region_d")]([ExtResource("3_frozen"), ExtResource("4_cold"), ExtResource("5_mountain")])
+id = &"deep_seams"
+display_name = "Deep seams"
+description = "Miners work twice as fast"

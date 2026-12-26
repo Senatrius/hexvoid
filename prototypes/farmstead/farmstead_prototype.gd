@@ -28,12 +28,14 @@ var _known_hex_count := 0
 var _map_seed := 0
 var _refresh_timer := Timer.new()
 var _discovery_screen := DiscoveryScreen.new()
+var _world_screen := WorldScreen.new()
 var _notice_box := NoticeBox.new()
 var _traveller_badge := TravellerBadge.new()
 var _sky_view := SkyView.new()
 var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 
 @onready var _map_view: MapView = %MapView
+@onready var _world_map_view: WorldMapView = %WorldMapView
 @onready var _panel_fold_button: Button = %PanelFoldButton
 @onready var _craft_fold_button: Button = %CraftFoldButton
 @onready var _panel: PanelContainer = %Panel
@@ -45,6 +47,7 @@ var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 @onready var _research_tab: Control = %Research
 @onready var _building_tab: Control = %Building
 @onready var _discoveries_button: Button = %DiscoveriesButton
+@onready var _world_button: Button = %WorldButton
 @onready var _research_overview: ResearchOverview = %ResearchOverview
 @onready var _buy_amount_picker: BuyAmountPicker = %BuyAmountPicker
 @onready var _building_section: BuildingSection = %BuildingSection
@@ -75,6 +78,7 @@ func _ready() -> void:
 	_discovery_screen.chosen.connect(func(discovery: DiscoveryDef) -> void:
 		_after(_world.discoveries.make(discovery, _settlement.storage)))
 	$Hud.add_child(_discovery_screen)
+	_connect_world_map()
 	_autosave_timer.timeout.connect(_save)
 	_refresh_timer.wait_time = REFRESH_SECONDS
 	_refresh_timer.timeout.connect(_refresh)
@@ -101,6 +105,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Right-clicks on the land arrive through the map; this one is beside it.
 	var is_right_click: bool = event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_RIGHT
+	if _world_screen.visible:
+		return
 	if event.is_action_pressed(&"camera_home"):
 		_center_on_settlement()
 		get_viewport().set_input_as_handled()
@@ -120,6 +126,16 @@ func _connect_map() -> void:
 	get_viewport().size_changed.connect(_refresh_panels)
 	for button: Button in [_panel_fold_button, _craft_fold_button]:
 		button.toggled.connect(func(_is_folded: bool) -> void: _refresh_panels())
+
+
+func _connect_world_map() -> void:
+	_world_map_view.setup(_map_view)
+	_world_screen.setup(_world_map_view)
+	_world_screen.closed.connect(_leave_world_map)
+	_world_screen.scouts_sent.connect(func(region: WorldRegion) -> void:
+		_after(_world.scouting.send(region, _settlement)))
+	add_child(_world_screen)
+	_world_button.pressed.connect(_open_world_map)
 
 
 func _connect_left_panel() -> void:
@@ -219,7 +235,7 @@ func _start_map(map_seed: int) -> void:
 	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, map_size), map_seed,
 			_catalog.rules.exploration.home_climates)
 	_show_world(World.start_new(
-			terrain, StartingLayout.generate(terrain, map_seed, _catalog), _catalog))
+			terrain, StartingLayout.generate(terrain, map_seed, _catalog), _catalog, map_seed))
 	_save()
 
 
@@ -231,6 +247,11 @@ func _show_world(world: World) -> void:
 	_last_tick_at = Time.get_unix_time_from_system()
 	_known_hex_count = 0
 	_selected_hex = null
+	world.scouting.returned.connect(func(region: WorldRegion) -> void:
+		_notice_box.show_text("Your scouts are back from %s. Open the world to see what they "
+				% region.display_name + "found."))
+	_world_screen.close()
+	_world_screen.show_world(world)
 	_map_view.show_world(world)
 	_sky_view.show_world(world)
 	_stop_choosing()
@@ -389,6 +410,19 @@ func _open_discoveries() -> void:
 	_discovery_screen.open(_world)
 
 
+# The settlement goes on, but the map of the world takes the whole screen.
+func _open_world_map() -> void:
+	_stop_choosing()
+	_map_view.set_shown(false)
+	$Hud.visible = false
+	_world_screen.open(_world)
+
+
+func _leave_world_map() -> void:
+	$Hud.visible = true
+	_map_view.set_shown(true)
+
+
 # The map stays still behind the discovery screen.
 func _set_map_controls(is_on: bool) -> void:
 	_map_view.set_controls(is_on)
@@ -425,6 +459,7 @@ func _refresh() -> void:
 	_refresh_panels()
 	_traveller_badge.refresh(_world)
 	_discovery_screen.refresh(_world)
+	_world_screen.refresh(_world)
 	if _settlement.map.revealed.size() != _known_hex_count:
 		_known_hex_count = _settlement.map.revealed.size()
 		_map_view.camera.bounds = _map_view.get_revealed_rect()
@@ -490,6 +525,7 @@ func _refresh_right_panel() -> void:
 	_discoveries_button.visible = _is_seen(_catalog.rules.travellers.knowledge)
 	_discoveries_button.text = "Discoveries" if discoverable == 0 \
 			else "Discoveries (%d ready)" % discoverable
+	_world_button.visible = _world.scouting.is_map_known()
 
 
 func _set_tab(tab: Control, title: String, is_available: bool) -> void:

@@ -79,9 +79,9 @@ static func forest(variant: int, are_firs: bool) -> ArrayMesh:
 				spot.y + random.randf_range(-0.08, 0.08))
 		var size := random.randf_range(0.9, 1.25)
 		if are_firs:
-			_fir(model, at, size)
+			add_fir(model, at, size)
 		else:
-			_tree(model, at, size, random.randf() * TAU)
+			add_tree(model, at, size, random.randf() * TAU)
 	return model.build()
 
 
@@ -143,7 +143,7 @@ static func _add_shade(surface: SurfaceTool, corners: Array[Vector3],
 		surface.add_vertex(corners[i] + Vector3(0.0, 0.025, 0.0))
 
 
-static func _tree(model: LowPoly, at: Vector3, size: float, turn: float) -> void:
+static func add_tree(model: LowPoly, at: Vector3, size: float, turn: float) -> void:
 	model.prism(at, 0.05 * size, 0.04 * size, 0.2 * size, 5, MapPalette.TRUNK)
 	var leaves := MapPalette.LEAVES
 	model.prism(at + Vector3(0, 0.16, 0) * size, 0.13 * size, 0.25 * size, 0.13 * size, 6,
@@ -154,7 +154,7 @@ static func _tree(model: LowPoly, at: Vector3, size: float, turn: float) -> void
 			leaves.lightened(0.08), turn)
 
 
-static func _fir(model: LowPoly, at: Vector3, size: float) -> void:
+static func add_fir(model: LowPoly, at: Vector3, size: float) -> void:
 	model.prism(at, 0.05 * size, 0.04 * size, 0.14 * size, 5, MapPalette.TRUNK)
 	model.prism(at + Vector3(0, 0.1, 0) * size, 0.24 * size, 0.0, 0.34 * size, 6,
 			MapPalette.NEEDLES)

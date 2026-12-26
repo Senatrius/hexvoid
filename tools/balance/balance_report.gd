@@ -45,6 +45,10 @@ func note_project(site: ProjectSite) -> void:
 	_say("  %s  %s 1: finished" % [_get_time(), site.definition.id])
 
 
+func note_scouts(region: WorldRegion) -> void:
+	_say("  %s  scouts back from a region of %s" % [_get_time(), region.kind.id])
+
+
 func note_break(hours_away: float) -> void:
 	_say("  %s  away for %.1f h" % [_get_time(), hours_away])
 

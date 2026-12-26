@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WorldRules" format=3 uid="uid://bbs4ltkju2vcb"]
+
+[ext_resource type="Script" uid="uid://c2kyfoehjjyhe" path="res://data/_definitions/rules/world_rules.gd" id="1_world_ru"]
+[ext_resource type="Resource" uid="uid://d1ftroipwsngd" path="res://data/discoveries/geography.tres" id="2_geograph"]
+[ext_resource type="Resource" uid="uid://ck30jx1r6dajh" path="res://data/projects/great_gate.tres" id="3_great_ga"]
+[ext_resource type="Resource" uid="uid://bap3voeem8bor" path="res://data/discoveries/navigation.tres" id="4_navigati"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="5_resource"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="6_bread"]
+[ext_resource type="Resource" uid="uid://4jnmi4mr2vgx" path="res://data/resources/meat.tres" id="7_meat"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="8_knowledg"]
+
+[resource]
+script = ExtResource("1_world_ru")
+map_discovery = ExtResource("2_geograph")
+gate = ExtResource("3_great_ga")
+boat_discovery = ExtResource("4_navigati")
+scout_cost = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("6_bread"): 10000.0,
+ExtResource("7_meat"): 10000.0
+})
+scout_reward = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("8_knowledg"): 30000.0
+})

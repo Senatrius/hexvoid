@@ -34,5 +34,13 @@ func show_landmark(landmark: LandmarkDef) -> void:
 	_timer.start(SECONDS)
 
 
+## Any other news.
+func show_text(text: String) -> void:
+	_found = []
+	_label.text = text
+	visible = true
+	_timer.start(SECONDS)
+
+
 static func _with_article(text: String) -> String:
 	return ("an " if text.left(1) in ["a", "e", "i", "o", "u"] else "a ") + text

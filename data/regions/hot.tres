@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RegionDef" format=3 uid="uid://k8cd7iyfhw02"]
+
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="1_region_d"]
+[ext_resource type="Resource" uid="uid://dlmu21cn1v6op" path="res://data/resources/copper_ore.tres" id="2_copper_o"]
+[ext_resource type="Resource" uid="uid://c0068sud1ldak" path="res://data/resources/gold_ore.tres" id="3_gold_ore"]
+[ext_resource type="Resource" uid="uid://bwxt5cy8mkar3" path="res://data/resources/salt.tres" id="4_salt"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="5_resource"]
+
+[resource]
+script = ExtResource("1_region_d")
+latitude_from = 0.6
+latitude_to = 0.8
+climates = Array[int]([2])
+look = 1
+soil_weights = Dictionary[int, float]({
+0: 3.0,
+1: 1.0
+})
+river_chance = 0.5
+ores = Array[ExtResource("5_resource")]([ExtResource("2_copper_o"), ExtResource("3_gold_ore"), ExtResource("4_salt")])
+fewest_ores = 1
+most_ores = 2
+name_starts = PackedStringArray("Amber", "Sun", "Lion", "Dry", "Copper")
+name_ends = PackedStringArray("plain", "steppe", "hollow", "run", "cross")
+id = &"hot"
+display_name = "Hot land"
+description = "Dry grass and few trees. Fields need water"
+map_color = Color(0.71, 0.68, 0.44, 1)

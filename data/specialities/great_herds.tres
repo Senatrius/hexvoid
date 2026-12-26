@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpecialityDef" format=3 uid="uid://0mnyig267p0n"]
+
+[ext_resource type="Script" uid="uid://btgsfq51wdcoo" path="res://data/_definitions/speciality_def.gd" id="1_speciali"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="3_cold"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="4_temperat"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="5_hot"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="6_region_d"]
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("2_modifier")
+stat = 0
+amount = 2.0
+targets = Array[StringName]([&"game"])
+
+[resource]
+script = ExtResource("1_speciali")
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_bonus1")])
+regions = Array[ExtResource("6_region_d")]([ExtResource("3_cold"), ExtResource("4_temperat"), ExtResource("5_hot")])
+id = &"great_herds"
+display_name = "Great herds"
+description = "Game comes back three times as fast"

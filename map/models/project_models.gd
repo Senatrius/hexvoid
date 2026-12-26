@@ -11,7 +11,8 @@ const MIDDLE_OF_THREE := Vector3(HEX_STEP / 2.0, 0.0, 0.5)
 
 
 static func has(id: StringName) -> bool:
-	return id in [&"great_furnace", &"great_lighthouse", &"great_aqueduct"]
+	return id in [&"great_furnace", &"great_lighthouse", &"great_aqueduct",
+			&"great_gate"]
 
 
 static func build(id: StringName) -> ArrayMesh:
@@ -23,6 +24,8 @@ static func build(id: StringName) -> ArrayMesh:
 			_lighthouse(model)
 		&"great_aqueduct":
 			_aqueduct(model)
+		&"great_gate":
+			_gate(model)
 	return model.build()
 
 
@@ -81,6 +84,27 @@ static func _aqueduct(model: LowPoly) -> void:
 				P.STONE.darkened(0.08))
 		model.box(middle + Vector3(length * side * 0.95, 1.12, 0), Vector3(0.24, 0.02, 0.36),
 				Color("6496ae"))
+
+
+# On seven hexes: two towers and an arch, with a road through the open doors.
+static func _gate(model: LowPoly) -> void:
+	model.prism(Vector3.ZERO, 1.62, 1.55, 0.12, 6, P.STONE.darkened(0.1), LandModels.HEX_TURN)
+	model.box(Vector3(0, 0.12, 0), Vector3(1.0, 0.03, 2.9), P.STONE.lightened(0.25))
+	for side: float in [-1.0, 1.0]:
+		var at := Vector3(side * 0.98, 0.12, 0)
+		model.box(at, Vector3(0.74, 1.95, 0.95), P.STONE)
+		model.box(at + Vector3(0, 1.95, 0), Vector3(0.88, 0.14, 1.08), P.STONE.lightened(0.15))
+		for x: float in [-0.32, 0.0, 0.32]:
+			for z: float in [-0.44, 0.44]:
+				model.box(at + Vector3(x, 2.09, z), Vector3(0.18, 0.16, 0.16), P.STONE.lightened(0.15))
+		model.prism(at + Vector3(0, 2.09, 0), 0.34, 0.0, 0.75, 4, P.LEARN_ROOF, PI / 4.0)
+		# A flag on each side and a door that stands open.
+		model.box(at + Vector3(0, 0.75, 0.49), Vector3(0.3, 0.85, 0.03), P.HOME_ROOF)
+		model.box(Vector3(side * 0.66, 0.12, 0.72), Vector3(0.09, 1.25, 0.62), P.DARK_WOOD,
+				side * 0.35)
+	model.box(Vector3(0, 1.4, 0), Vector3(1.3, 0.62, 0.8), P.STONE.darkened(0.05))
+	model.gable(Vector3(0, 2.02, 0), Vector3(1.24, 0.4, 0.98), P.LEARN_ROOF, P.STONE)
+	model.prism(Vector3(0, 1.6, 0.42), 0.17, 0.0, 0.17, 4, P.STRAW, PI / 4.0)
 
 
 # The same rocks every time the game starts.

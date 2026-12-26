@@ -52,7 +52,7 @@ func with_landmark(hex: Vector2i, landmark: LandmarkDef) -> TestWorld:
 
 
 func start() -> TestWorld:
-	world = World.start_new(terrain, layout, data.catalog)
+	world = World.start_new(terrain, layout, data.catalog, 1)
 	settlement = world.current
 	for hex in layout.deposits:
 		settlement.map.explored_caves[hex] = true

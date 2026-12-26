@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RegionDef" format=3 uid="uid://wv0j1iuhffg5"]
+
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="1_region_d"]
+
+[resource]
+script = ExtResource("1_region_d")
+place = 2
+name_starts = PackedStringArray()
+name_ends = PackedStringArray()
+id = &"sea"
+display_name = "Sea"
+description = "Open water. Nobody can cross it without boats"
+map_color = Color(0.392, 0.588, 0.682, 1)

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="RegionDef" format=3 uid="uid://bh8sphmwlldu5"]
+
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="1_region_d"]
+[ext_resource type="Resource" uid="uid://bwxt5cy8mkar3" path="res://data/resources/salt.tres" id="2_salt"]
+[ext_resource type="Resource" uid="uid://c0068sud1ldak" path="res://data/resources/gold_ore.tres" id="3_gold_ore"]
+[ext_resource type="Resource" uid="uid://vnmev72qtbva" path="res://data/resources/silver_ore.tres" id="4_silver_o"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="5_resource"]
+
+[resource]
+script = ExtResource("1_region_d")
+latitude_from = 0.8
+latitude_to = 1
+climates = Array[int]([4])
+look = 3
+soil_weights = Dictionary[int, float]({
+0: 1.0
+})
+river_chance = 0.35
+ores = Array[ExtResource("5_resource")]([ExtResource("2_salt"), ExtResource("3_gold_ore"), ExtResource("4_silver_o")])
+fewest_ores = 1
+most_ores = 3
+name_starts = PackedStringArray("Dust", "Ember", "Glass", "Scorch", "Bone")
+name_ends = PackedStringArray("sand", "waste", "dune", "sea", "flats")
+id = &"desert"
+display_name = "Desert"
+description = "Sand as far as the eye can see. No wood, and no food away from rivers"
+map_color = Color(0.8, 0.69, 0.48, 1)

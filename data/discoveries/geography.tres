@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://d1ftroipwsngd"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="4_glass"]
+[ext_resource type="Resource" uid="uid://8p04gf374e5u" path="res://data/resources/lens.tres" id="5_lens"]
+[ext_resource type="Resource" uid="uid://dinbfjxy3a0w5" path="res://data/discoveries/architecture.tres" id="6_architec"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(0, -4)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 280000.0,
+ExtResource("4_glass"): 80000.0,
+ExtResource("5_lens"): 15000.0
+})
+id = &"geography"
+display_name = "Geography"
+description = "Shows the map of the world: which climates, mountains and seas lie around your home. The Great gate can be built, and with it a way out"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_architec")])

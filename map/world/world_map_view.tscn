@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://map/world/world_map_view.gd" id="1_view"]
+[ext_resource type="Script" path="res://map/map_camera.gd" id="2_camera"]
+[ext_resource type="Script" path="res://map/world/region_layer.gd" id="3_regions"]
+[ext_resource type="Script" path="res://map/world/scout_layer.gd" id="4_scouts"]
+[ext_resource type="Script" path="res://map/layers/marker_layer.gd" id="5_markers"]
+[ext_resource type="Script" path="res://map/world/world_labels.gd" id="6_labels"]
+
+[node name="WorldMapView" type="Node3D"]
+script = ExtResource("1_view")
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+near = 1.0
+far = 200.0
+script = ExtResource("2_camera")
+
+[node name="Regions" type="Node3D" parent="."]
+script = ExtResource("3_regions")
+
+[node name="Scouts" type="Node3D" parent="."]
+script = ExtResource("4_scouts")
+
+[node name="Markers" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_markers")
+casts_shadows = false
+
+[node name="LabelLayer" type="CanvasLayer" parent="."]
+layer = 0
+
+[node name="Labels" type="Control" parent="LabelLayer"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_labels")

@@ -109,6 +109,21 @@ func _do_free_things() -> void:
 		if is_cheap:
 			_world.visits.accept(visit, _world)
 	_watch_the_sky()
+	_send_scouts()
+
+
+# To the nearest region nobody has seen, once there is food to spare.
+func _send_scouts() -> void:
+	var nearest: WorldRegion
+	var fewest := 1 << 30
+	for region: WorldRegion in _world.map.regions.values():
+		if _world.scouting.can_send(region, _settlement):
+			var steps := _world.scouting.get_way(region, _settlement.region).size() - 1
+			if steps < fewest:
+				nearest = region
+				fewest = steps
+	if nearest != null:
+		_world.scouting.send(nearest, _settlement)
 
 
 # Starts whatever is on offer and brings everything it isn't saving for something new.
