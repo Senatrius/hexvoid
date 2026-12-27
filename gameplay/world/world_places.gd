@@ -25,6 +25,32 @@ static func scatter(map: WorldMap, places_seed: int, catalog: Catalog) -> void:
 		places._put(kind, kind.count - (1 if kind.is_one_near else 0))
 
 
+## Decides which places are guarded, and by whom. The further from home, the stronger
+## they are. Nobody guards what has been visited already.
+static func post_guards(map: WorldMap, guards_seed: int, catalog: Catalog) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = guards_seed + 1
+	var rules := catalog.rules.explorers
+	var way_home := map.get_land_distances(World.HOME)
+	var nearest := 1 << 30
+	for region: WorldRegion in map.regions.values():
+		if region.place != null and region.place.is_one_near:
+			nearest = mini(nearest, way_home.get(region.hex, nearest))
+	for region: WorldRegion in map.regions.values():
+		var is_guarded := region.place != null and random.randf() < region.place.guard_chance
+		if not is_guarded or region.place_left < 1.0 \
+				or (region.place.is_one_near and way_home.get(region.hex, -1) == nearest):
+			continue
+		var kinds := catalog.guards.values().filter(func(guard: GuardDef) -> bool:
+			return guard.guards_relics == region.place.is_relic() \
+					and (guard.regions.is_empty() or guard.regions.has(region.kind)))
+		if kinds.is_empty():
+			continue
+		region.guard = kinds[random.randi_range(0, kinds.size() - 1)]
+		region.guard_strength = roundf(rules.guard_strength * region.guard.strength
+				* pow(rules.guard_growth, HexMath.distance(region.hex, World.HOME)))
+
+
 func _put(kind: PlaceDef, count: int) -> void:
 	var spots := _get_spots(kind)
 	while count > 0 and not spots.is_empty():

@@ -15,6 +15,7 @@ script = ExtResource("1_place_de")
 regions = Array[ExtResource("3_region_d")]([ExtResource("2_desert")])
 count = 1
 min_distance = 12
+guard_chance = 1
 modifiers = Array[ExtResource("4_modifier")]([SubResource("Resource_bonus1")])
 id = &"star_atlas"
 display_name = "Star atlas"

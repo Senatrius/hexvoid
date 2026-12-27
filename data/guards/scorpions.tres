@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://svavxg6aogi1"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_de"]
+[ext_resource type="Resource" uid="uid://bh8sphmwlldu5" path="res://data/regions/desert.tres" id="2_desert"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="3_hot"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="4_region_d"]
+
+[resource]
+script = ExtResource("1_guard_de")
+regions = Array[ExtResource("4_region_d")]([ExtResource("2_desert"), ExtResource("3_hot")])
+strength = 1.0
+id = &"scorpions"
+display_name = "Giant scorpions"
+description = "They hide in the sand until it is too late"
+map_color = Color(0.3, 0.2, 0.16, 1)

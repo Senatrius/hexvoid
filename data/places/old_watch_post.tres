@@ -6,6 +6,7 @@
 script = ExtResource("1_place_de")
 count = 7
 min_distance = 5
+guard_chance = 0.25
 uncovers = 7
 id = &"old_watch_post"
 display_name = "Old watch post"

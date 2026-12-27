@@ -12,9 +12,11 @@ signal route_closed(route: TradeRoute)
 signal explorers_sent(count: int, region: WorldRegion)
 signal explorers_redirected(region: WorldRegion)
 signal explorers_called_home
+signal attack_ordered
 signal closed
 
 const PANEL_WIDTH := 320.0
+const FIGHT_MARGIN := 24.0
 const TRADE_TAB := 0
 const EXPEDITION_TAB := 1
 const EXPLORER_TAB := 2
@@ -30,6 +32,7 @@ var _visit_button := Button.new()
 var _expedition_box := ExpeditionBox.new()
 var _trade_box := TradeBox.new()
 var _explorer_box := ExplorerBox.new()
+var _fight_box := FightBox.new()
 var _tabs := TabContainer.new()
 var _back_button := Button.new()
 
@@ -69,6 +72,16 @@ func setup(view: WorldMapView) -> void:
 	_trade_box.wagon_built.connect(wagon_built.emit)
 	_trade_box.route_opened.connect(route_opened.emit)
 	_trade_box.route_closed.connect(route_closed.emit)
+	_fight_box.attack_pressed.connect(attack_ordered.emit)
+	_fight_box.home_pressed.connect(explorers_called_home.emit)
+	_fight_box.mouse_entered.connect(_view.clear_hover)
+	_fight_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_fight_box.offset_left = -(FightBox.WIDTH + PANEL_WIDTH) * 0.5
+	_fight_box.offset_right = (FightBox.WIDTH - PANEL_WIDTH) * 0.5
+	_fight_box.offset_top = -FIGHT_MARGIN
+	_fight_box.offset_bottom = -FIGHT_MARGIN
+	_fight_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_fight_box)
 	_explorer_box.sent.connect(explorers_sent.emit)
 	_explorer_box.redirected.connect(explorers_redirected.emit)
 	_explorer_box.called_home.connect(explorers_called_home.emit)
@@ -110,6 +123,7 @@ func show_world(world: World) -> void:
 	_selected = null
 	_view.selected_hex = null
 	_view.show_world(world)
+	_fight_box.show_world(world)
 
 
 func select(region: WorldRegion) -> void:

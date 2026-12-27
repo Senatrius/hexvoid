@@ -4,6 +4,9 @@ class_name Explorers extends RefCounted
 ## up its rations, faster where the land is harsh. It always keeps enough to get home,
 ## and goes on while the game is closed.
 ##
+## Guarded places have to be fought for. The party fights by itself wherever it is sure
+## to win. Where it isn't, it stays away, or waits for the player if it was sent there.
+##
 ## The player says where to go and whether to look around further from there, before
 ## it leaves or at any time on the way.
 ##
@@ -15,6 +18,10 @@ signal moved
 ## [param place] was reached and something taken from it.
 signal found(place: PlaceDef)
 signal returned(finds: Finds)
+## They stand before guards they may not beat, and wait for the player to decide.
+signal waiting_began(region: WorldRegion)
+signal fight_began(region: WorldRegion)
+signal fight_ended(region: WorldRegion, is_won: bool)
 
 ## What a party brings home.
 class Finds:
@@ -40,6 +47,13 @@ var looks_around := true
 ## How much they can still carry, in shares of a whole place.
 var room := 0.0
 var finds := Finds.new()
+## Weapons they carry.
+var arms: Dictionary[ResourceDef, float] = {}
+## From 1.0 down. Hurt explorers are weaker.
+var health := 1.0
+## Null unless they are in one.
+var fight: Fight
+var is_waiting := false
 
 var _map: WorldMap
 var _rules: ExplorerRules
@@ -48,11 +62,13 @@ var _discoveries: Discoveries
 var _scouting: Scouting
 var _bonuses: Bonuses
 var _modifiers: Modifiers
+# The best first.
+var _weapons: Array[ResourceDef] = []
 
 
 func _init(map: WorldMap, rules: ExplorerRules, world_rules: WorldRules,
 		discoveries: Discoveries, scouting: Scouting, bonuses: Bonuses,
-		modifiers: Modifiers) -> void:
+		modifiers: Modifiers, weapons: Array[ResourceDef]) -> void:
 	_map = map
 	_rules = rules
 	_world_rules = world_rules
@@ -60,6 +76,7 @@ func _init(map: WorldMap, rules: ExplorerRules, world_rules: WorldRules,
 	_scouting = scouting
 	_bonuses = bonuses
 	_modifiers = modifiers
+	_weapons = weapons
 
 
 func is_known() -> bool:
@@ -81,6 +98,31 @@ func get_full_rations() -> float:
 func get_cost(explorers: int) -> Dictionary[ResourceDef, float]:
 	return Amounts.rounded_up(
 			Amounts.times(_rules.ration_cost, get_full_rations() * explorers))
+
+
+## The best weapons there are for so many people. They bring them back.
+func pick_arms(explorers: int, storage: CampStorage) -> Dictionary[ResourceDef, float]:
+	var picked: Dictionary[ResourceDef, float] = {}
+	var left := float(explorers)
+	for weapon in _weapons:
+		var taken := minf(left, floorf(storage.get_amount(weapon.id)))
+		if taken > 0.0:
+			picked[weapon] = taken
+			left -= taken
+	return picked
+
+
+## Compared to one unarmed explorer.
+func get_strength(explorers: int, with_arms: Dictionary[ResourceDef, float]) -> float:
+	var strength := float(explorers)
+	for weapon in with_arms:
+		strength += with_arms[weapon] * (weapon.arms_strength - 1.0)
+	return strength * _modifiers.get_factor(ModifierDef.Stat.STRENGTH)
+
+
+## Of those who are out, as they are now.
+func get_party_strength() -> float:
+	return get_strength(count, arms) * health
 
 
 ## Rations it takes to go somewhere and on home from there, or -1 if there is no way.
@@ -107,6 +149,9 @@ func send(explorers: int, target: Vector2i, settlement: Settlement) -> bool:
 		return false
 	settlement.storage.pay(get_cost(explorers))
 	settlement.workforce.leave(explorers)
+	arms = pick_arms(explorers, settlement.storage)
+	settlement.storage.pay(arms)
+	health = 1.0
 	count = explorers
 	home = settlement.region
 	position = home
@@ -120,7 +165,7 @@ func send(explorers: int, target: Vector2i, settlement: Settlement) -> bool:
 
 
 func can_go_to(target: Vector2i) -> bool:
-	if not is_out() or target == position:
+	if not is_out() or target == position or fight != null:
 		return false
 	var needed := get_needed_rations(target, home)
 	return needed >= 0 and needed <= rations
@@ -131,13 +176,23 @@ func go_to(target: Vector2i) -> bool:
 	if not can_go_to(target):
 		return false
 	is_returning = false
+	is_waiting = false
 	_set_way(_map.get_cheapest_way(position, target, _scouting.has_boats()))
 	return true
 
 
 func go_home() -> void:
+	if fight != null:
+		return
 	is_returning = true
+	is_waiting = false
 	_set_way(_map.get_cheapest_way(position, home, _scouting.has_boats()))
+
+
+## Fights the guards they are waiting for, however it may end.
+func attack() -> void:
+	if is_waiting:
+		_begin_fight(_map.get_region(position))
 
 
 # --- On the way ---
@@ -145,7 +200,12 @@ func go_home() -> void:
 ## Also for time away.
 func tick(world: World, delta: float) -> void:
 	var time := delta
-	while is_out() and time > 0.0:
+	while is_out() and time > 0.0 and not is_waiting:
+		if fight != null:
+			time = fight.tick(time)
+			if fight.is_over():
+				_end_fight(world)
+			continue
 		if way.is_empty():
 			_decide(world)
 			continue
@@ -167,6 +227,9 @@ func to_save_data() -> Dictionary:
 	return {"count": count, "home": home, "position": position, "way": way,
 			"seconds_left": seconds_left, "rations": rations, "most_rations": most_rations,
 			"is_returning": is_returning, "looks_around": looks_around, "room": room,
+			"health": health, "is_waiting": is_waiting,
+			"arms": Amounts.to_save_data(arms),
+			"fight": {} if fight == null else fight.to_save_data(),
 			"goods": Amounts.to_save_data(finds.goods),
 			"relics": finds.relics.map(func(relic: PlaceDef) -> String: return String(relic.id))}
 
@@ -184,6 +247,14 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	is_returning = data.is_returning
 	looks_around = data.looks_around
 	room = data.room
+	# Before there were guards, nobody had to fight.
+	health = data.get("health", 1.0)
+	# Without guards, if that kind no longer exists in the game, there is no fight.
+	var is_guarded := _map.get_region(position).guard != null
+	is_waiting = is_guarded and data.get("is_waiting", false)
+	arms = Amounts.from_save_data(data.get("arms", {}), catalog)
+	if is_guarded and not data.get("fight", {}).is_empty():
+		fight = Fight.from_save_data(data.fight)
 	finds.goods = Amounts.from_save_data(data.goods, catalog)
 	for id: String in data.relics:
 		if catalog.places.has(StringName(id)):
@@ -231,19 +302,61 @@ func _pick_next() -> Vector2i:
 
 
 func _is_worth_a_visit(region: WorldRegion) -> bool:
-	return region.has_finds() and (room > 0.0 or region.place.goods.is_empty())
+	return region.has_finds() and (room > 0.0 or region.place.goods.is_empty()) \
+			and (region.guard == null or _is_sure_to_beat(region))
+
+
+func _is_sure_to_beat(region: WorldRegion) -> bool:
+	return Fight.get_odds(get_party_strength(), region.guard_strength) == Fight.Odds.SURE
 
 
 func _enter(hex: Vector2i, world: World) -> void:
 	position = hex
 	rations -= _map.get_region(hex).kind.travel_cost
+	health = minf(health + _rules.healing, 1.0)
 	var scouted := _map.scout_around(hex, _rules.scouted_along_way, _world_rules.sight)
 	if scouted > 0:
 		Amounts.add_all(finds.goods, Amounts.times(_world_rules.scout_reward, scouted))
-	_look_into(_map.get_region(hex), world)
 	if not way.is_empty():
 		seconds_left = _get_seconds(way[0])
+	_reach(_map.get_region(hex), world)
 	moved.emit()
+
+
+# What is guarded has to be fought for first.
+func _reach(region: WorldRegion, world: World) -> void:
+	if region.guard == null or not region.has_finds():
+		_look_into(region, world)
+	elif _is_worth_a_visit(region):
+		_begin_fight(region)
+	elif way.is_empty() and not is_returning:
+		is_waiting = true
+		waiting_began.emit(region)
+
+
+func _begin_fight(region: WorldRegion) -> void:
+	is_waiting = false
+	fight = Fight.new(get_party_strength(), region.guard_strength)
+	fight_began.emit(region)
+
+
+# Nobody dies. Those who lose go home, but the guards never get over it completely.
+func _end_fight(world: World) -> void:
+	var region := _map.get_region(position)
+	var is_won := fight.is_won()
+	health *= clampf(fight.party_health, 0.0, 1.0)
+	if is_won:
+		region.guard = null
+		region.guard_strength = 0.0
+	else:
+		region.guard_strength *= 1.0 - _rules.weakened_by \
+				* clampf(1.0 - fight.guard_health, 0.0, 1.0)
+	fight = null
+	fight_ended.emit(region, is_won)
+	if is_won:
+		_look_into(region, world)
+	else:
+		go_home()
 
 
 func _look_into(region: WorldRegion, world: World) -> void:
@@ -277,6 +390,8 @@ func _arrive_home(world: World) -> void:
 	settlement.workforce.join(count)
 	# As it is, even if the stores can't hold it.
 	settlement.storage.add_all(finds.goods)
+	settlement.storage.add_all(arms)
+	arms = {}
 	for relic in finds.relics:
 		world.relics.append(relic)
 		_give(relic)

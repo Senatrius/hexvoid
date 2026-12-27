@@ -34,6 +34,7 @@ static func generate(world_seed: int, catalog: Catalog) -> WorldMap:
 			break
 	map.see_around(World.HOME, catalog.rules.world.first_sight)
 	WorldPlaces.scatter(map, world_seed, catalog)
+	WorldPlaces.post_guards(map, world_seed, catalog)
 	return map
 
 
@@ -158,9 +159,13 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldMap:
 		if region != null:
 			map.regions[region.hex] = region
 	map._grow(catalog)
-	# Worlds from before there was anything to find.
-	if map.regions.has(World.HOME) and not data.regions[0].has("place"):
-		WorldPlaces.scatter(map, map.regions[World.HOME].map_seed, catalog)
+	# Worlds from before there was anything to find, or anyone to guard it.
+	if map.regions.has(World.HOME):
+		var places_seed := map.regions[World.HOME].map_seed
+		if not data.regions[0].has("place"):
+			WorldPlaces.scatter(map, places_seed, catalog)
+		if not data.regions[0].has("guard"):
+			WorldPlaces.post_guards(map, places_seed, catalog)
 	return map
 
 

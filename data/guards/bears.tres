@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://dj0ucem0ua35o"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_de"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="2_cold"]
+[ext_resource type="Resource" uid="uid://bpso7hyl040fa" path="res://data/regions/mountains.tres" id="3_mountain"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="4_frozen"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
+
+[resource]
+script = ExtResource("1_guard_de")
+regions = Array[ExtResource("5_region_d")]([ExtResource("2_cold"), ExtResource("3_mountain"), ExtResource("4_frozen")])
+strength = 1.2
+id = &"bears"
+display_name = "Bears"
+description = "Bigger than any at home"
+map_color = Color(0.36, 0.26, 0.19, 1)

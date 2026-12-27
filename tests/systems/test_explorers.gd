@@ -168,6 +168,78 @@ func test_a_warm_relic_thaws_the_ground() -> void:
 	check_equal(map.get_soil(EAST), TerrainMap.Soil.POOR, "and soil to farm")
 
 
+func test_sure_wins_are_fought_without_the_player() -> void:
+	_start()
+	_put(town, EAST)
+	_guard(EAST, 3.0)
+	explorers.looks_around = false
+	explorers.send(4, EAST, game.settlement)
+	explorers.tick(game.world, 30 * MINUTE)
+	check(not explorers.is_out(), "home")
+	check(_region(EAST).guard == null, "beaten")
+	check_near(game.get_amount(&"ore"), 100.0, "with what they fought for")
+
+
+func test_they_wait_when_it_is_not_sure() -> void:
+	_start()
+	_put(town, EAST)
+	_guard(EAST, 4.5)
+	explorers.send(4, EAST, game.settlement)
+	explorers.tick(game.world, 60 * MINUTE)
+	check(explorers.is_waiting and explorers.fight == null, "for the player")
+	check_equal(explorers.position, EAST, "right there")
+	check_near(explorers.rations, 7.0, "without using anything up")
+	var loaded := World.from_save_data(game.world.to_save_data(), game.data.catalog)
+	check(loaded.explorers.is_waiting, "also after loading")
+	explorers.attack()
+	explorers.tick(game.world, 5.0)
+	check(explorers.fight != null, "fighting")
+	check(not explorers.go_to(FAR_EAST), "nobody runs away")
+	var data := game.world.to_save_data()
+	check_equal(World.from_save_data(data, game.data.catalog).to_save_data().explorers,
+			data.explorers, "a fight is saved too")
+	explorers.tick(game.world, 2 * MINUTE)
+	check(explorers.is_returning or not explorers.is_out(), "lost, so they go home")
+	check(_region(EAST).guard_strength < 4.0, "but the guards are weaker")
+	explorers.tick(game.world, 60 * MINUTE)
+	check_equal(game.settlement.workforce.count, 6, "nobody died")
+
+
+func test_by_themselves_they_avoid_strong_guards() -> void:
+	_start()
+	_put(town, FAR_EAST)
+	_guard(FAR_EAST, 50.0)
+	explorers.send(4, WEST, game.settlement)
+	explorers.tick(game.world, 60 * MINUTE)
+	check(not explorers.is_out(), "home")
+	check(_region(FAR_EAST).has_finds(), "nobody went there")
+
+
+func test_weapons_make_them_stronger_and_come_back() -> void:
+	game.data.resource(&"bar").arms_strength = 3.0
+	game.data.resource(&"coal").arms_strength = 2.0
+	_start()
+	game.give({&"bar": 2, &"coal": 10})
+	var arms := explorers.pick_arms(3, game.settlement.storage)
+	check_equal(arms, game.data.amounts({&"bar": 2, &"coal": 1}), "the best first")
+	check_near(explorers.get_strength(3, arms), 8.0, "3 + 3 + 2")
+	explorers.looks_around = false
+	explorers.send(3, EAST, game.settlement)
+	check_near(game.get_amount(&"bar"), 0.0, "taken along")
+	check_near(explorers.get_party_strength(), 8.0, "in their hands")
+	explorers.tick(game.world, 60 * MINUTE)
+	check_near(game.get_amount(&"bar"), 2.0, "back home")
+	check_near(game.get_amount(&"coal"), 10.0, "all of them")
+
+
+func _guard(hex: Vector2i, strength: float) -> void:
+	var guard := GuardDef.new()
+	guard.id = &"wolves"
+	game.data.catalog.add(guard)
+	_region(hex).guard = guard
+	_region(hex).guard_strength = strength
+
+
 func _start(does_know := true) -> void:
 	explorers = game.start().world.explorers
 	game.settlement.workforce.count = 6

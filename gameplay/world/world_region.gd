@@ -21,6 +21,9 @@ var speciality: SpecialityDef
 var place: PlaceDef
 ## How much of it is still there, from 1.0 to 0.0.
 var place_left := 0.0
+## Whoever keeps others away from it, or null.
+var guard: GuardDef
+var guard_strength := 0.0
 
 
 ## Its name, or what kind of land it is.
@@ -37,7 +40,8 @@ func to_save_data() -> Dictionary:
 			"is_seen": is_seen, "is_scouted": is_scouted, "soil": soil, "has_river": has_river,
 			"ores": ores.map(func(ore: ResourceDef) -> String: return String(ore.id)),
 			"speciality": "" if speciality == null else String(speciality.id),
-			"place": "" if place == null else String(place.id), "place_left": place_left}
+			"place": "" if place == null else String(place.id), "place_left": place_left,
+			"guard": "" if guard == null else String(guard.id), "guard_strength": guard_strength}
 
 
 ## Null if its kind no longer exists in the game.
@@ -60,4 +64,6 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldRegion:
 	region.speciality = catalog.specialities.get(StringName(data.speciality))
 	region.place = catalog.places.get(StringName(data.get("place", "")))
 	region.place_left = data.get("place_left", 0.0)
+	region.guard = catalog.guards.get(StringName(data.get("guard", "")))
+	region.guard_strength = data.get("guard_strength", 0.0)
 	return region

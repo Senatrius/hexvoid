@@ -26,6 +26,7 @@ enum Stat {
 	WAGON_LOAD, ## Share added to what fits on a wagon.
 	RATIONS, ## Share added to the food explorers carry.
 	THAW, ## Above zero, freezing land is only cold and frozen soil can be farmed.
+	STRENGTH, ## Share added to the strength of explorers.
 }
 
 @export var stat := Stat.GROWTH_SPEED

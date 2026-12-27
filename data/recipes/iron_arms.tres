@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://txlpix22pn7c"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="3_iron_bar"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
+[ext_resource type="Resource" uid="uid://cnoknx5q1uxwg" path="res://data/resources/iron_arms.tres" id="5_iron_arm"]
+[ext_resource type="Resource" uid="uid://b0wm4qs8x6ogk" path="res://data/discoveries/iron_smithing.tres" id="6_iron_smi"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="7_discover"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_iron_bar"): 60.0,
+ExtResource("4_planks"): 30.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("5_iron_arm"): 1.0
+})
+seconds = 45
+id = &"iron_arms"
+display_name = "Iron arms"
+discovery_req = Array[ExtResource("7_discover")]([ExtResource("6_iron_smi")])

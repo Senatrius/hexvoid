@@ -12,6 +12,7 @@ script = ExtResource("1_place_de")
 only_by_sea = true
 count = 6
 min_distance = 5
+guard_chance = 0.3
 goods = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_salt"): 0.5,
 ExtResource("4_jewelry"): 0.4,

@@ -13,6 +13,9 @@ class_name PlaceDef extends DataDef
 ## Makes sure one is as close to home as allowed, as a first taste.
 @export var is_one_near := false
 
+## How often somebody guards it. Never the one that is as near as allowed.
+@export_range(0.0, 1.0, 0.05) var guard_chance := 0.0
+
 @export_group("Finds")
 ## Goods, as a share of what fits into the stores at home. How much of it comes home
 ## depends on how many go there.

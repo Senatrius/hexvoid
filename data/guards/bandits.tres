@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://uu8f42b1to4x"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_de"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="2_temperat"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="3_hot"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="4_region_d"]
+
+[resource]
+script = ExtResource("1_guard_de")
+regions = Array[ExtResource("4_region_d")]([ExtResource("2_temperat"), ExtResource("3_hot")])
+look = 1
+strength = 1.1
+id = &"bandits"
+display_name = "Bandits"
+description = "They were here first, they say"
+map_color = Color(0.35, 0.28, 0.27, 1)

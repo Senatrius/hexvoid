@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://ceefiwtx2juwv"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_de"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="2_frozen"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="3_cold"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="4_temperat"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
+
+[resource]
+script = ExtResource("1_guard_de")
+regions = Array[ExtResource("5_region_d")]([ExtResource("2_frozen"), ExtResource("3_cold"), ExtResource("4_temperat")])
+strength = 0.9
+id = &"wolves"
+display_name = "Wolves"
+description = "A pack that has never seen people"
+map_color = Color(0.42, 0.43, 0.46, 1)

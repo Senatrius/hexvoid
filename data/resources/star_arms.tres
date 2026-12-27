@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://g4hn05ppdugj"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_resource"]
+
+[resource]
+script = ExtResource("1_resource")
+gain_method = 1
+storage_scale = 0.02
+arms_strength = 9.0
+id = &"star_arms"
+display_name = "Star arms"
+description = "Blades that never go blunt, for one explorer"
+map_color = Color(0.65, 0.8, 0.98, 1)

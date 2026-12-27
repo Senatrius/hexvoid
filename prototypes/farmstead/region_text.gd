@@ -44,6 +44,9 @@ static func _describe_place(region: WorldRegion) -> String:
 	if not region.has_finds():
 		return region.place.display_name + ". Nothing is left there."
 	var text := "%s: %s" % [region.place.display_name, region.place.description]
+	if region.guard != null:
+		text += ". Guarded by %s, strength %d" % [
+				region.guard.display_name.to_lower(), roundi(region.guard_strength)]
 	return text + ("." if region.place_left >= 1.0 else ". %s%% of it is still there."
 			% CostText.percent(snappedf(region.place_left, 0.01)))
 

@@ -80,6 +80,17 @@ static func shrine() -> ArrayMesh:
 	return model.build()
 
 
+## Some animal on four legs, in the colour it gets on the map.
+static func beast() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.box(Vector3(0, 0.07, 0), Vector3(0.2, 0.1, 0.09), Color.WHITE)
+	model.box(Vector3(0.13, 0.12, 0), Vector3(0.1, 0.08, 0.08), Color.WHITE)
+	for x: float in [-0.07, 0.07]:
+		for z: float in [-0.03, 0.03]:
+			model.box(Vector3(x, 0, z), Vector3(0.03, 0.07, 0.03), Color.WHITE)
+	return model.build()
+
+
 static func leafy_woods() -> ArrayMesh:
 	return _woods(false)
 

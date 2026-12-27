@@ -15,6 +15,9 @@ enum Tags {FARM, FOOD, CONSTRUCTION, PRODUCTION, WOOD, ORE, STONE, FUEL}
 ## recipe that makes it.
 @export var trade_value := 0.0
 
+## For weapons: how many unarmed people one who carries it is worth in a fight.
+@export_range(0.0, 100.0, 0.1) var arms_strength := 0.0
+
 @export_group("Deposits")
 ## Seconds one miner needs for one. 0 means it is never found in caves.
 @export var dig_seconds := 0.0
@@ -28,6 +31,10 @@ enum Tags {FARM, FOOD, CONSTRUCTION, PRODUCTION, WOOD, ORE, STONE, FUEL}
 
 func is_deposit() -> bool:
 	return dig_seconds > 0.0
+
+
+func is_weapon() -> bool:
+	return arms_strength > 0.0
 
 
 ## Burnt in homes, so the cold raises how much of it they use.

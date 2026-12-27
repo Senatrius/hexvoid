@@ -16,6 +16,7 @@ script = ExtResource("1_place_de")
 regions = Array[ExtResource("4_region_d")]([ExtResource("2_cold"), ExtResource("3_mountain")])
 count = 1
 min_distance = 10
+guard_chance = 1
 modifiers = Array[ExtResource("5_modifier")]([SubResource("Resource_bonus1")])
 id = &"giants_harness"
 display_name = "Giant's harness"

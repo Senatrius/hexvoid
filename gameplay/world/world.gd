@@ -52,7 +52,7 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 			wagons)
 	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons)
 	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
-			scouting, bonuses, _modifiers)
+			scouting, bonuses, _modifiers, catalog.get_weapons())
 
 
 ## [param world_seed] decides what lies beyond the first settlement.

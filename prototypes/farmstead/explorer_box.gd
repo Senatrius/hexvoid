@@ -56,7 +56,7 @@ func refresh(world: World, region: WorldRegion) -> void:
 	_is_out = explorers.is_out()
 	look_around_check.set_pressed_no_signal(explorers.looks_around)
 	workers_row.visible = not _is_out
-	home_button.visible = _is_out and not explorers.is_returning
+	home_button.visible = _is_out and not explorers.is_returning and explorers.fight == null
 	_status.visible = _is_out or region == null
 	if _is_out:
 		_refresh_party(world)
@@ -76,19 +76,26 @@ func _refresh_plan(world: World) -> void:
 	go_button.text = "Send them for %s" % CostText.cost(explorers.get_cost(maxi(_explorers, 1)))
 	go_button.disabled = _region == null \
 			or not explorers.can_send(_explorers, _region.hex, world.current)
+	var arms := explorers.pick_arms(_explorers, world.current.storage)
+	var strength := explorers.get_strength(_explorers, arms)
 	_trip.text = _describe_trip(explorers, world.current.region, explorers.get_full_rations())
+	if _explorers > 0:
+		_trip.text += "\nStrength %d, with %s." % [roundi(strength),
+				"bare hands" if arms.is_empty() else CostText.cost(arms)]
+	_trip.text += _describe_guards(strength)
 	_finds.text = "" if world.relics.is_empty() \
 			else "Relics at home:\n" + "\n".join(_describe_relics(world.relics))
 
 
 func _refresh_party(world: World) -> void:
 	var explorers := world.explorers
-	_status.text = "%d explorers are %s. Rations: %d of %d." % [explorers.count,
-			"on their way home" if explorers.is_returning else "out there",
-			explorers.rations, explorers.most_rations]
+	_status.text = "%d explorers are %s. Rations: %d of %d. Strength: %d." % [explorers.count,
+			_describe_doing(explorers), explorers.rations, explorers.most_rations,
+			roundi(explorers.get_party_strength())]
 	go_button.text = "Go there now"
 	go_button.disabled = _region == null or not explorers.can_go_to(_region.hex)
-	_trip.text = _describe_trip(explorers, explorers.home, explorers.rations)
+	_trip.text = _describe_trip(explorers, explorers.home, explorers.rations) \
+			+ _describe_guards(explorers.get_party_strength())
 	var finds := explorers.finds
 	var lines := _describe_relics(finds.relics)
 	if not finds.goods.is_empty():
@@ -97,6 +104,23 @@ func _refresh_party(world: World) -> void:
 			else "They carry:\n" + "\n".join(lines)
 	if explorers.room <= 0.0:
 		_finds.text += "\nThey can't carry any more goods."
+
+
+static func _describe_doing(explorers: Explorers) -> String:
+	if explorers.fight != null:
+		return "fighting"
+	if explorers.is_waiting:
+		return "waiting for you"
+	return "on their way home" if explorers.is_returning else "out there"
+
+
+# Only what somebody has seen up close.
+func _describe_guards(strength: float) -> String:
+	if _region == null or _region.guard == null or not _region.is_scouted \
+			or not _region.has_finds():
+		return ""
+	return "\n%s: %s" % [_region.guard.display_name,
+			FightBox.ODDS_TEXTS[Fight.get_odds(strength, _region.guard_strength)]]
 
 
 static func _describe_relics(relics: Array[PlaceDef]) -> PackedStringArray:

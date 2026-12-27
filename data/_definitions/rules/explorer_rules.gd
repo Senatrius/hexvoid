@@ -13,3 +13,13 @@ class_name ExplorerRules extends Resource
 @export_range(0.01, 1.0, 0.01) var carry_share := 0.2
 ## How far to both sides they scout on their way.
 @export_range(0, 10) var scouted_along_way := 1
+
+@export_group("Fights")
+## Strength of guards right next to home, in unarmed explorers, and how many times
+## stronger they are with every region further away.
+@export_range(0.1, 1000.0, 0.1) var guard_strength := 3.0
+@export_range(1.0, 2.0, 0.01) var guard_growth := 1.2
+## How much of their strength guards lose for good when they win with nothing left.
+@export_range(0.0, 1.0, 0.05) var weakened_by := 0.4
+## Share of their health explorers get back with every region they walk through.
+@export_range(0.0, 1.0, 0.01) var healing := 0.1

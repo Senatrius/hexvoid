@@ -149,6 +149,7 @@ func _connect_world_map() -> void:
 	_world_screen.explorers_called_home.connect(func() -> void:
 		_world.explorers.go_home()
 		_refresh())
+	_world_screen.attack_ordered.connect(func() -> void: _world.explorers.attack())
 	_world_screen.wagon_built.connect(func() -> void:
 		_after(_world.wagons.build(_settlement.storage)))
 	_world_screen.route_opened.connect(
@@ -275,6 +276,10 @@ func _show_world(world: World) -> void:
 		_notice_box.show_text("Your explorers found something: %s!"
 				% place.display_name.to_lower()))
 	world.explorers.returned.connect(_on_explorers_returned)
+	world.explorers.waiting_began.connect(func(region: WorldRegion) -> void:
+		_notice_box.show_text("Your explorers stand before %s who guard something. They wait "
+				% region.guard.display_name.to_lower() + "for you. Open the world."))
+	world.explorers.fight_ended.connect(_on_fight_ended)
 	_world_screen.show_world(world)
 	_world_screen.clear_plan()
 	_sky_view.show_world(world)
@@ -296,6 +301,13 @@ func _look_at(settlement: Settlement) -> void:
 	_stop_choosing()
 	# The window has its final size only after the first frame.
 	_center_on_settlement.call_deferred()
+
+
+func _on_fight_ended(_region: WorldRegion, is_won: bool) -> void:
+	# What they found there says enough after a win.
+	if not is_won:
+		_notice_box.show_text("Your explorers lost a fight. They are hurt and on their way "
+				+ "home, but the guards are weaker now.")
 
 
 func _on_explorers_returned(finds: Explorers.Finds) -> void:
@@ -581,6 +593,7 @@ func _refresh_right_panel() -> void:
 	_discoveries_button.text = "Discoveries" if discoverable == 0 \
 			else "Discoveries (%d ready)" % discoverable
 	_world_button.visible = _world.scouting.is_map_known()
+	_world_button.text = "World (!)" if _world.explorers.is_waiting else "World"
 	_settlement_picker.refresh(_world)
 
 

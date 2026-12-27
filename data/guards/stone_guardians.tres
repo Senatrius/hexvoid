@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://dgyp56t5cxct6"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_de"]
+
+[resource]
+script = ExtResource("1_guard_de")
+guards_relics = true
+look = 1
+strength = 1.3
+id = &"stone_guardians"
+display_name = "Stone guardians"
+description = "Statues that begin to move when someone comes too close"
+map_color = Color(0.55, 0.57, 0.58, 1)

@@ -22,6 +22,7 @@ script = ExtResource("1_place_de")
 regions = Array[ExtResource("4_region_d")]([ExtResource("2_cold"), ExtResource("3_frozen")])
 count = 1
 min_distance = 9
+guard_chance = 1
 modifiers = Array[ExtResource("5_modifier")]([SubResource("Resource_bonus1"), SubResource("Resource_bonus2")])
 id = &"ever_burning_hearth"
 display_name = "Ever-burning hearth"

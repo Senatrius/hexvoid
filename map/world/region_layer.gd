@@ -5,6 +5,7 @@ class_name RegionLayer extends MapLayer
 ## How much of the fog lies over a region nobody has been to.
 const FOG_STRENGTH := 0.32
 const SCENERY_SIZE := 0.9
+const GUARD_SIZE := 1.25
 const RELIC := Color("ffe08a")
 
 
@@ -14,6 +15,8 @@ func _watch() -> void:
 	_connections.add(_world.projects.changed, forget)
 	_connections.add(_world.trade.changed, forget)
 	_connections.add(_world.explorers.moved, forget)
+	_connections.add(_world.explorers.fight_ended,
+			func(_region: WorldRegion, _is_won: bool) -> void: forget())
 	_connections.add(_world.expeditions.arrived,
 			func(_settlement: Settlement, _is_new: bool) -> void: forget())
 
@@ -119,3 +122,15 @@ func _add_place(region: WorldRegion) -> void:
 	else:
 		add(_library.get_plain(WorldModels.ruined_houses), place,
 				Color.WHITE if region.has_finds() else Color(0.72, 0.72, 0.72))
+	if region.guard != null:
+		_add_guards(region)
+
+
+func _add_guards(region: WorldRegion) -> void:
+	var is_beast := region.guard.look == GuardDef.Look.BEASTS
+	var model := _library.get_plain(WorldModels.beast if is_beast else PlaceModels.person)
+	var spots: Array[Vector3] = [Vector3(-0.5, 0, 0.42), Vector3(0.22, 0, 0.55),
+			Vector3(-0.2, 0, 0.66)]
+	for i in spots.size():
+		add(model, at(region.hex, 0.7 * i, Vector3.ONE * GUARD_SIZE).translated(spots[i]),
+				region.guard.map_color)

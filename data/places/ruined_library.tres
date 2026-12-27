@@ -13,6 +13,7 @@ script = ExtResource("1_place_de")
 regions = Array[ExtResource("5_region_d")]([ExtResource("2_temperat"), ExtResource("3_hot"), ExtResource("4_desert")])
 count = 6
 min_distance = 6
+guard_chance = 0.4
 goods = Dictionary[ExtResource("6_resource"), float]({
 ExtResource("7_knowledg"): 0.4
 })

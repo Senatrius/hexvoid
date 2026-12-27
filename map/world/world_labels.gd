@@ -12,6 +12,9 @@ func show_world(world: World) -> void:
 func _draw_all() -> void:
 	if _world == null:
 		return
+	if _world.explorers.is_out():
+		_draw_label(_world.explorers.position, "Explorers  %d" % _world.explorers.count,
+				_world.explorers.rations / _world.explorers.most_rations)
 	for journey: Journey in [_world.scouting.journey, _world.expeditions.journey]:
 		if journey != null:
 			_draw_label(journey.get_target(),
@@ -20,12 +23,16 @@ func _draw_all() -> void:
 	for hex: Variant in [hovered, selected]:
 		if hex != null and _world.get_settlement(hex) == null:
 			_draw_label(hex, _world.map.get_region(hex).get_title())
-	if _world.explorers.is_out():
-		_draw_label(_world.explorers.position, "Explorers  %d" % _world.explorers.count,
-				_world.explorers.rations / _world.explorers.most_rations)
 	for settlement in _world.settlements:
 		_draw_label(settlement.region, "%s  %d" % [
 				_world.get_settlement_name(settlement), settlement.workforce.count])
 	for region: WorldRegion in _world.map.regions.values():
 		if region.is_seen and region.has_finds() and _world.get_settlement(region.hex) == null:
-			_draw_label(region.hex, region.place.display_name if region.is_scouted else "?")
+			_draw_label(region.hex, _name_place(region))
+
+
+func _name_place(region: WorldRegion) -> String:
+	if not region.is_scouted:
+		return "?"
+	return region.place.display_name if region.guard == null \
+			else "%s (%s)" % [region.place.display_name, region.guard.display_name.to_lower()]

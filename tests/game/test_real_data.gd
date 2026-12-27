@@ -268,3 +268,20 @@ func test_every_place_gives_something() -> void:
 		check(not place.goods.is_empty() or place.is_relic() or place.uncovers > 0,
 				"%s gives something" % place.id)
 		check(not place.is_relic() or place.count == 1, "%s is one of a kind" % place.id)
+
+
+func test_relics_are_guarded_and_the_first_place_is_not() -> void:
+	for world_seed in 8:
+		var map := WorldMap.generate(world_seed, catalog)
+		var way_home := map.get_land_distances(World.HOME)
+		var nearest: WorldRegion
+		for region: WorldRegion in map.regions.values():
+			if region.place == null:
+				continue
+			if region.place.is_relic():
+				check(region.guard != null and region.guard.guards_relics
+						and region.guard_strength > 10.0, "%s is guarded" % region.place.id)
+			if region.place.is_one_near and way_home.has(region.hex) and (nearest == null
+					or way_home[region.hex] < way_home[nearest.hex]):
+				nearest = region
+		check(nearest.guard == null, "the first one is free in world %d" % world_seed)
