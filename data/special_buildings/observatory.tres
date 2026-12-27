@@ -20,10 +20,10 @@ ExtResource("3_knowledg"): 400.0
 })
 sky_power = 2.0
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("4_grain"): 500000.0,
-ExtResource("5_brick"): 50000.0,
-ExtResource("6_iron_bar"): 40000.0,
-ExtResource("7_lens"): 3000.0
+ExtResource("4_grain"): 220000.0,
+ExtResource("5_brick"): 22000.0,
+ExtResource("6_iron_bar"): 18000.0,
+ExtResource("7_lens"): 2200.0
 })
 cost_growth = 3.0
 id = &"observatory"

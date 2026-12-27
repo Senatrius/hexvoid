@@ -28,10 +28,10 @@ ExtResource("3_coal"): 20.0
 })
 warmth = 0.3
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("4_grain"): 60000.0,
-ExtResource("5_wood"): 10000.0,
-ExtResource("6_brick"): 6000.0,
-ExtResource("7_iron_bar"): 2500.0
+ExtResource("4_grain"): 38000.0,
+ExtResource("5_wood"): 6600.0,
+ExtResource("6_brick"): 3800.0,
+ExtResource("7_iron_bar"): 1900.0
 })
 cost_growth = 4.0
 level_price = 10.0

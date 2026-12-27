@@ -19,13 +19,13 @@ metadata/_custom_type_script = "uid://p38v7317f1x6"
 [resource]
 script = ExtResource("4_4nmjt")
 tier = 2
-pop_capacity = 5
+pop_capacity = 3
 reveal_radius = 1
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_j1ids"), float]({
-ExtResource("3_ti82r"): 40.0,
-ExtResource("2_wvt6a"): 20.0,
-ExtResource("new_bread"): 15.0
+ExtResource("3_ti82r"): 24.0,
+ExtResource("2_wvt6a"): 12.0,
+ExtResource("new_bread"): 9.0
 })
 warmth = 0.1
 tier_upgrade = ExtResource("6_md7r0")
@@ -35,7 +35,7 @@ ExtResource("2_wvt6a"): 200.0,
 ExtResource("new_brick"): 60.0,
 ExtResource("new_bread"): 40.0
 })
-cost_growth = 1.2
+cost_growth = 1.45
 housing = SubResource("Resource_e0rn5")
 id = &"house"
 display_name = "House"

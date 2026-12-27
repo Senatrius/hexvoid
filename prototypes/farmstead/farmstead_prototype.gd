@@ -32,6 +32,7 @@ var _world_screen := WorldScreen.new()
 var _notice_box := NoticeBox.new()
 var _traveller_badge := TravellerBadge.new()
 var _sky_view := SkyView.new()
+var _test_speed := TestSpeed.new()
 # To whatever is on screen now.
 var _connections := Connections.new()
 var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
@@ -75,6 +76,8 @@ func _ready() -> void:
 	_connect_left_panel()
 	_connect_right_panel()
 	_make_top_column()
+	_test_speed.break_taken.connect(func(hours: float) -> void: _catch_up(hours * 3600.0))
+	$Hud.add_child(_test_speed)
 	# Last in the HUD, so it covers the map and both panels.
 	_discovery_screen.setup(_catalog.discoveries.values())
 	_discovery_screen.closed.connect(_set_map_controls.bind(true))
@@ -101,7 +104,7 @@ func _physics_process(delta: float) -> void:
 	if now - _last_tick_at > MIN_AWAY_MESSAGE_SECONDS:
 		_catch_up(now - _last_tick_at)
 	_last_tick_at = now
-	_world.tick(delta)
+	_test_speed.tick(_world, delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:

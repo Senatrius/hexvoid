@@ -7,14 +7,20 @@
 [ext_resource type="Resource" uid="uid://bw4rulakf0ew1" path="res://data/discoveries/logging.tres" id="5_lq462"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="6_jrf5y"]
 
+[sub_resource type="Resource" id="Resource_storage"]
+script = ExtResource("6_jrf5y")
+stat = 22
+amount = 0.25
+
 [resource]
 script = ExtResource("4_ac3ed")
 hex = Vector2i(0, -2)
 cost = Dictionary[ExtResource("1_yj5e8"), float]({
-ExtResource("2_dq2nr"): 60.0,
+ExtResource("2_dq2nr"): 180.0,
 ExtResource("3_a2i5j"): 30.0
 })
+modifiers = Array[ExtResource("6_jrf5y")]([SubResource("Resource_storage")])
 id = &"carpentry"
 display_name = "Carpentry"
-description = "Sawmills can become timber yards"
+description = "Sawmills can become timber yards. Settlements can store 25% more"
 discovery_req = Array[ExtResource("4_ac3ed")]([ExtResource("5_lq462")])

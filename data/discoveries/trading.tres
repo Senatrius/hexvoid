@@ -10,8 +10,8 @@
 script = ExtResource("1_discover")
 hex = Vector2i(-2, 2)
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_knowledg"): 2500.0,
-ExtResource("4_planks"): 800.0
+ExtResource("3_knowledg"): 3200.0,
+ExtResource("4_planks"): 740.0
 })
 id = &"trading"
 display_name = "Trading"

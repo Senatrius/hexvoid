@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Resource_speed"]
 script = ExtResource("2_modifier")
 stat = 3
-amount = 0.1
+amount = 0.05
 
 [resource]
 script = ExtResource("1_research")
@@ -17,7 +17,7 @@ max_level = 0
 cost = Dictionary[ExtResource("3_resource"), float]({
 ExtResource("4_star_iro"): 20.0
 })
-cost_growth = 1.6
+cost_growth = 2.4
 id = &"star_blades"
 display_name = "Star blades"
 description = "Tools edged with star iron: everyone works 10% faster"

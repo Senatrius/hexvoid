@@ -18,8 +18,8 @@ ExtResource("3_coal"): 60.0
 warms_land = 2
 needs_project = ExtResource("4_great_fu")
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("5_brick"): 15000.0,
-ExtResource("6_iron_bar"): 10000.0
+ExtResource("5_brick"): 8100.0,
+ExtResource("6_iron_bar"): 5800.0
 })
 cost_growth = 1.25
 id = &"furnace_vent"

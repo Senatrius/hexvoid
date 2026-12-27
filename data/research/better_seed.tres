@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="Resource_c5vjb"]
 script = ExtResource("4_21sj3")
 stat = 1
-amount = 0.4
+amount = 0.2
 targets = Array[StringName]([&"grain_field"])
 
 [resource]

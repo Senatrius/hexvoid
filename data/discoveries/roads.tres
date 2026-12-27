@@ -21,8 +21,8 @@ amount = 0.5
 script = ExtResource("1_discover")
 hex = Vector2i(2, -1)
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_knowledg"): 1500.0,
-ExtResource("4_stone"): 800.0
+ExtResource("3_knowledg"): 1700.0,
+ExtResource("4_stone"): 740.0
 })
 modifiers = Array[ExtResource("5_modifier")]([SubResource("Resource_14"), SubResource("Resource_9")])
 id = &"roads"

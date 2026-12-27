@@ -224,7 +224,7 @@ func _add_buildings() -> void:
 	smith.production.recipes = [smelt, write]
 	var barn := _add_building(&"barn", BuildingDef.Placement.SETTLEMENT, {&"wood": 20})
 	barn.storage = StorageSpec.new()
-	barn.storage.factor = 2.0
+	barn.storage.share = 1.0
 
 
 func _add_building(id: StringName, rule: BuildingDef.Placement, cost: Dictionary) -> BuildingDef:

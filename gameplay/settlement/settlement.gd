@@ -52,7 +52,7 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	exploration = Exploration.new(map, rules.exploration, discoveries)
 	buildings = Buildings.new(layout.settlement_hex)
 	buildings.build(rules.camp, layout.settlement_hex)
-	storage = CampStorage.new(buildings, map, projects, region, rules.storage)
+	storage = CampStorage.new(buildings, map, projects, modifiers, region, rules.storage)
 	land = Land.new(catalog.tiles.values(), map, buildings, modifiers)
 	workforce = Workforce.new(buildings, storage, modifiers, rules.workers)
 	heating = Heating.new(map, buildings, modifiers, rules.homes)

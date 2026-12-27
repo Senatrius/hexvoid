@@ -7,17 +7,24 @@
 [ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="5_iron_bar"]
 [ext_resource type="Resource" uid="uid://d1ftroipwsngd" path="res://data/discoveries/geography.tres" id="6_geograph"]
 [ext_resource type="Resource" uid="uid://ck30jx1r6dajh" path="res://data/projects/great_gate.tres" id="new_great_gate"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="new_modifier_def"]
+
+[sub_resource type="Resource" id="Resource_storage"]
+script = ExtResource("new_modifier_def")
+stat = 22
+amount = 2.0
 
 [resource]
 script = ExtResource("1_discover")
 hex = Vector2i(0, -5)
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_knowledg"): 320000.0,
-ExtResource("4_planks"): 150000.0,
-ExtResource("5_iron_bar"): 120000.0
+ExtResource("3_knowledg"): 130000.0,
+ExtResource("4_planks"): 54000.0,
+ExtResource("5_iron_bar"): 45000.0
 })
 needs_project = ExtResource("new_great_gate")
+modifiers = Array[ExtResource("new_modifier_def")]([SubResource("Resource_storage")])
 id = &"navigation"
 display_name = "Navigation"
-description = "Scouts cross the sea by boat and travel twice as fast"
+description = "Scouts cross the sea by boat and travel twice as fast. Settlements can store 200% more"
 discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_geograph")])

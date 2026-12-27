@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_s5t36")
+output_per_milestone = 0.1

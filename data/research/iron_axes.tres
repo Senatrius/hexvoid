@@ -5,11 +5,12 @@
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_tqwgv"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_7cukn"]
+[ext_resource type="Resource" uid="uid://b0wm4qs8x6ogk" path="res://data/discoveries/iron_smithing.tres" id="new_iron_smithing"]
 
 [sub_resource type="Resource" id="Resource_6e0k5"]
 script = ExtResource("4_7cukn")
 stat = 3
-amount = 0.25
+amount = 0.15
 targets = Array[StringName]([&"lumber_yard", &"foresters_lodge"])
 
 [resource]
@@ -19,7 +20,8 @@ max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 5.0
 })
-cost_growth = 1.8
+cost_growth = 2.4
 id = &"iron_axes"
+discovery_req = Array[ExtResource("3_tqwgv")]([ExtResource("new_iron_smithing")])
 display_name = "Iron axes"
 description = "Lumber workers chop 25% faster"

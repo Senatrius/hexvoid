@@ -21,9 +21,9 @@ ExtResource("3_knowledg"): 60.0
 sky_power = 1.0
 tier_upgrade = ExtResource("4_observat")
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("5_grain"): 150000.0,
-ExtResource("6_stone"): 15000.0,
-ExtResource("7_brick"): 10000.0
+ExtResource("5_grain"): 81000.0,
+ExtResource("6_stone"): 8100.0,
+ExtResource("7_brick"): 5800.0
 })
 cost_growth = 3.0
 id = &"star_circle"

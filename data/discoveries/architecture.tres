@@ -9,15 +9,21 @@
 [ext_resource type="Resource" uid="uid://dwcioxy6npmak" path="res://data/discoveries/goldsmithing.tres" id="7_ejf2p"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="8_cx3fw"]
 
+[sub_resource type="Resource" id="Resource_storage"]
+script = ExtResource("8_cx3fw")
+stat = 22
+amount = 1.5
+
 [resource]
 script = ExtResource("5_fjr4y")
 hex = Vector2i(0, -3)
 cost = Dictionary[ExtResource("1_eejji"), float]({
-ExtResource("2_xqnbd"): 200000.0,
-ExtResource("3_kk2lt"): 90000.0,
-ExtResource("4_ur7ta"): 90000.0
+ExtResource("2_xqnbd"): 80000.0,
+ExtResource("3_kk2lt"): 35000.0,
+ExtResource("4_ur7ta"): 35000.0
 })
+modifiers = Array[ExtResource("8_cx3fw")]([SubResource("Resource_storage")])
 id = &"architecture"
 display_name = "Architecture"
-description = "Houses can become manors, and great projects can begin: buildings larger than anything before"
+description = "Houses can become manors, and great projects can begin: buildings larger than anything before. Settlements can store 150% more"
 discovery_req = Array[ExtResource("5_fjr4y")]([ExtResource("6_1q5lh"), ExtResource("7_ejf2p")])

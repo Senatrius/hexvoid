@@ -27,6 +27,7 @@ enum Stat {
 	RATIONS, ## Share added to the food explorers carry.
 	THAW, ## Above zero, freezing land is only cold and frozen soil can be farmed.
 	STRENGTH, ## Share added to the strength of explorers.
+	STORAGE, ## Share added to how much a settlement can hold.
 }
 
 @export var stat := Stat.GROWTH_SPEED

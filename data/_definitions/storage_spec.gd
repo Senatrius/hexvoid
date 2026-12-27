@@ -3,5 +3,6 @@ class_name StorageSpec extends Resource
 
 ## Room added for single resources.
 @export var capacity: Dictionary[ResourceDef, float] = {}
-## Times more room for everything.
-@export var factor := 1.0
+## Room added for everything, as a share of what the camp holds by itself. Two of
+## them add twice as much, so stores grow steadily instead of ever faster.
+@export var share := 0.0

@@ -17,15 +17,20 @@ script = ExtResource("5_modifier")
 stat = 1
 amount = 0.25
 
+[sub_resource type="Resource" id="Resource_storage"]
+script = ExtResource("5_modifier")
+stat = 22
+amount = 0.5
+
 [resource]
 script = ExtResource("1_discover")
 hex = Vector2i(-1, 3)
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_knowledg"): 14000.0,
-ExtResource("4_bronze_b"): 6000.0
+ExtResource("3_knowledg"): 10500.0,
+ExtResource("4_bronze_b"): 3800.0
 })
-modifiers = Array[ExtResource("5_modifier")]([SubResource("Resource_speed"), SubResource("Resource_harvest")])
+modifiers = Array[ExtResource("5_modifier")]([SubResource("Resource_storage"), SubResource("Resource_speed"), SubResource("Resource_harvest")])
 id = &"iron_smithing"
 display_name = "Iron smithing"
-description = "Forges can smelt iron. Everyone works 25% faster again and harvests give 25% more"
+description = "Forges can smelt iron. Everyone works 25% faster again and harvests give 25% more. Settlements can store 50% more"
 discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_bronze_s")])

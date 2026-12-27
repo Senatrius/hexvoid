@@ -10,7 +10,7 @@
 script = ExtResource("1_discover")
 hex = Vector2i(-2, 1)
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_knowledg"): 2000.0,
+ExtResource("3_knowledg"): 2300.0,
 ExtResource("4_meat"): 500.0
 })
 id = &"herding"

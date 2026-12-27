@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_wppra"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_sktkm"]
+[ext_resource type="Resource" uid="uid://dv0eu5mbjaph7" path="res://data/discoveries/housing.tres" id="new_housing"]
 
 [sub_resource type="Resource" id="Resource_i2qsy"]
 script = ExtResource("4_sktkm")
@@ -15,10 +16,11 @@ targets = Array[StringName]([&"home"])
 [resource]
 script = ExtResource("1_ihd1b")
 modifiers = Array[ExtResource("4_sktkm")]([SubResource("Resource_i2qsy")])
-max_level = 5
+max_level = 1
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 12.0
 })
 id = &"bunk_beds"
+discovery_req = Array[ExtResource("3_wppra")]([ExtResource("new_housing")])
 display_name = "Bunk beds"
 description = "+1 worker in every home"

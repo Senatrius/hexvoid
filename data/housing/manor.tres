@@ -23,27 +23,27 @@ metadata/_custom_type_script = "uid://p38v7317f1x6"
 [resource]
 script = ExtResource("5_6tv00")
 tier = 3
-pop_capacity = 15
+pop_capacity = 6
 reveal_radius = 1
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_xx1x3"), float]({
-ExtResource("3_2jhtp"): 600.0,
-ExtResource("new_bread"): 130.0,
-ExtResource("2_1ltdd"): 100.0,
-ExtResource("8_ethti"): 50.0,
+ExtResource("3_2jhtp"): 240.0,
+ExtResource("new_bread"): 52.0,
+ExtResource("2_1ltdd"): 40.0,
+ExtResource("8_ethti"): 20.0,
 ExtResource("new_jewelry"): 1.0
 })
 warmth = 0.1
 cost = Dictionary[ExtResource("1_xx1x3"), float]({
-ExtResource("3_2jhtp"): 800000.0,
-ExtResource("2_1ltdd"): 150000.0,
-ExtResource("new_brick"): 40000.0,
-ExtResource("4_lwwag"): 60000.0,
-ExtResource("5_y4x8i"): 8000.0,
-ExtResource("new_jewelry"): 5000.0,
-ExtResource("new_glass"): 20000.0
+ExtResource("3_2jhtp"): 320000.0,
+ExtResource("2_1ltdd"): 61000.0,
+ExtResource("new_brick"): 18000.0,
+ExtResource("4_lwwag"): 25000.0,
+ExtResource("5_y4x8i"): 4900.0,
+ExtResource("new_jewelry"): 3300.0,
+ExtResource("new_glass"): 10000.0
 })
-cost_growth = 1.2
+cost_growth = 1.45
 housing = SubResource("Resource_e0rn5")
 id = &"manor"
 display_name = "Manor"

@@ -21,23 +21,23 @@ metadata/_custom_type_script = "uid://p38v7317f1x6"
 [resource]
 script = ExtResource("5_mjfrj")
 tier = 1
-pop_capacity = 10
+pop_capacity = 6
 reveal_radius = 1
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_5oip6"), float]({
-ExtResource("3_f57cs"): 60.0,
-ExtResource("2_kjfyu"): 25.0,
-ExtResource("new_bread"): 20.0,
-ExtResource("7_mjfrj"): 5.0
+ExtResource("3_f57cs"): 36.0,
+ExtResource("2_kjfyu"): 15.0,
+ExtResource("new_bread"): 12.0,
+ExtResource("7_mjfrj"): 3.0
 })
 warmth = 0.1
 stalls = 1
 built_after = ExtResource("1_4e6q6")
 cost = Dictionary[ExtResource("1_5oip6"), float]({
-ExtResource("3_f57cs"): 60000.0,
-ExtResource("2_kjfyu"): 12000.0,
-ExtResource("3_qakkc"): 8000.0,
-ExtResource("7_mjfrj"): 2000.0
+ExtResource("3_f57cs"): 38000.0,
+ExtResource("2_kjfyu"): 7700.0,
+ExtResource("3_qakkc"): 4900.0,
+ExtResource("7_mjfrj"): 1600.0
 })
 cost_growth = 4.0
 housing = SubResource("Resource_e0rn5")

@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_yifuk"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_y6kut"]
+[ext_resource type="Resource" uid="uid://ch6sbyc2og6nq" path="res://data/discoveries/carpentry.tres" id="new_carpentry"]
 
 [sub_resource type="Resource" id="Resource_81pcc"]
 script = ExtResource("4_y6kut")
@@ -18,7 +19,8 @@ max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("2_paid"): 8.0
 })
-cost_growth = 1.8
+cost_growth = 2.4
 id = &"timber_frames"
+discovery_req = Array[ExtResource("3_yifuk")]([ExtResource("new_carpentry")])
 display_name = "Timber frames"
 description = "Building takes less wood"

@@ -18,6 +18,7 @@ max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("new_jewelry"): 5.0
 })
+cost_growth = 2.4
 id = &"fine_wages"
 display_name = "Fine wages"
 description = "Workers get cheaper"

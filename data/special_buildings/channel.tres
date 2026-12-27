@@ -14,8 +14,8 @@ placement_rules = Array[int]([7])
 carries_water = true
 needs_project = ExtResource("2_great_aq")
 cost = Dictionary[ExtResource("3_resource"), float]({
-ExtResource("4_stone"): 2000.0,
-ExtResource("5_brick"): 1000.0
+ExtResource("4_stone"): 1600.0,
+ExtResource("5_brick"): 880.0
 })
 cost_growth = 1.04
 id = &"channel"

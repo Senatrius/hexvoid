@@ -21,7 +21,7 @@
 script = ExtResource("9_later_co")
 resource = ExtResource("8_silver_b")
 first_at = 2
-amount = 2000.0
+amount = 1600.0
 
 [sub_resource type="Resource" id="Resource_work"]
 script = ExtResource("14_producti")
@@ -37,10 +37,10 @@ ExtResource("3_coal"): 20.0
 })
 warmth = 0.15
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("4_grain"): 200000.0,
-ExtResource("5_wood"): 40000.0,
-ExtResource("6_brick"): 25000.0,
-ExtResource("7_iron_bar"): 10000.0
+ExtResource("4_grain"): 100000.0,
+ExtResource("5_wood"): 21000.0,
+ExtResource("6_brick"): 12000.0,
+ExtResource("7_iron_bar"): 5800.0
 })
 cost_growth = 4.0
 later_costs = Array[ExtResource("9_later_co")]([SubResource("Resource_silver")])

@@ -11,8 +11,8 @@
 [resource]
 script = ExtResource("1_recipe_d")
 input = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_bronze_b"): 3000.0,
-ExtResource("4_planks"): 1000.0
+ExtResource("3_bronze_b"): 2200.0,
+ExtResource("4_planks"): 880.0
 })
 output = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("5_bronze_a"): 1.0

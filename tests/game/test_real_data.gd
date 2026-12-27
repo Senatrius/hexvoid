@@ -105,15 +105,26 @@ func test_great_projects_can_be_finished() -> void:
 					"%s of %s" % [stage.display_name, project.id])
 
 
-func test_full_storage_always_pays_for_the_next_storehouse() -> void:
+## Every discovery has to fit into the stores in the end. Storehouses grow dearer faster
+## than they add room, so at some point the next one would cost more than fits.
+func test_enough_storehouses_can_be_built_for_every_discovery() -> void:
 	var game := _start_game(3)
-	var storehouse := catalog.buildings[&"storehouse"]
 	var storage := game.current.storage
-	for x in 12:
-		var cost := game.current.construction.prices.get_building_cost(storehouse)
-		for resource in cost:
-			check(cost[resource] <= storage.get_capacity(resource), "number %d" % (x + 1))
-		game.current.buildings.build(storehouse, Vector2i(100 + x, 0))
+	var discoveries: Array = catalog.discoveries.values().filter(
+			func(discovery: DiscoveryDef) -> bool: return not discovery.cost.is_empty())
+	discoveries.sort_custom(func(a: DiscoveryDef, b: DiscoveryDef) -> bool:
+		return _get_knowledge_cost(a) < _get_knowledge_cost(b))
+	var known: Array[StringName] = []
+	for discovery: DiscoveryDef in discoveries:
+		while not _fits(discovery.cost, storage):
+			var is_built := _build_storehouse(game.current)
+			check(is_built, "one more storehouse for %s" % discovery.id)
+			if not is_built:
+				return
+		known.append(discovery.id)
+		game.discoveries.load_save_data({"made": known}, catalog)
+	for building: BuildingDef in catalog.buildings.values():
+		check(_fits(building.cost, storage), "the first %s" % building.id)
 
 
 ## A player who happens to find an ore last has to get there without its metal. Full
@@ -302,3 +313,22 @@ func test_relics_are_guarded_and_the_first_place_is_not() -> void:
 					or way_home[region.hex] < way_home[nearest.hex]):
 				nearest = region
 		check(nearest.guard == null, "the first one is free in world %d" % world_seed)
+
+
+func _build_storehouse(settlement: Settlement) -> bool:
+	var storehouse := catalog.buildings[&"storehouse"]
+	if not _fits(settlement.construction.prices.get_building_cost(storehouse),
+			settlement.storage):
+		return false
+	settlement.buildings.build(storehouse,
+			Vector2i(100 + settlement.buildings.get_all().size(), 0))
+	return true
+
+
+func _fits(cost: Dictionary[ResourceDef, float], storage: CampStorage) -> bool:
+	return cost.keys().all(func(resource: ResourceDef) -> bool:
+		return cost[resource] <= storage.get_capacity(resource))
+
+
+func _get_knowledge_cost(discovery: DiscoveryDef) -> float:
+	return discovery.cost.get(catalog.resources[&"knowledge"], 0.0)

@@ -12,18 +12,21 @@ var stocked: Dictionary[StringName, bool] = {}
 var _buildings: Buildings
 var _projects: Projects
 var _map: RegionMap
+var _modifiers: Modifiers
 var _rules: StorageRules
 var _capacities: Dictionary[ResourceDef, float] = {}
 
 
-func _init(buildings: Buildings, map: RegionMap, projects: Projects, in_region: Vector2i,
-		rules: StorageRules) -> void:
+func _init(buildings: Buildings, map: RegionMap, projects: Projects, modifiers: Modifiers,
+		in_region: Vector2i, rules: StorageRules) -> void:
 	region = in_region
 	_buildings = buildings
 	_map = map
 	_projects = projects
+	_modifiers = modifiers
 	_rules = rules
 	buildings.changed.connect(_forget_capacities)
+	modifiers.changed.connect(_forget_capacities)
 
 
 func set_amount(resource_id: StringName, amount: float) -> void:
@@ -88,8 +91,8 @@ func _forget_capacities() -> void:
 
 
 func _work_out_capacity(resource: ResourceDef) -> float:
-	var capacity := _rules.base_capacity * resource.storage_scale
-	var factor := 1.0
+	var by_itself := _rules.base_capacity * resource.storage_scale
+	var capacity := by_itself
 	for building in _buildings.get_all():
 		var spec := building.definition.storage
 		if spec == null:
@@ -100,5 +103,6 @@ func _work_out_capacity(resource: ResourceDef) -> float:
 			# Natural cold storage makes nearby storehouses count for more.
 			strength += _map.get_landmark_strength(
 					building.position, LandmarkDef.Effect.FOOD_STORE)
-		factor *= pow(spec.factor, strength)
-	return minf(roundf(capacity * factor), Amounts.MOST)
+		capacity += by_itself * spec.share * strength
+	capacity *= _modifiers.get_factor(ModifierDef.Stat.STORAGE, resource)
+	return minf(roundf(capacity), Amounts.MOST)

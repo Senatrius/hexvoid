@@ -18,8 +18,8 @@ script = ExtResource("1_research")
 modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_bonus1")])
 max_level = 0
 cost = Dictionary[ExtResource("3_resource"), float]({
-ExtResource("4_planks"): 20000.0,
-ExtResource("5_iron_bar"): 10000.0
+ExtResource("4_planks"): 10000.0,
+ExtResource("5_iron_bar"): 5800.0
 })
 cost_growth = 1.6
 id = &"bigger_wagons"

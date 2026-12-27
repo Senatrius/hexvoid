@@ -18,8 +18,8 @@ script = ExtResource("5_2gdud")
 hex = Vector2i(2, 0)
 cost = Dictionary[ExtResource("1_nb5rs"), float]({
 ExtResource("2_6vfwh"): 15000.0,
-ExtResource("3_v088m"): 6000.0,
-ExtResource("4_5cton"): 8000.0
+ExtResource("3_v088m"): 3800.0,
+ExtResource("4_5cton"): 4900.0
 })
 needs_place = 4
 landmark_id = &"salt_flats"

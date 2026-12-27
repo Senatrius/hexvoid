@@ -1,5 +1,5 @@
 class_name BalanceReport extends RefCounted
-## Writes down what a simulated player got, when, and what share of its stock that
+## Writes down what a simulated player got, when, and what share of a full store that
 ## took. Prints the state of the settlement now and then.
 
 const STATE_MINUTES: Array[int] = [5, 10, 20, 30, 45, 60, 90, 120]
@@ -28,7 +28,6 @@ func note_time(now: float, now_played: float) -> void:
 		print_state("playing")
 
 
-## Called after paying, so the price is added back to the stock.
 func note_purchase(wish: Wish) -> void:
 	_counts[wish.id] = _counts.get(wish.id, 0) + 1
 	# Everyday purchases are only counted.
@@ -37,9 +36,9 @@ func note_purchase(wish: Wish) -> void:
 		return
 	var parts := PackedStringArray()
 	for resource in wish.cost:
-		var had := _world.current.storage.get_amount(resource.id) + wish.cost[resource]
 		parts.append("%s %d (%d%%)" % [resource.id, wish.cost[resource],
-				roundi(100.0 * wish.cost[resource] / maxf(had, 1.0))])
+				roundi(100.0 * wish.cost[resource]
+						/ maxf(_world.current.storage.get_capacity(resource), 1.0))])
 	_say("  %s  %s %d: %s" % [_get_time(), wish.id, _counts[wish.id], ", ".join(parts)])
 
 

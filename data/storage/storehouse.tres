@@ -10,23 +10,31 @@
 [ext_resource type="Script" uid="uid://cays5dv5rf5" path="res://data/_definitions/storage_spec.gd" id="8_ltw0p"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="9_plank"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="10_tools"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="new_brick"]
 
 [sub_resource type="Resource" id="Resource_s2vd8"]
 script = ExtResource("8_ltw0p")
-factor = 1.5
+share = 1.0
 
 [sub_resource type="Resource" id="Resource_planks"]
 script = ExtResource("6_jclsf")
 resource = ExtResource("9_plank")
-amount = 400.0
-growth = 1.5
+amount = 600.0
+growth = 1.22
 
 [sub_resource type="Resource" id="Resource_tools"]
 script = ExtResource("6_jclsf")
 resource = ExtResource("10_tools")
 first_at = 6
-amount = 1500.0
-growth = 1.5
+amount = 1100.0
+growth = 1.22
+
+[sub_resource type="Resource" id="Resource_brick"]
+script = ExtResource("6_jclsf")
+resource = ExtResource("new_brick")
+first_at = 4
+amount = 800.0
+growth = 1.22
 
 [resource]
 script = ExtResource("7_thciu")
@@ -35,14 +43,14 @@ reveal_radius = 1
 placement_rules = Array[int]([0])
 built_after = ExtResource("1_kugjq")
 cost = Dictionary[ExtResource("2_ltw0p"), float]({
-ExtResource("3_s2vd8"): 2500.0,
-ExtResource("4_iw40u"): 400.0
+ExtResource("3_s2vd8"): 4000.0,
+ExtResource("4_iw40u"): 900.0
 })
-cost_growth = 1.5
-later_costs = Array[ExtResource("6_jclsf")]([SubResource("Resource_planks"), SubResource("Resource_tools")])
+cost_growth = 1.22
+later_costs = Array[ExtResource("6_jclsf")]([SubResource("Resource_planks"), SubResource("Resource_tools"), SubResource("Resource_brick")])
 storage = SubResource("Resource_s2vd8")
 id = &"storehouse"
 display_name = "Storehouse"
-description = "The camp holds 50% more of everything"
+description = "The camp holds more of everything: as much again as it could at the start"
 map_color = Color(0.5411765, 0.49803922, 0.43137255, 1)
 map_symbol = "St"

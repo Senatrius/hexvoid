@@ -5,11 +5,12 @@
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_nl3ro"]
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_res"]
 [ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_cfbdy"]
+[ext_resource type="Resource" uid="uid://dqilv5jcl7wia" path="res://data/discoveries/roads.tres" id="new_roads"]
 
 [sub_resource type="Resource" id="Resource_yy610"]
 script = ExtResource("4_cfbdy")
 stat = 10
-amount = 0.25
+amount = 0.15
 
 [resource]
 script = ExtResource("2_n5xnq")
@@ -18,7 +19,8 @@ max_level = 0
 cost = Dictionary[ExtResource("3_res"), float]({
 ExtResource("1_bbv2w"): 8.0
 })
-cost_growth = 1.8
+cost_growth = 2.4
 id = &"packed_roads"
+discovery_req = Array[ExtResource("3_nl3ro")]([ExtResource("new_roads")])
 display_name = "Packed roads"
 description = "Carriers walk 25% faster"

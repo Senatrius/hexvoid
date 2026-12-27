@@ -16,9 +16,9 @@ reveal_radius = 1
 placement_rules = Array[int]([0])
 stalls = 2
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_grain"): 8000.0,
-ExtResource("4_wood"): 1500.0,
-ExtResource("5_planks"): 600.0,
+ExtResource("3_grain"): 7400.0,
+ExtResource("4_wood"): 1400.0,
+ExtResource("5_planks"): 580.0,
 ExtResource("6_brick"): 500.0
 })
 cost_growth = 4.0
