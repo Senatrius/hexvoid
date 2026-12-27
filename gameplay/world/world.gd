@@ -5,9 +5,11 @@ class_name World extends RefCounted
 
 ## Where the first settlement is on the map of the world.
 const HOME := Vector2i.ZERO
-## Settlements that trade live on what the others send. So time away passes for all of
+## Settlements live on what others and outposts send. So time away passes for all of
 ## them in pieces of about this length, but not in more pieces than that.
 const AWAY_PIECE_SECONDS := 1800.0
+## Outposts only send, so longer pieces are enough for them.
+const AWAY_PIECE_SECONDS_WITH_OUTPOSTS := 7200.0
 const MAX_AWAY_PIECES := 24
 
 var catalog: Catalog
@@ -24,6 +26,7 @@ var scouting: Scouting
 var expeditions: Expeditions
 var wagons: Wagons
 var trade: TradeRoutes
+var outposts: Outposts
 var explorers: Explorers
 ## Those that have been brought home.
 var relics: Array[PlaceDef] = []
@@ -51,8 +54,10 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
 			wagons)
 	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons)
+	outposts = Outposts.new(map, catalog.rules.outposts, discoveries, scouting, _modifiers,
+			catalog.outposts.values())
 	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
-			scouting, bonuses, _modifiers, catalog.get_weapons())
+			scouting, outposts, bonuses, _modifiers, [catalog.get_weapons(), catalog.get_armour()])
 
 
 ## [param world_seed] decides what lies beyond the first settlement.
@@ -101,6 +106,7 @@ func tick(delta: float) -> void:
 	scouting.tick(self, delta)
 	expeditions.tick(self, delta)
 	trade.tick(self, delta)
+	outposts.tick(self, delta)
 	explorers.tick(self, delta)
 	for settlement in settlements:
 		settlement.tick(delta)
@@ -112,15 +118,14 @@ func pass_time(seconds: float) -> void:
 		return
 	visits.pass_time(self, seconds)
 	sky.pass_time()
-	var are_linked := trade.is_running() or expeditions.journey != null
-	var pieces := clampi(ceili(seconds / AWAY_PIECE_SECONDS), 1, MAX_AWAY_PIECES) \
-			if are_linked else 1
+	var pieces := clampi(ceili(seconds / _get_away_piece_seconds()), 1, MAX_AWAY_PIECES)
 	for i in pieces:
 		for settlement in settlements:
 			TimeAway.apply(settlement, seconds / pieces, pieces)
 		scouting.tick(self, seconds / pieces)
 		expeditions.tick(self, seconds / pieces)
 		trade.tick(self, seconds / pieces)
+		outposts.tick(self, seconds / pieces)
 		explorers.tick(self, seconds / pieces)
 
 
@@ -136,6 +141,7 @@ func to_save_data() -> Dictionary:
 		"expeditions": expeditions.to_save_data(),
 		"wagons": wagons.to_save_data(),
 		"trade": trade.to_save_data(),
+		"outposts": outposts.to_save_data(),
 		"explorers": explorers.to_save_data(),
 		"relics": relics.map(func(relic: PlaceDef) -> String: return String(relic.id)),
 		"current": current.region,
@@ -158,6 +164,7 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 	world.expeditions.load_save_data(data.get("expeditions", {}), all_data)
 	world.wagons.load_save_data(data.get("wagons", {}))
 	world.trade.load_save_data(data.get("trade", {}), all_data)
+	world.outposts.load_save_data(data.get("outposts", {}), all_data)
 	world.explorers.load_save_data(data.get("explorers", {}), all_data)
 	for id: String in data.get("relics", []):
 		if all_data.places.has(StringName(id)):
@@ -193,6 +200,13 @@ func _add_settlement(region: Vector2i, terrain: TerrainMap,
 	if current == null:
 		current = settlement
 	return settlement
+
+
+# INF while nobody depends on anybody else.
+func _get_away_piece_seconds() -> float:
+	if trade.is_running() or expeditions.journey != null:
+		return AWAY_PIECE_SECONDS
+	return INF if outposts.all.is_empty() else AWAY_PIECE_SECONDS_WITH_OUTPOSTS
 
 
 func _has_place(discovery: DiscoveryDef) -> bool:

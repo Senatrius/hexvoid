@@ -47,36 +47,40 @@ var looks_around := true
 ## How much they can still carry, in shares of a whole place.
 var room := 0.0
 var finds := Finds.new()
-## Weapons they carry.
+## Weapons they carry and armour they wear.
 var arms: Dictionary[ResourceDef, float] = {}
 ## From 1.0 down. Hurt explorers are weaker.
 var health := 1.0
 ## Null unless they are in one.
 var fight: Fight
 var is_waiting := false
+## Rations they were given at outposts. Those aren't theirs to take home.
+var given_rations := 0.0
 
 var _map: WorldMap
 var _rules: ExplorerRules
 var _world_rules: WorldRules
 var _discoveries: Discoveries
 var _scouting: Scouting
+var _outposts: Outposts
 var _bonuses: Bonuses
 var _modifiers: Modifiers
-# The best first.
-var _weapons: Array[ResourceDef] = []
+# Weapons, then armour. Everyone takes one of each, the best first.
+var _gear: Array[Array] = []
 
 
 func _init(map: WorldMap, rules: ExplorerRules, world_rules: WorldRules,
-		discoveries: Discoveries, scouting: Scouting, bonuses: Bonuses,
-		modifiers: Modifiers, weapons: Array[ResourceDef]) -> void:
+		discoveries: Discoveries, scouting: Scouting, outposts: Outposts, bonuses: Bonuses,
+		modifiers: Modifiers, gear: Array[Array]) -> void:
 	_map = map
 	_rules = rules
 	_world_rules = world_rules
 	_discoveries = discoveries
 	_scouting = scouting
+	_outposts = outposts
 	_bonuses = bonuses
 	_modifiers = modifiers
-	_weapons = weapons
+	_gear = gear
 
 
 func is_known() -> bool:
@@ -100,23 +104,25 @@ func get_cost(explorers: int) -> Dictionary[ResourceDef, float]:
 			Amounts.times(_rules.ration_cost, get_full_rations() * explorers))
 
 
-## The best weapons there are for so many people. They bring them back.
+## The best weapons and armour there are for so many people. They bring them back.
 func pick_arms(explorers: int, storage: CampStorage) -> Dictionary[ResourceDef, float]:
 	var picked: Dictionary[ResourceDef, float] = {}
-	var left := float(explorers)
-	for weapon in _weapons:
-		var taken := minf(left, floorf(storage.get_amount(weapon.id)))
-		if taken > 0.0:
-			picked[weapon] = taken
-			left -= taken
+	for kind: Array[ResourceDef] in _gear:
+		var without := float(explorers)
+		for item in kind:
+			var taken := minf(without, floorf(storage.get_amount(item.id)))
+			if taken > 0.0:
+				picked[item] = taken
+				without -= taken
 	return picked
 
 
 ## Compared to one unarmed explorer.
 func get_strength(explorers: int, with_arms: Dictionary[ResourceDef, float]) -> float:
 	var strength := float(explorers)
-	for weapon in with_arms:
-		strength += with_arms[weapon] * (weapon.arms_strength - 1.0)
+	for item in with_arms:
+		var gain := item.armour_strength if item.is_armour() else item.arms_strength - 1.0
+		strength += with_arms[item] * gain
 	return strength * _modifiers.get_factor(ModifierDef.Stat.STRENGTH)
 
 
@@ -125,12 +131,14 @@ func get_party_strength() -> float:
 	return get_strength(count, arms) * health
 
 
-## Rations it takes to go somewhere and on home from there, or -1 if there is no way.
+## Rations it takes to go somewhere and on from there to where they are safe, at home
+## or at an outpost they can get home from. -1 if there is no way.
 ## From where they are, or from [param from] if they haven't left yet.
 func get_needed_rations(target: Vector2i, from: Vector2i) -> int:
 	var start := position if is_out() else from
 	var there := _map.get_travel_costs(start, _scouting.has_boats())
-	var back := _get_costs_home(home if is_out() else from)
+	var back := _get_costs_to_safety(home if is_out() else from,
+			most_rations if is_out() else get_full_rations())
 	return there[target] + back[target] if there.has(target) and back.has(target) else -1
 
 
@@ -157,6 +165,7 @@ func send(explorers: int, target: Vector2i, settlement: Settlement) -> bool:
 	position = home
 	most_rations = get_full_rations()
 	rations = most_rations
+	given_rations = 0.0
 	room = explorers * _rules.carry_share
 	finds = Finds.new()
 	go_to(target)
@@ -186,7 +195,7 @@ func go_home() -> void:
 		return
 	is_returning = true
 	is_waiting = false
-	_set_way(_map.get_cheapest_way(position, home, _scouting.has_boats()))
+	_set_way(_get_way_home())
 
 
 ## Fights the guards they are waiting for, however it may end.
@@ -226,6 +235,7 @@ func to_save_data() -> Dictionary:
 		return {}
 	return {"count": count, "home": home, "position": position, "way": way,
 			"seconds_left": seconds_left, "rations": rations, "most_rations": most_rations,
+			"given_rations": given_rations,
 			"is_returning": is_returning, "looks_around": looks_around, "room": room,
 			"health": health, "is_waiting": is_waiting,
 			"arms": Amounts.to_save_data(arms),
@@ -244,6 +254,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	seconds_left = data.seconds_left
 	rations = data.rations
 	most_rations = data.most_rations
+	given_rations = data.get("given_rations", 0.0)
 	is_returning = data.is_returning
 	looks_around = data.looks_around
 	room = data.room
@@ -285,7 +296,7 @@ func _decide(world: World) -> void:
 # from home as the rations allow. Only what leaves enough to get back.
 func _pick_next() -> Vector2i:
 	var there := _map.get_travel_costs(position, _scouting.has_boats())
-	var back := _get_costs_home(home)
+	var back := _get_costs_to_safety(home, most_rations)
 	var place := RegionMap.NOWHERE
 	var land := RegionMap.NOWHERE
 	for hex in there:
@@ -314,6 +325,7 @@ func _enter(hex: Vector2i, world: World) -> void:
 	position = hex
 	rations -= _map.get_region(hex).kind.travel_cost
 	health = minf(health + _rules.healing, 1.0)
+	_rest(hex)
 	var scouted := _map.scout_around(hex, _rules.scouted_along_way, _world_rules.sight)
 	if scouted > 0:
 		Amounts.add_all(finds.goods, Amounts.times(_world_rules.scout_reward, scouted))
@@ -321,6 +333,14 @@ func _enter(hex: Vector2i, world: World) -> void:
 		seconds_left = _get_seconds(way[0])
 	_reach(_map.get_region(hex), world)
 	moved.emit()
+
+
+# At an outpost they get all the food they can carry.
+func _rest(hex: Vector2i) -> void:
+	var outpost := _outposts.get_at(hex)
+	if outpost != null and outpost.is_built:
+		given_rations += most_rations - rations
+		rations = most_rations
 
 
 # What is guarded has to be fought for first.
@@ -385,8 +405,9 @@ func _look_into(region: WorldRegion, world: World) -> void:
 
 func _arrive_home(world: World) -> void:
 	var settlement := world.get_settlement(home)
-	if rations > 0.0:
-		Amounts.add_all(finds.goods, Amounts.times(_rules.ration_cost, rations * count))
+	var own_rations := rations - given_rations
+	if own_rations > 0.0:
+		Amounts.add_all(finds.goods, Amounts.times(_rules.ration_cost, own_rations * count))
 	settlement.workforce.join(count)
 	# As it is, even if the stores can't hold it.
 	settlement.storage.add_all(finds.goods)
@@ -414,6 +435,43 @@ func _set_way(regions: Array[Vector2i]) -> void:
 func _get_seconds(hex: Vector2i) -> float:
 	return _map.get_region(hex).kind.travel_cost * _rules.minutes_per_ration * 60.0 \
 			/ _scouting.get_speed()
+
+
+# Straight home if the rations last, or else by way of the nearest outpost.
+func _get_way_home() -> Array[Vector2i]:
+	var has_boats := _scouting.has_boats()
+	if _get_costs_home(home)[position] > rations:
+		var there := _map.get_travel_costs(position, has_boats)
+		var stop := RegionMap.NOWHERE
+		for hex in _get_stops(home, most_rations):
+			if there.has(hex) and there[hex] <= rations \
+					and (stop == RegionMap.NOWHERE or there[hex] < there[stop]):
+				stop = hex
+		if stop != RegionMap.NOWHERE:
+			var way_there := _map.get_cheapest_way(position, stop, has_boats)
+			way_there.append_array(_map.get_cheapest_way(stop, home, has_boats).slice(1))
+			return way_there
+	return _map.get_cheapest_way(position, home, has_boats)
+
+
+# Outposts from where full rations are enough to get home.
+func _get_stops(to: Vector2i, full: float) -> Array[Vector2i]:
+	var stops: Array[Vector2i] = []
+	var costs := _get_costs_home(to)
+	for outpost in _outposts.get_built():
+		if costs.get(outpost.hex, INF) <= full:
+			stops.append(outpost.hex)
+	return stops
+
+
+# What it costs from everywhere to get home or to an outpost on the way, whatever is nearer.
+func _get_costs_to_safety(to: Vector2i, full: float) -> Dictionary[Vector2i, int]:
+	var costs := _get_costs_home(to)
+	for stop in _get_stops(to, full):
+		var costs_there := _get_costs_home(stop)
+		for hex in costs_there:
+			costs[hex] = mini(costs.get(hex, costs_there[hex]), costs_there[hex])
+	return costs
 
 
 # What it costs to get home from everywhere. A way costs the same in both directions,

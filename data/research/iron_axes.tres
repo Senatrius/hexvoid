@@ -24,4 +24,4 @@ cost_growth = 2.4
 id = &"iron_axes"
 discovery_req = Array[ExtResource("3_tqwgv")]([ExtResource("new_iron_smithing")])
 display_name = "Iron axes"
-description = "Lumber workers chop 25% faster"
+description = "Lumber workers chop 15% faster"

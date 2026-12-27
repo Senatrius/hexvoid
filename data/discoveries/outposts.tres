@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://ddlnnpbo03hh"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="5_tools"]
+[ext_resource type="Resource" uid="uid://bap3voeem8bor" path="res://data/discoveries/navigation.tres" id="6_navigati"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(-1, -4)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 135000.0,
+ExtResource("4_planks"): 55000.0,
+ExtResource("5_tools"): 40000.0
+})
+id = &"outposts"
+display_name = "Outposts"
+description = "Small camps in other regions send home what nobody can make here. Explorers rest there and fill up their rations"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_navigati")])

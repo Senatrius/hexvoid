@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="OutpostRules" format=3 uid="uid://ffodw6t6dtku"]
+
+[ext_resource type="Script" uid="uid://dfvvibkbjypeg" path="res://data/_definitions/rules/outpost_rules.gd" id="1_outpost_"]
+[ext_resource type="Resource" uid="uid://ddlnnpbo03hh" path="res://data/discoveries/outposts.tres" id="2_outposts"]
+
+[resource]
+script = ExtResource("1_outpost_")
+discovery = ExtResource("2_outposts")

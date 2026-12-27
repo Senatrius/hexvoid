@@ -24,4 +24,4 @@ cost_growth = 2.4
 id = &"sickles"
 discovery_req = Array[ExtResource("3_3il2t")]([ExtResource("new_masonry")])
 display_name = "Sickles"
-description = "Farm workers harvest 25% faster"
+description = "Farm workers harvest 15% faster"

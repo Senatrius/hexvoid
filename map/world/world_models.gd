@@ -35,6 +35,24 @@ static func village() -> ArrayMesh:
 	return model.build()
 
 
+## Two tents, a rack to dry things on and a fence towards the wild.
+static func outpost() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.prism(Vector3.ZERO, 0.46, 0.44, 0.02, 7, P.STRAW.darkened(0.2))
+	model.gable(Vector3(-0.16, 0, 0.0), Vector3(0.26, 0.22, 0.26), P.CLOTH,
+			P.CLOTH.darkened(0.2), 0.4)
+	model.gable(Vector3(0.18, 0, -0.08), Vector3(0.24, 0.2, 0.24), P.CLOTH,
+			P.CLOTH.darkened(0.2), -0.5)
+	for x: float in [0.06, 0.32]:
+		model.box(Vector3(x, 0, 0.22), Vector3(0.03, 0.2, 0.03), P.DARK_WOOD)
+	model.box(Vector3(0.19, 0.18, 0.22), Vector3(0.32, 0.03, 0.03), P.DARK_WOOD)
+	for x: float in [0.12, 0.2, 0.28]:
+		model.box(Vector3(x, 0.06, 0.22), Vector3(0.06, 0.12, 0.02), P.WOOD)
+	for i in 5:
+		model.box(Vector3(-0.36 + 0.18 * i, 0, -0.34), Vector3(0.05, 0.2, 0.05), P.DARK_WOOD)
+	return model.build()
+
+
 ## With a cloth over it and wheels on both sides.
 static func wagon() -> ArrayMesh:
 	var model := LowPoly.new()

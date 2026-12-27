@@ -14,6 +14,7 @@ class_name GameRules extends Resource
 @export var world: WorldRules
 @export var trade: TradeRules
 @export var explorers: ExplorerRules
+@export var outposts: OutpostRules
 ## What the land itself gives everywhere, such as faster growth where it is watered.
 @export var land_modifiers: Array[ModifierDef] = []
 ## Time away counts for at most this long.

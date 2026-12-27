@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://b7opg7wchi5pr"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://77tfpbwhbuox" path="res://data/resources/furs.tres" id="4_furs"]
+[ext_resource type="Resource" uid="uid://bwxt5cy8mkar3" path="res://data/resources/salt.tres" id="5_salt"]
+[ext_resource type="Resource" uid="uid://ddlnnpbo03hh" path="res://data/discoveries/outposts.tres" id="6_outposts"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(-2, -4)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 140000.0,
+ExtResource("4_furs"): 2000.0,
+ExtResource("5_salt"): 3000.0
+})
+id = &"tanning"
+display_name = "Tanning"
+description = "Furs and salt become leather, and leather becomes harness and armour"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_outposts")])

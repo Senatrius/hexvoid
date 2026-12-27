@@ -1,6 +1,6 @@
 class_name JourneyLayer extends MapLayer
 ## Everyone who travels through the world: scouts, settlers, explorers and the wagons
-## of trade routes. At sea, wagons go by boat. Drawn every frame.
+## of trade routes and outposts. At sea, wagons go by boat. Drawn every frame.
 
 const SCOUT := Color("e2b75f")
 const SETTLER := Color("e9dcc0")
@@ -32,15 +32,11 @@ func _add_all() -> void:
 				_add_person(place.translated_local(offset + Vector3(0, 0, 0.26)).origin, SETTLER)
 	_add_explorers()
 	for route in _world.trade.routes:
-		if route.journey == null:
-			continue
-		# Everyone keeps to the right, so nobody meets head-on.
-		var place := _get_place(route.journey.way, route.journey.get_progress()) \
-				.translated_local(Vector3(0, 0, 0.16))
-		_add_wagon(place)
-		if route.cargo > 0.0:
-			add(_library.get_plain(WorldModels.lump),
-					place.translated_local(Vector3(-0.36, 0.02, 0)), route.resource.map_color)
+		if route.journey != null:
+			_add_load(route.journey, route.cargo, route.resource)
+	for outpost in _world.outposts.all:
+		if outpost.journey != null:
+			_add_load(outpost.journey, outpost.cargo, outpost.definition.gathers)
 
 
 func _add_explorers() -> void:
@@ -54,6 +50,17 @@ func _add_explorers() -> void:
 		return
 	for i in mini(explorers.count, 5):
 		_add_person(place.origin + Vector3(-0.24 + 0.12 * i, 0, 0.34 + 0.1 * (i % 2)), EXPLORER)
+
+
+# A wagon and what is on it.
+func _add_load(journey: Journey, cargo: float, resource: ResourceDef) -> void:
+	# Everyone keeps to the right, so nobody meets head-on.
+	var place := _get_place(journey.way, journey.get_progress()) \
+			.translated_local(Vector3(0, 0, 0.16))
+	_add_wagon(place)
+	if cargo > 0.0:
+		add(_library.get_plain(WorldModels.lump),
+				place.translated_local(Vector3(-0.36, 0.02, 0)), resource.map_color)
 
 
 func _add_wagon(place: Transform3D) -> void:

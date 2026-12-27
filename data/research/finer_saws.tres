@@ -24,4 +24,4 @@ cost_growth = 2.4
 id = &"finer_saws"
 discovery_req = Array[ExtResource("3_8r5us")]([ExtResource("new_carpentry")])
 display_name = "Finer saws"
-description = "Sawmills work 25% faster"
+description = "Sawmills work 15% faster"

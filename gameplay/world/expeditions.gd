@@ -35,6 +35,10 @@ func is_known() -> bool:
 			and _discoveries.is_made(_rules.settling_discovery) and _scouting.is_gate_open()
 
 
+func is_heading_for(hex: Vector2i) -> bool:
+	return journey != null and journey.get_target() == hex
+
+
 ## The way from one region to another that people can live in, or none.
 func get_way(from: Vector2i, region: WorldRegion) -> Array[Vector2i]:
 	if region.hex == from or not region.is_scouted or region.kind.is_sea():
@@ -81,7 +85,8 @@ func can_send(plan: ExpeditionPlan, region: WorldRegion, world: World) -> bool:
 	var steps := get_way(from.region, region).size() - 1
 	var is_founding := world.get_settlement(region.hex) == null
 	# Somebody has to stay there, and nobody travels for nothing.
-	if steps <= 0 or (is_founding and not is_far_enough(region, world)) \
+	if steps <= 0 or (is_founding and (not is_far_enough(region, world)
+					or world.outposts.get_at(region.hex) != null)) \
 			or plan.workers > mini(_rules.most_settlers, from.workforce.get_idle_count()) \
 			or plan.get_wagon_count() > _rules.most_wagons \
 			or (plan.workers == 0 and (is_founding or plan.wagons.is_empty())):

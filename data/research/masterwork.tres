@@ -22,4 +22,4 @@ ExtResource("2_paid"): 8.0
 cost_growth = 2.4
 id = &"masterwork"
 display_name = "Masterwork"
-description = "Crafts work 25% faster"
+description = "Crafts work 15% faster"

@@ -62,6 +62,10 @@ func _check_file(path: String) -> void:
 			_check_discovery(path, resource)
 		&"TileDef":
 			_check_tile(path, resource)
+		&"ResearchDef":
+			_check_research(path, resource)
+		&"OutpostDef":
+			_check_outpost(path, resource)
 
 
 func _get_kind(resource: Resource) -> StringName:
@@ -111,6 +115,22 @@ func _check_recipe(path: String, recipe: Resource) -> void:
 		_report(path, "uses nothing")
 	if recipe.get(&"output").is_empty():
 		_report(path, "makes nothing")
+
+
+## A text that promises another percentage than its bonuses give.
+func _check_research(path: String, research: Resource) -> void:
+	var given: Array = research.get(&"modifiers").map(
+			func(modifier: Resource) -> int: return roundi(absf(modifier.get(&"amount")) * 100.0))
+	for found in RegEx.create_from_string("(\\d+)%").search_all(research.get(&"description")):
+		if not given.has(int(found.get_string(1))):
+			_report(path, "says %s, but gives %s" % [found.get_string(), given])
+
+
+func _check_outpost(path: String, outpost: Resource) -> void:
+	if outpost.get(&"gathers") == null:
+		_report(path, "gathers nothing")
+	if outpost.get(&"regions").is_empty():
+		_report(path, "can't stand anywhere")
 
 
 func _check_modifiers(path: String, def: Resource) -> void:

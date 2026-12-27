@@ -17,6 +17,8 @@ enum Tags {FARM, FOOD, CONSTRUCTION, PRODUCTION, WOOD, ORE, STONE, FUEL}
 
 ## For weapons: how many unarmed people one who carries it is worth in a fight.
 @export_range(0.0, 100.0, 0.1) var arms_strength := 0.0
+## For armour: how many unarmed people it adds to whoever wears it, with any weapon.
+@export_range(0.0, 100.0, 0.1) var armour_strength := 0.0
 
 @export_group("Deposits")
 ## Seconds one miner needs for one. 0 means it is never found in caves.
@@ -35,6 +37,15 @@ func is_deposit() -> bool:
 
 func is_weapon() -> bool:
 	return arms_strength > 0.0
+
+
+func is_armour() -> bool:
+	return armour_strength > 0.0
+
+
+## What explorers take along and bring back.
+func is_gear() -> bool:
+	return is_weapon() or is_armour()
 
 
 ## Burnt in homes, so the cold raises how much of it they use.

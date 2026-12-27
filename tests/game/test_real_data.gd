@@ -27,6 +27,8 @@ func test_everything_can_be_built_in_some_order() -> void:
 		have[resource] = true
 	for resource in catalog.get_deposits():
 		have[resource] = true
+	for outpost: OutpostDef in catalog.outposts.values():
+		have[outpost.gathers] = true
 	var built: Dictionary[BuildingDef, bool] = {}
 	var count := -1
 	while built.size() != count:
@@ -97,12 +99,26 @@ func test_great_projects_can_be_finished() -> void:
 		if building.production != null:
 			for recipe in building.production.recipes:
 				makes.append_array(recipe.output.keys())
+	for outpost: OutpostDef in catalog.outposts.values():
+		makes.append(outpost.gathers)
 	for project: ProjectDef in catalog.projects.values():
 		check(project.shape.has(Vector2i.ZERO), "%s covers the hex picked for it" % project.id)
 		check(not project.stages.is_empty(), "%s has stages" % project.id)
 		for stage in project.stages:
 			check(not stage.cost.is_empty() and stage.cost.keys().all(makes.has),
 					"%s of %s" % [stage.display_name, project.id])
+
+
+## Two kinds in one region would hide one of them. What home can make needs no outpost.
+func test_every_region_has_at_most_one_kind_of_outpost() -> void:
+	var taken: Array[RegionDef] = []
+	for outpost: OutpostDef in catalog.outposts.values():
+		check(not catalog.recipes.values().any(func(recipe: RecipeDef) -> bool:
+			return recipe.output.has(outpost.gathers)) and not outpost.gathers.is_deposit(),
+				"%s is only found there" % outpost.gathers.id)
+		for region in outpost.regions:
+			check(not taken.has(region), "%s in %s" % [outpost.id, region.id])
+			taken.append(region)
 
 
 ## Every discovery has to fit into the stores in the end. Storehouses grow dearer faster

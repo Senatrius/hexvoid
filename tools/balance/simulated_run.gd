@@ -47,6 +47,7 @@ func _init(map_seed: int, saved := {}) -> void:
 	world.scouting.returned.connect(report.note_scouts)
 	world.expeditions.arrived.connect(report.note_settlers)
 	world.explorers.returned.connect(report.note_finds)
+	world.outposts.changed.connect(report.note_outposts)
 	world.explorers.fight_began.connect(report.note_guards)
 	world.explorers.fight_ended.connect(report.note_fight)
 

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://d3qpnusk6u64j"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://di0saun6po040" path="res://data/resources/leather.tres" id="3_leather"]
+[ext_resource type="Resource" uid="uid://y7bnvl4cffw1" path="res://data/resources/leather_armour.tres" id="4_leather_"]
+[ext_resource type="Resource" uid="uid://b7opg7wchi5pr" path="res://data/discoveries/tanning.tres" id="5_tanning"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_discover"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_leather"): 400.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("4_leather_"): 1.0
+})
+seconds = 60.0
+id = &"leather_armour"
+display_name = "Leather armour"
+discovery_req = Array[ExtResource("6_discover")]([ExtResource("5_tanning")])

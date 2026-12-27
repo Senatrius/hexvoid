@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://b520wuhbhvacv"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_research"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
+[ext_resource type="Resource" uid="uid://ckkdqsvdqmglt" path="res://data/resources/harness.tres" id="4_harness"]
+[ext_resource type="Resource" uid="uid://b7opg7wchi5pr" path="res://data/discoveries/tanning.tres" id="5_tanning"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_discover"]
+
+[sub_resource type="Resource" id="Resource_bonus0"]
+script = ExtResource("2_modifier")
+stat = 10
+amount = 0.2
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("2_modifier")
+stat = 18
+amount = 0.2
+
+[resource]
+script = ExtResource("1_research")
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_bonus0"), SubResource("Resource_bonus1")])
+max_level = 0
+cost = Dictionary[ExtResource("3_resource"), float]({
+ExtResource("4_harness"): 400.0
+})
+cost_growth = 1.8
+id = &"draught_horses"
+display_name = "Draught horses"
+description = "Carriers are 20% faster, and wagons to other regions take 20% more"
+discovery_req = Array[ExtResource("6_discover")]([ExtResource("5_tanning")])

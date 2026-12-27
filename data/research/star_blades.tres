@@ -20,4 +20,4 @@ ExtResource("4_star_iro"): 20.0
 cost_growth = 2.4
 id = &"star_blades"
 display_name = "Star blades"
-description = "Tools edged with star iron: everyone works 10% faster"
+description = "Tools edged with star iron: everyone works 5% faster"

@@ -14,6 +14,7 @@ func _watch() -> void:
 			func(_region: WorldRegion, _count: int) -> void: forget())
 	_connections.add(_world.projects.changed, forget)
 	_connections.add(_world.trade.changed, forget)
+	_connections.add(_world.outposts.changed, forget)
 	_connections.add(_world.explorers.moved, forget)
 	_connections.add(_world.explorers.fight_ended,
 			func(_region: WorldRegion, _is_won: bool) -> void: forget())
@@ -102,7 +103,11 @@ func _add_scenery(region: WorldRegion) -> void:
 
 # What scouts tell about.
 func _add_finds(region: WorldRegion) -> void:
-	if region.place != null and _world.get_settlement(region.hex) == null:
+	var outpost := _world.outposts.get_at(region.hex)
+	if outpost != null and outpost.is_built:
+		add(_library.get_plain(WorldModels.outpost), at(region.hex).translated_local(
+				Vector3(-0.1, 0, 0.3)))
+	elif region.place != null and _world.get_settlement(region.hex) == null:
 		_add_place(region)
 	if region.has_river:
 		add(_library.get_plain(WorldModels.river), at(region.hex), _style.water)

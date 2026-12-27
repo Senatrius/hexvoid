@@ -21,4 +21,4 @@ ExtResource("2_paid"): 5.0
 cost_growth = 2.4
 id = &"faster_growth"
 display_name = "Faster growth"
-description = "Fields grow 15% faster"
+description = "Fields grow 10% faster"

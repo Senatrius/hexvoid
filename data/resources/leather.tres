@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://di0saun6po040"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_resource"]
+
+[resource]
+script = ExtResource("1_resource")
+gain_method = 1
+storage_scale = 1.0
+id = &"leather"
+display_name = "Leather"
+description = "Furs, salted and tanned"
+map_color = Color(0.6, 0.36, 0.2, 1)

@@ -24,4 +24,4 @@ cost_growth = 2.4
 id = &"iron_picks"
 discovery_req = Array[ExtResource("3_j0mqf")]([ExtResource("new_iron_smithing")])
 display_name = "Iron picks"
-description = "Miners and quarry workers dig 25% faster"
+description = "Miners and quarry workers dig 15% faster"

@@ -232,6 +232,16 @@ func test_weapons_make_them_stronger_and_come_back() -> void:
 	check_near(game.get_amount(&"coal"), 10.0, "all of them")
 
 
+func test_armour_is_worn_with_any_weapon() -> void:
+	game.data.resource(&"bar").arms_strength = 3.0
+	game.data.resource(&"coal").armour_strength = 1.5
+	_start()
+	game.give({&"bar": 1, &"coal": 2})
+	var gear := explorers.pick_arms(3, game.settlement.storage)
+	check_equal(gear, game.data.amounts({&"bar": 1, &"coal": 2}), "one of each for everyone")
+	check_near(explorers.get_strength(3, gear), 8.0, "3 bare hands, a weapon, two armours")
+
+
 func _guard(hex: Vector2i, strength: float) -> void:
 	var guard := GuardDef.new()
 	guard.id = &"wolves"

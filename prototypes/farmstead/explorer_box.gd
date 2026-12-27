@@ -138,7 +138,7 @@ func _describe_trip(explorers: Explorers, from: Vector2i, rations: float) -> Str
 	var needed := explorers.get_needed_rations(_region.hex, from)
 	if needed < 0:
 		return "There is no way there."
-	return "There and home takes %d of their %d rations%s" % [needed, rations,
+	return "There and back to safety takes %d of their %d rations%s" % [needed, rations,
 			"." if needed <= rations else ". That is too far."]
 
 

@@ -51,6 +51,10 @@ func note_scouts(region: WorldRegion, count: int) -> void:
 			_get_time(), region.kind.id, count])
 
 
+func note_outposts() -> void:
+	_say("  %s  outposts: %d" % [_get_time(), _world.outposts.get_built().size()])
+
+
 func note_settlers(settlement: Settlement, _is_new: bool) -> void:
 	_say("  %s  %d settlers arrived" % [_get_time(), settlement.workforce.count])
 

@@ -153,6 +153,10 @@ func _connect_world_map() -> void:
 		_world.explorers.go_home()
 		_refresh())
 	_world_screen.attack_ordered.connect(func() -> void: _world.explorers.attack())
+	_world_screen.outpost_built.connect(func(region: WorldRegion) -> void:
+		_after(_world.outposts.build(region, _world)))
+	_world_screen.outpost_improved.connect(func(outpost: Outpost) -> void:
+		_after(_world.outposts.improve(outpost, _settlement.storage)))
 	_world_screen.wagon_built.connect(func() -> void:
 		_after(_world.wagons.build(_settlement.storage)))
 	_world_screen.route_opened.connect(

@@ -23,4 +23,4 @@ cost_growth = 2.4
 id = &"handcarts"
 discovery_req = Array[ExtResource("3_tqmmx")]([ExtResource("new_roads")])
 display_name = "Handcarts"
-description = "Carriers take 50% more"
+description = "Carriers take 30% more"

@@ -314,4 +314,5 @@ func _add_rules() -> void:
 	rules.world = WorldRules.new()
 	rules.trade = TradeRules.new()
 	rules.explorers = ExplorerRules.new()
+	rules.outposts = OutpostRules.new()
 	catalog.rules = rules

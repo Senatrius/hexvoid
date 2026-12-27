@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://y7bnvl4cffw1"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_resource"]
+
+[resource]
+script = ExtResource("1_resource")
+gain_method = 1
+storage_scale = 0.02
+armour_strength = 1.5
+id = &"leather_armour"
+display_name = "Leather armour"
+description = "Worn by one explorer, whatever weapon they carry"
+map_color = Color(0.55, 0.33, 0.18, 1)

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="OutpostDef" format=3 uid="uid://bj61ayqcjej8i"]
+
+[ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="1_outpost_"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="2_cold"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="3_frozen"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="4_region_d"]
+[ext_resource type="Resource" uid="uid://77tfpbwhbuox" path="res://data/resources/furs.tres" id="5_furs"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="6_resource"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_planks"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="8_tools"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="9_bread"]
+
+[resource]
+script = ExtResource("1_outpost_")
+regions = Array[ExtResource("4_region_d")]([ExtResource("2_cold"), ExtResource("3_frozen")])
+gathers = ExtResource("5_furs")
+per_minute = 30.0
+workers = 3
+cost = Dictionary[ExtResource("6_resource"), float]({
+ExtResource("7_planks"): 30000.0,
+ExtResource("8_tools"): 20000.0,
+ExtResource("9_bread"): 20000.0
+})
+improve_cost = Dictionary[ExtResource("6_resource"), float]({
+ExtResource("7_planks"): 10000.0,
+ExtResource("8_tools"): 8000.0
+})
+id = &"trapper_camp"
+display_name = "Trapper camp"
+description = "Trappers hunt for furs, which only the cold has"
+map_color = Color(0.5, 0.42, 0.36, 1)

@@ -20,6 +20,7 @@ var regions: Dictionary[StringName, RegionDef] = {}
 var specialities: Dictionary[StringName, SpecialityDef] = {}
 var places: Dictionary[StringName, PlaceDef] = {}
 var guards: Dictionary[StringName, GuardDef] = {}
+var outposts: Dictionary[StringName, OutpostDef] = {}
 
 
 static func load_all() -> Catalog:
@@ -50,6 +51,15 @@ func get_weapons() -> Array[ResourceDef]:
 	return weapons
 
 
+## What explorers wear, the best first.
+func get_armour() -> Array[ResourceDef]:
+	var armour := resources.values().filter(
+			func(resource: ResourceDef) -> bool: return resource.is_armour())
+	armour.sort_custom(func(a: ResourceDef, b: ResourceDef) -> bool:
+		return a.armour_strength > b.armour_strength)
+	return armour
+
+
 ## The building that is put on explored caves.
 func get_mine() -> BuildingDef:
 	for building: BuildingDef in buildings.values():
@@ -64,7 +74,7 @@ func add(def: DataDef) -> void:
 			[LandmarkDef, landmarks], [TravellerDef, travellers],
 			[SkyEventDef, sky_events], [ProjectDef, projects], [RegionDef, regions],
 			[SpecialityDef, specialities], [PlaceDef, places],
-			[GuardDef, guards]]:
+			[GuardDef, guards], [OutpostDef, outposts]]:
 		if is_instance_of(def, kind[0]):
 			kind[1][def.id] = def
 

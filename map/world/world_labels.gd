@@ -21,13 +21,21 @@ func _draw_all() -> void:
 					_world.map.get_region(journey.get_target()).get_title(),
 					journey.get_progress())
 	for hex: Variant in [hovered, selected]:
-		if hex != null and _world.get_settlement(hex) == null:
+		if hex != null and _world.get_settlement(hex) == null \
+				and _world.outposts.get_at(hex) == null:
 			_draw_label(hex, _world.map.get_region(hex).get_title())
 	for settlement in _world.settlements:
 		_draw_label(settlement.region, "%s  %d" % [
 				_world.get_settlement_name(settlement), settlement.workforce.count])
+	for outpost in _world.outposts.all:
+		if outpost.is_built:
+			_draw_label(outpost.hex, outpost.definition.display_name)
+		else:
+			_draw_label(outpost.hex, outpost.definition.display_name,
+					outpost.journey.get_progress())
 	for region: WorldRegion in _world.map.regions.values():
-		if region.is_seen and region.has_finds() and _world.get_settlement(region.hex) == null:
+		if region.is_seen and region.has_finds() and _world.get_settlement(region.hex) == null \
+				and _world.outposts.get_at(region.hex) == null:
 			_draw_label(region.hex, _name_place(region))
 
 

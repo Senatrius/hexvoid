@@ -23,4 +23,4 @@ cost_growth = 2.4
 id = &"packed_roads"
 discovery_req = Array[ExtResource("3_nl3ro")]([ExtResource("new_roads")])
 display_name = "Packed roads"
-description = "Carriers walk 25% faster"
+description = "Carriers walk 15% faster"

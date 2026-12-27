@@ -35,10 +35,13 @@ static func build(definition: DataDef) -> ArrayMesh:
 			if definition.id == &"foresters_lodge":
 				_logs(model, Vector3(0.38, 0, -0.32))
 				_chimney(model, Vector3(-0.12, 0, -0.28), 0.7)
-		&"hunting_cabin", &"ranch":
+		&"hunting_cabin", &"ranch", &"stables":
 			model.gable(Vector3(-0.15, 0, -0.1), Vector3(0.7, 0.6, 0.6), P.GATHER_ROOF, P.WOOD, 0.5)
-			if definition.id == &"ranch":
+			if definition.id != &"hunting_cabin":
 				_fence(model)
+			if definition.id == &"stables":
+				model.house(Vector3(0.36, 0, -0.34), Vector3(0.44, 0.26, 0.26), P.WOOD,
+						P.CRAFT_ROOF, 0.5)
 		&"fishing_hut":
 			model.house(Vector3(-0.1, 0, -0.1), Vector3(0.5, 0.32, 0.42), P.WOOD, P.GATHER_ROOF, 0.3)
 			model.box(Vector3(0.25, 0, 0.5), Vector3(0.2, 0.04, 0.6), P.WOOD, 0.3)

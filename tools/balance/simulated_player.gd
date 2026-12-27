@@ -25,6 +25,7 @@ const WORTH_A_DELAY := 3.0
 ## Below this part of a full store, food is what everything else waits for.
 const HELD_UP_BELOW := 0.5
 const SETTLERS := 2
+const MOST_OUTPOSTS := 3
 const SCOUTING_DISTANCE := 4
 const EXPLORERS := 8
 
@@ -125,6 +126,7 @@ func _do_free_things() -> void:
 	_send_scouts()
 	_send_settlers()
 	_send_explorers()
+	_build_outposts()
 
 
 # Not too far, but far enough to see something new, once there is food to spare.
@@ -195,6 +197,22 @@ func _make_plan() -> ExpeditionPlan:
 	for id: StringName in [&"bread", &"wood", &"planks", &"brick", &"tools"]:
 		plan.change_wagons(_catalog.resources[id], 1)
 	return plan
+
+
+# Wherever the most would arrive, but never more of a kind than it needs.
+func _build_outposts() -> void:
+	var outposts := _world.outposts
+	if not outposts.is_known() or outposts.all.size() >= MOST_OUTPOSTS:
+		return
+	var best: WorldRegion
+	for region: WorldRegion in _world.map.regions.values():
+		if outposts.get_obstacle(region, _world) == Outposts.Obstacle.NONE and (best == null \
+				or outposts.get_expected_per_minute(region, _settlement.region) \
+				> outposts.get_expected_per_minute(best, _settlement.region)):
+			best = region
+	if best != null and _settlement.storage.can_pay(outposts.get_cost(outposts.get_kind(best))):
+		_call_back(outposts.get_kind(best).workers)
+		outposts.build(best, _world)
 
 
 # Usually everyone has work.
@@ -303,9 +321,9 @@ func _plan_workers() -> void:
 				and _settlement.storage.is_known(recipe.input):
 			goals.push_front(Wish.new("try " + recipe.id, Amounts.times(recipe.output, 100.0),
 					NEW, Callable()))
-	var arms := _get_best_arms(recipes)
-	if arms != null and _settlement.storage.get_amount(arms.id) < EXPLORERS:
-		goals.push_front(Wish.new("arms", {arms: float(EXPLORERS)}, NEW, Callable()))
+	for gear in _get_best_gear(recipes):
+		if _settlement.storage.get_amount(gear.id) < EXPLORERS:
+			goals.push_front(Wish.new("gear", {gear: float(EXPLORERS)}, NEW, Callable()))
 	var project := _world.projects.current
 	if project != null:
 		var missing: Dictionary[ResourceDef, float] = {}
@@ -315,15 +333,22 @@ func _plan_workers() -> void:
 	_planner.assign(goals, recipes)
 
 
-# The strongest it knows how to make from what it has seen.
-func _get_best_arms(recipes: Array[RecipeDef]) -> ResourceDef:
-	var best: ResourceDef
+# The strongest weapon and the strongest armour it knows how to make from what it has seen.
+func _get_best_gear(recipes: Array[RecipeDef]) -> Array[ResourceDef]:
+	var weapon: ResourceDef
+	var armour: ResourceDef
 	for recipe in recipes:
+		if not _settlement.storage.is_known(recipe.input):
+			continue
 		for resource in recipe.output:
-			if resource.is_weapon() and _settlement.storage.is_known(recipe.input) \
-					and (best == null or resource.arms_strength > best.arms_strength):
-				best = resource
-	return best
+			if resource.is_weapon() and (weapon == null
+					or resource.arms_strength > weapon.arms_strength):
+				weapon = resource
+			if resource.is_armour() and (armour == null
+					or resource.armour_strength > armour.armour_strength):
+				armour = resource
+	return [weapon, armour].filter(
+			func(resource: ResourceDef) -> bool: return resource != null)
 
 
 # --- Wishes ---
@@ -422,6 +447,9 @@ func _wish_for_better_buildings(wishes: Array[Wish]) -> void:
 					_get_level_value(building.level),
 					func() -> bool:
 						return _settlement.upgrades.buy(building, BuyAmount.levels(1)) > 0))
+	for outpost in _world.outposts.get_built():
+		wishes.append(Wish.new("improve outpost", _world.outposts.get_improve_cost(outpost), 2.0,
+				_world.outposts.improve.bind(outpost, _settlement.storage)))
 
 
 # The closer the next milestone, the more one wants to get there.

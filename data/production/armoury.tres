@@ -13,10 +13,11 @@
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="11_producti"]
 [ext_resource type="Resource" uid="uid://nrmgsm25vuc" path="res://data/discoveries/armoury.tres" id="12_armoury"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="13_discover"]
+[ext_resource type="Resource" uid="uid://d3qpnusk6u64j" path="res://data/recipes/leather_armour.tres" id="new_leather_armour"]
 
 [sub_resource type="Resource" id="Resource_work"]
 script = ExtResource("11_producti")
-recipes = Array[ExtResource("10_recipe_d")]([ExtResource("7_bronze_a"), ExtResource("8_iron_arm"), ExtResource("9_star_arm")])
+recipes = Array[ExtResource("10_recipe_d")]([ExtResource("7_bronze_a"), ExtResource("8_iron_arm"), ExtResource("9_star_arm"), ExtResource("new_leather_armour")])
 
 [resource]
 script = ExtResource("1_building")
@@ -34,7 +35,7 @@ level_price = 10.0
 production = SubResource("Resource_work")
 id = &"armoury"
 display_name = "Armoury"
-description = "Makes weapons for explorers. Each of them takes the best there are along"
+description = "Makes weapons and armour for explorers. Each of them takes the best there are along"
 map_color = Color(0.5, 0.42, 0.45, 1)
 map_symbol = "Ar"
 discovery_req = Array[ExtResource("13_discover")]([ExtResource("12_armoury")])
