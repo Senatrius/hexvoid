@@ -43,7 +43,8 @@ func is_revealed(discovery: DiscoveryDef) -> bool:
 
 
 func has_place(discovery: DiscoveryDef) -> bool:
-	return discovery.needs_place == DiscoveryDef.Place.ANYWHERE or _has_place.call(discovery)
+	return (discovery.needs_place == DiscoveryDef.Place.ANYWHERE \
+			and discovery.needs_project == null) or _has_place.call(discovery)
 
 
 ## Not made yet, but everything it needs besides its price is there.

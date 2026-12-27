@@ -11,13 +11,13 @@
 [resource]
 script = ExtResource("1_recipe_d")
 input = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_iron_bar"): 60.0,
-ExtResource("4_planks"): 30.0
+ExtResource("3_iron_bar"): 12000.0,
+ExtResource("4_planks"): 4000.0
 })
 output = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("5_iron_arm"): 1.0
 })
-seconds = 45
+seconds = 120
 id = &"iron_arms"
 display_name = "Iron arms"
 discovery_req = Array[ExtResource("7_discover")]([ExtResource("6_iron_smi")])

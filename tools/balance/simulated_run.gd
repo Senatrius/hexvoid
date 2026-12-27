@@ -19,32 +19,58 @@ var world: World
 var player: SimulatedPlayer
 var report: BalanceReport
 
+# Of the day, for the next break.
+var _part := 0
 
-func _init(map_seed: int) -> void:
+
+func _init(map_seed: int, saved := {}) -> void:
 	var catalog := Catalog.load_all()
-	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, MAP_SIZE), map_seed,
-			catalog.rules.exploration.home_climates)
-	world = World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog), catalog,
-			map_seed)
+	if saved.is_empty():
+		var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, MAP_SIZE),
+				map_seed, catalog.rules.exploration.home_climates)
+		world = World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog),
+				catalog, map_seed)
+	else:
+		world = World.from_save_data(saved.world, catalog)
+		hours = saved.hours
+		played = saved.played
+		_part = int(saved.part)
 	# Travellers come by chance. The same map should give the same run.
 	world.visits.rng.seed = map_seed
 	world.sky.rng.seed = map_seed
-	player = SimulatedPlayer.new(world)
+	player = SimulatedPlayer.new(world, played * 3600.0)
 	report = BalanceReport.new(world)
+	report.hours = hours
+	report.played = played
 	player.bought.connect(report.note_purchase)
 	world.projects.finished.connect(report.note_project)
 	world.scouting.returned.connect(report.note_scouts)
 	world.expeditions.arrived.connect(report.note_settlers)
+	world.explorers.returned.connect(report.note_finds)
+	world.explorers.fight_began.connect(report.note_guards)
+	world.explorers.fight_ended.connect(report.note_fight)
 
 
-func play(until: float) -> void:
-	_play_session(minf(FIRST_SESSION, until))
-	var part := 0
+## Up to [param until] hours. With a [param save_path], every break is saved there, so
+## the rest can be played again with other numbers.
+func play(until: float, save_path := "") -> void:
+	if hours <= 0.0:
+		_play_session(minf(FIRST_SESSION, until))
+	else:
+		# Saved right after a break.
+		_play_part(until)
 	while hours < until:
-		_take_break(minf(DAY[part].x, until - hours))
-		_play_session(minf(DAY[part].y, until - hours))
-		part = (part + 1) % DAY.size()
+		_take_break(minf(DAY[_part].x, until - hours))
+		if not save_path.is_empty():
+			SaveFile.write("%s_%03d.json" % [save_path, roundi(hours)], {"world":
+					world.to_save_data(), "hours": hours, "played": played, "part": _part})
+		_play_part(until)
 	report.print_state("end")
+
+
+func _play_part(until: float) -> void:
+	_play_session(minf(DAY[_part].y, until - hours))
+	_part = (_part + 1) % DAY.size()
 
 
 func _play_session(length: float) -> void:

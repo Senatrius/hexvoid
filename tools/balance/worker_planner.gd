@@ -80,6 +80,9 @@ func _get_missing(wishes: Array[Wish],
 	Amounts.add_all(wanted, Amounts.times(_settlement.upkeep.get_all_needs(), UPKEEP_MINUTES))
 	for building in _settlement.buildings.get_workplaces():
 		for resource in _settlement.goods.get_products(building):
+			# Nobody fills a store with arms.
+			if resource.is_weapon():
+				continue
 			Amounts.add(wanted, resource, COMFORTABLE_FILL * 0.1
 					* _settlement.storage.get_capacity(resource))
 	var missing: Dictionary[ResourceDef, float] = {}
@@ -120,7 +123,7 @@ func _get_need(recipe: RecipeDef, missing: Dictionary[ResourceDef, float]) -> fl
 	for resource in recipe.output:
 		need += missing.get(resource, 0.0)
 		# Of two that make the same, the better one, as long as there is enough for it.
-		if _has_plenty_for(recipe):
+		if not resource.is_weapon() and _has_plenty_for(recipe):
 			need += recipe.output[resource]
 	return need
 

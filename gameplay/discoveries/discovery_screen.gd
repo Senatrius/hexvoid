@@ -170,6 +170,9 @@ func _describe(discovery: DiscoveryDef) -> String:
 	if PLACE_TEXTS.has(discovery.needs_place):
 		text += "\n\nNeeds %s on the map%s." % [PLACE_TEXTS[discovery.needs_place],
 				"" if not _world.discoveries.has_place(discovery) else " (you have one)"]
+	if discovery.needs_project != null:
+		text += "\n\nNeeds the %s%s." % [discovery.needs_project.display_name,
+				" (it stands)" if _world.projects.is_finished(discovery.needs_project) else ""]
 	return text
 
 

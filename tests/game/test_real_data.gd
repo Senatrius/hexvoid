@@ -51,6 +51,23 @@ func test_every_project_changes_something_everywhere() -> void:
 				or project == catalog.rules.world.gate, "%s" % project.id)
 
 
+## Otherwise neither of them could ever be had.
+func test_no_project_waits_for_a_discovery_that_waits_for_it() -> void:
+	for discovery: DiscoveryDef in catalog.discoveries.values():
+		var open: Array[DiscoveryDef] = [discovery]
+		var needed: Array[DiscoveryDef] = []
+		while not open.is_empty():
+			var next: DiscoveryDef = open.pop_back()
+			var before := next.discovery_req.duplicate()
+			if next.needs_project != null:
+				before.append_array(next.needs_project.discovery_req)
+			for other in before:
+				if not needed.has(other):
+					needed.append(other)
+					open.append(other)
+		check(not needed.has(discovery), "%s" % discovery.id)
+
+
 ## A wrong number in a data file would go unnoticed otherwise.
 func test_vents_warm_cold_land_and_channels_lead_from_water() -> void:
 	var world := _start_game(3)

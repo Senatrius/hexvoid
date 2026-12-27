@@ -12,6 +12,8 @@ var is_quiet := false
 var _world: World
 var _counts: Dictionary[String, int] = {}
 var _next_state := 0
+# Gone by the time a fight is over.
+var _guard_strength := 0.0
 
 
 func _init(world: World) -> void:
@@ -52,6 +54,25 @@ func note_scouts(region: WorldRegion, count: int) -> void:
 
 func note_settlers(settlement: Settlement, _is_new: bool) -> void:
 	_say("  %s  %d settlers arrived" % [_get_time(), settlement.workforce.count])
+
+
+func note_guards(region: WorldRegion) -> void:
+	_guard_strength = region.guard_strength
+
+
+func note_fight(region: WorldRegion, is_won: bool) -> void:
+	_say("  %s  explorers %s, strength %d, %d from home" % [_get_time(),
+			"won" if is_won else "lost", roundi(_guard_strength),
+			HexMath.distance(region.hex, World.HOME)])
+
+
+func note_finds(finds: Explorers.Finds) -> void:
+	var parts := PackedStringArray()
+	for relic in finds.relics:
+		parts.append("RELIC %s" % relic.id)
+	for resource in finds.goods:
+		parts.append("%s %d" % [resource.id, finds.goods[resource]])
+	_say("  %s  explorers back: %s" % [_get_time(), ", ".join(parts)])
 
 
 func note_break(hours_away: float) -> void:

@@ -8,6 +8,9 @@ signal bought(wish: Wish)
 ## People don't act every second.
 const SECONDS_BETWEEN_PURCHASES := 4.0
 const SECONDS_BETWEEN_PLANS := 20.0
+## Later, a settlement needs less looking after.
+const CALM_AFTER_SECONDS := 5.0 * 3600.0
+const SECONDS_BETWEEN_CALM_PLANS := 60.0
 ## Clicks per second, and for how long someone keeps that up in the first session.
 const CLICKS_PER_SECOND := 3.0
 const CLICKING_SECONDS := 20.0 * 60.0
@@ -19,8 +22,11 @@ const NEW := 12.0
 const SMALL_CHANGE := 0.1
 ## Wishes of at least this value, such as room or workers, may delay the next unlock.
 const WORTH_A_DELAY := 3.0
+## Below this part of a full store, food is what everything else waits for.
+const HELD_UP_BELOW := 0.5
 const SETTLERS := 2
 const SCOUTING_DISTANCE := 4
+const EXPLORERS := 8
 
 var _world: World
 var _settlement: Settlement
@@ -41,7 +47,11 @@ var _given_up: Dictionary[String, float] = {}
 var held_back: Dictionary[String, bool] = {}
 
 
-func _init(world: World) -> void:
+## [param played] is how many seconds went by before, for a game that goes on.
+func _init(world: World, played := 0.0) -> void:
+	_played = played
+	_next_purchase = played
+	_next_plan = played
 	_world = world
 	_settlement = world.current
 	_catalog = world.catalog
@@ -60,7 +70,8 @@ func play(delta: float) -> void:
 		_do_free_things()
 		_buy_something()
 	if _played >= _next_plan:
-		_next_plan = _played + SECONDS_BETWEEN_PLANS
+		_next_plan = _played + (SECONDS_BETWEEN_PLANS if _played < CALM_AFTER_SECONDS
+				else SECONDS_BETWEEN_CALM_PLANS)
 		_plan_workers()
 
 
@@ -113,6 +124,7 @@ func _do_free_things() -> void:
 	_watch_the_sky()
 	_send_scouts()
 	_send_settlers()
+	_send_explorers()
 
 
 # Not too far, but far enough to see something new, once there is food to spare.
@@ -141,9 +153,40 @@ func _send_settlers() -> void:
 		if region.is_scouted and not region.kind.is_sea() \
 				and _world.expeditions.is_far_enough(region, _world) \
 				and hex != _settlement.region:
-			_call_back_settlers()
+			_call_back(SETTLERS)
 			_world.expeditions.send(_make_plan(), region, _world)
 			return
+
+
+# To the nearest place they can win, or else to look for one. From there they go on by
+# themselves. Never makes a move in a fight, so it only wins what strength alone wins.
+func _send_explorers() -> void:
+	var explorers := _world.explorers
+	if explorers.is_waiting:
+		explorers.go_home()
+	if not explorers.is_known() or explorers.is_out() \
+			or not _settlement.storage.can_pay(explorers.get_cost(EXPLORERS)):
+		return
+	var strength := explorers.get_strength(
+			EXPLORERS, explorers.pick_arms(EXPLORERS, _settlement.storage))
+	var costs := _world.map.get_travel_costs(_settlement.region, _world.scouting.has_boats())
+	var target := RegionMap.NOWHERE
+	var is_place := false
+	for hex in costs:
+		var region := _world.map.get_region(hex)
+		var has_place := region.has_finds() and (region.guard == null or not region.is_scouted
+				or Fight.get_odds(strength, region.guard_strength) == Fight.Odds.SURE)
+		if costs[hex] * 2 + 3 > explorers.get_full_rations() or hex == _settlement.region \
+				or not (has_place or (not region.is_scouted and not region.kind.is_sea())) \
+				or (is_place and not has_place):
+			continue
+		if target == RegionMap.NOWHERE or (has_place and not is_place) \
+				or costs[hex] < costs[target]:
+			target = hex
+			is_place = has_place
+	if target != RegionMap.NOWHERE:
+		_call_back(EXPLORERS)
+		explorers.send(EXPLORERS, target, _settlement)
 
 
 func _make_plan() -> ExpeditionPlan:
@@ -155,10 +198,10 @@ func _make_plan() -> ExpeditionPlan:
 
 
 # Usually everyone has work.
-func _call_back_settlers() -> void:
+func _call_back(people: int) -> void:
 	for building in _settlement.buildings.get_workplaces():
 		while building.worker_count > 0 \
-				and _settlement.workforce.get_idle_count() < SETTLERS:
+				and _settlement.workforce.get_idle_count() < people:
 			_settlement.workforce.unassign(building)
 
 
@@ -167,7 +210,11 @@ func _work_on_projects(wishes: Array[Wish]) -> void:
 	var projects := _world.projects
 	var storage := _settlement.storage
 	if projects.current == null:
-		for project in projects.get_available():
+		var available := projects.get_available()
+		# The way out first: more depends on it than on any other.
+		available.sort_custom(func(a: ProjectDef, b: ProjectDef) -> bool:
+			return a == _catalog.rules.world.gate and b != a)
+		for project in available:
 			var places := projects.get_places(project, _settlement)
 			if not places.is_empty() and projects.start(project, places[0], _settlement):
 				return
@@ -242,15 +289,23 @@ func _plan_workers() -> void:
 	var wishes := get_wishes()
 	_work_on_projects(wishes)
 	var goals := wishes.slice(0, 5)
-	for unlock: Wish in _get_next_unlocks(wishes).slice(0, 2):
+	var unlocks := _get_next_unlocks(wishes)
+	for unlock: Wish in unlocks.slice(0, 2):
 		if not goals.has(unlock):
 			goals.push_front(unlock)
+	# The others take longest, so somebody should be working on them already.
+	for unlock: Wish in unlocks.slice(2, 8):
+		if not goals.has(unlock):
+			goals.append(unlock)
 	# Something never made before is worth a try, if only to see what it is for.
 	for recipe in recipes:
 		if not _settlement.storage.is_known(recipe.output) \
 				and _settlement.storage.is_known(recipe.input):
 			goals.push_front(Wish.new("try " + recipe.id, Amounts.times(recipe.output, 100.0),
 					NEW, Callable()))
+	var arms := _get_best_arms(recipes)
+	if arms != null and _settlement.storage.get_amount(arms.id) < EXPLORERS:
+		goals.push_front(Wish.new("arms", {arms: float(EXPLORERS)}, NEW, Callable()))
 	var project := _world.projects.current
 	if project != null:
 		var missing: Dictionary[ResourceDef, float] = {}
@@ -258,6 +313,17 @@ func _plan_workers() -> void:
 			missing[resource] = project.get_missing(resource)
 		goals.append(Wish.new("project", missing, NEW, Callable()))
 	_planner.assign(goals, recipes)
+
+
+# The strongest it knows how to make from what it has seen.
+func _get_best_arms(recipes: Array[RecipeDef]) -> ResourceDef:
+	var best: ResourceDef
+	for recipe in recipes:
+		for resource in recipe.output:
+			if resource.is_weapon() and _settlement.storage.is_known(recipe.input) \
+					and (best == null or resource.arms_strength > best.arms_strength):
+				best = resource
+	return best
 
 
 # --- Wishes ---
@@ -270,7 +336,7 @@ func _wish_for_people(wishes: Array[Wish]) -> void:
 	if _settlement.construction.is_tile_known(_field) \
 			and _settlement.land.count_planted() < 12 * farms.size():
 		wishes.append(Wish.new("field", _settlement.construction.prices.get_tile_cost(_field),
-				4.0 if _is_short_of_food() else 1.5, func() -> bool:
+				4.0 if _is_held_up_by_food() else 1.5, func() -> bool:
 					var hex := _sites.pick_field()
 					return hex != RegionMap.NOWHERE \
 							and _settlement.construction.plant(_field, hex)))
@@ -302,8 +368,9 @@ func _get_building_value(building: BuildingDef) -> float:
 		return 4.0 if _needs_to_explore() else 0.0
 	if building.gathering != null:
 		if building.gathering.resource_tiles.has(_field):
-			return 4.0 if _is_short_of_food() \
-					and _settlement.land.count_planted() >= 4 * count else 0.0
+			# Another farm only once the ones there are have no land left.
+			return 4.0 if _is_held_up_by_food() and (_sites.pick_field() == RegionMap.NOWHERE
+					or _settlement.land.count_planted() >= 6 * count) else 0.0
 		if not _are_full(building):
 			return 0.0
 		return 4.0 if _is_running_out_of_what_it_gathers(building) else 2.0
@@ -377,6 +444,12 @@ func _is_short_of_food() -> bool:
 		made += Income.get_output(_settlement, farm).get(_food, 0.0)
 		farm.worker_count = before
 	return made < 60.0 + 2.0 * _settlement.upkeep.get_all_needs().get(_food, 0.0)
+
+
+# Nearly everything costs food, so a store that never fills slows down all the rest.
+func _is_held_up_by_food() -> bool:
+	return _is_short_of_food() or _settlement.storage.get_amount(_food.id) \
+			< HELD_UP_BELOW * _settlement.storage.get_capacity(_food)
 
 
 func _is_running_out_of_what_it_gathers(building: BuildingDef) -> bool:

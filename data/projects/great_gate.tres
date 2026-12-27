@@ -17,34 +17,34 @@
 script = ExtResource("5_project_")
 display_name = "Foundation"
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_stone"): 400000.0,
-ExtResource("4_brick"): 300000.0
+ExtResource("3_stone"): 300000.0,
+ExtResource("4_brick"): 200000.0
 })
 
 [sub_resource type="Resource" id="Resource_stage2"]
 script = ExtResource("5_project_")
 display_name = "Towers"
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("4_brick"): 400000.0,
-ExtResource("6_iron_bar"): 250000.0
+ExtResource("4_brick"): 250000.0,
+ExtResource("6_iron_bar"): 150000.0
 })
 
 [sub_resource type="Resource" id="Resource_stage3"]
 script = ExtResource("5_project_")
 display_name = "Arch"
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_stone"): 300000.0,
-ExtResource("7_planks"): 300000.0,
-ExtResource("8_glass"): 150000.0
+ExtResource("3_stone"): 200000.0,
+ExtResource("7_planks"): 200000.0,
+ExtResource("8_glass"): 100000.0
 })
 
 [sub_resource type="Resource" id="Resource_stage4"]
 script = ExtResource("5_project_")
 display_name = "Doors"
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("9_bronze_b"): 200000.0,
-ExtResource("6_iron_bar"): 200000.0,
-ExtResource("10_gold_bar"): 50000.0
+ExtResource("9_bronze_b"): 120000.0,
+ExtResource("6_iron_bar"): 120000.0,
+ExtResource("10_gold_bar"): 40000.0
 })
 
 [resource]

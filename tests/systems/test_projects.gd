@@ -41,6 +41,19 @@ func test_a_project_opens_a_building() -> void:
 	check(construction.is_known(game.data.building(&"barn")), "now")
 
 
+func test_a_project_opens_a_discovery() -> void:
+	var metal := game.data.catalog.discoveries[&"metal"]
+	metal.needs_project = wonder
+	_start()
+	var discoveries := game.world.discoveries
+	game.give({&"knowledge": 10})
+	check(not discoveries.is_available(metal), "not yet")
+	projects.start(wonder, SITE, game.settlement)
+	check(not discoveries.make(metal, game.settlement.storage), "not while it is built")
+	_finish()
+	check(discoveries.make(metal, game.settlement.storage), "now")
+
+
 func test_an_aqueduct_starts_at_water_and_brings_it_along() -> void:
 	wonder.carries_water = true
 	game.with_water([SITE + Vector2i(-1, 0)])

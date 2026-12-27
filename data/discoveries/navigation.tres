@@ -6,15 +6,17 @@
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
 [ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="5_iron_bar"]
 [ext_resource type="Resource" uid="uid://d1ftroipwsngd" path="res://data/discoveries/geography.tres" id="6_geograph"]
+[ext_resource type="Resource" uid="uid://ck30jx1r6dajh" path="res://data/projects/great_gate.tres" id="new_great_gate"]
 
 [resource]
 script = ExtResource("1_discover")
 hex = Vector2i(0, -5)
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_knowledg"): 380000.0,
+ExtResource("3_knowledg"): 320000.0,
 ExtResource("4_planks"): 150000.0,
 ExtResource("5_iron_bar"): 120000.0
 })
+needs_project = ExtResource("new_great_gate")
 id = &"navigation"
 display_name = "Navigation"
 description = "Scouts cross the sea by boat and travel twice as fast"

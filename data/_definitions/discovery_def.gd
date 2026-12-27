@@ -14,4 +14,6 @@ enum Place { ANYWHERE, HOME_IN_COLD, FIELD_IN_HOT, FIELD_BY_MOUNTAIN, MINE_ON_LA
 @export var needs_place := Place.ANYWHERE
 ## For MINE_ON_LANDMARK: the id of the landmark the mine has to stand on.
 @export var landmark_id: StringName
+## A great project that has to be finished first.
+@export var needs_project: ProjectDef
 @export var modifiers: Array[ModifierDef] = []
