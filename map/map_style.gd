@@ -4,6 +4,8 @@ class_name MapStyle extends Resource
 
 @export_group("Land")
 @export var climate_colors: Dictionary[TerrainMap.Climate, Color] = {}
+## Light, plants and water in each climate. One without a look changes nothing.
+@export var climate_looks: Dictionary[TerrainMap.Climate, ClimateLook] = {}
 @export var rock := Color("a5a59e")
 ## Rock in freezing land, under a little snow.
 @export var icy_rock := Color("c3cacd")
@@ -46,6 +48,12 @@ class_name MapStyle extends Resource
 @export var ground_model: PackedScene
 @export var water_model: PackedScene
 @export var mountain_model: PackedScene
+
+var _no_look := ClimateLook.new()
+
+
+func get_climate_look(climate: TerrainMap.Climate) -> ClimateLook:
+	return climate_looks.get(climate, _no_look)
 
 
 func get_ground_color(map: RegionMap, hex: Vector2i) -> Color:

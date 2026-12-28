@@ -1,6 +1,47 @@
 [gd_resource type="Resource" script_class="MapStyle" format=3]
 
 [ext_resource type="Script" path="res://map/map_style.gd" id="1_style"]
+[ext_resource type="Script" path="res://map/climate_look.gd" id="2_look"]
+
+[sub_resource type="Resource" id="look_3"]
+script = ExtResource("2_look")
+sun = Color(0.82, 0.92, 1.05, 1)
+sun_strength = 1.06
+ambient = Color(0.86, 0.97, 1.1, 1)
+background = Color(1.1, 1.16, 1.2, 1)
+saturation = 0.72
+plants = Color(1.75, 1.45, 1.5, 1)
+water = Color(0.95, 1.03, 1.08, 1)
+
+[sub_resource type="Resource" id="look_0"]
+script = ExtResource("2_look")
+sun = Color(0.91, 0.97, 1.03, 1)
+ambient = Color(0.94, 0.99, 1.05, 1)
+background = Color(1, 1.03, 1.07, 1)
+saturation = 0.88
+plants = Color(1.05, 1, 1.08, 1)
+water = Color(0.92, 0.97, 1.03, 1)
+
+[sub_resource type="Resource" id="look_2"]
+script = ExtResource("2_look")
+sun = Color(1.04, 0.97, 0.82, 1)
+sun_strength = 1.1
+ambient = Color(1.04, 0.98, 0.9, 1)
+background = Color(1.2, 1.07, 0.92, 1)
+saturation = 1.12
+plants = Color(1.35, 1.12, 0.72, 1)
+water = Color(0.94, 1.1, 1, 1)
+
+[sub_resource type="Resource" id="look_4"]
+script = ExtResource("2_look")
+sun = Color(1.08, 0.9, 0.68, 1)
+sun_strength = 1.2
+ambient = Color(1.08, 0.96, 0.82, 1)
+background = Color(1.5, 1.2, 0.88, 1)
+saturation = 1.12
+contrast = 1.05
+plants = Color(1.6, 1.05, 0.72, 1)
+water = Color(0.88, 1.14, 1, 1)
 
 [resource]
 script = ExtResource("1_style")
@@ -10,4 +51,10 @@ climate_colors = Dictionary[int, Color]({
 2: Color(0.71, 0.68, 0.44, 1),
 3: Color(0.86, 0.89, 0.9, 1),
 4: Color(0.8, 0.69, 0.48, 1)
+})
+climate_looks = Dictionary[int, ExtResource("2_look")]({
+3: SubResource("look_3"),
+0: SubResource("look_0"),
+2: SubResource("look_2"),
+4: SubResource("look_4")
 })

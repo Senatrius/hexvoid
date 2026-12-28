@@ -47,6 +47,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			zoom_at(event.position, distance * zoom_step)
 
 
+## Where the ground is in the middle of the view.
+func get_middle() -> Vector2:
+	return _looks_at
+
+
 ## Where the ground is at a point of the screen.
 func get_map_point(screen_point: Vector2) -> Vector2:
 	var from := project_ray_origin(screen_point)

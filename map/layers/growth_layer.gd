@@ -88,9 +88,12 @@ func _get_place(growth: Growth) -> Transform3D:
 func _get_color(growth: Growth) -> Color:
 	match growth.tile.origin:
 		TileDef.Origin.PLANTED:
-			return _style.sprouts.lerp(growth.tile.map_color, growth.shown_amount)
+			return (_style.sprouts * _get_look(growth.hex).plants).lerp(
+					growth.tile.map_color, growth.shown_amount)
 		TileDef.Origin.ROCKS, TileDef.Origin.SANDS:
 			return _get_heap_color(growth.tile)
+		TileDef.Origin.FORESTS:
+			return _get_look(growth.hex).plants
 	return Color.WHITE
 
 

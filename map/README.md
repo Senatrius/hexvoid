@@ -28,3 +28,6 @@ Nothing else is needed, and everything without a model keeps its simple shape.
 - Fields and forests are stretched upwards as they grow, so model them fully grown.
 - Forests and mountains are turned a little from hex to hex. Mountains get up to 1.8 times taller within a range.
 - The ground and water get their colour from `map_style.tres` if their material has "Use as Albedo" on under Vertex Color. Otherwise they keep their own.
+
+**Climates**
+- `Climate Looks` in `map_style.tres` says how each climate changes the light, plants and water. The light follows the middle of the view. Everything multiplies the light in `map_view.tscn`, and temperate land has no look of its own, so tune the light there first.

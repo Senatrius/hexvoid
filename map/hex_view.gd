@@ -45,6 +45,12 @@ func set_shown(is_shown: bool) -> void:
 		camera.make_current()
 
 
+## The climates on a hex, for the light. None where there is no land or nobody has
+## seen it. Overridden by each view.
+func get_climates(_hex: Vector2i) -> Array[TerrainMap.Climate]:
+	return []
+
+
 ## Whether there is anything to point at. Overridden by each view.
 func _has_hex(_hex: Vector2i) -> bool:
 	return false

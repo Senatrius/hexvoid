@@ -81,6 +81,11 @@ static func get_shore_mask(hex: Vector2i, is_shore: Callable) -> float:
 	return mask / 63.0
 
 
+# How the climate there changes colours.
+func _get_look(hex: Vector2i) -> ClimateLook:
+	return _style.get_climate_look(_map.terrain.get_climate(hex))
+
+
 ## Any number, but always the same one for a hex.
 static func vary(hex: Vector2i) -> int:
 	return absi(hash(hex))

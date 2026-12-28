@@ -42,6 +42,11 @@ func show_world(world: World) -> void:
 	_update_bounds()
 
 
+func get_climates(hex: Vector2i) -> Array[TerrainMap.Climate]:
+	return _world.map.regions[hex].kind.climates if _has_hex(hex) \
+			else [] as Array[TerrainMap.Climate]
+
+
 func _has_hex(hex: Vector2i) -> bool:
 	return _world.map.regions.has(hex) and _world.map.regions[hex].is_seen
 

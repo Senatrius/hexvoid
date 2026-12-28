@@ -2,7 +2,8 @@ class_name MapView extends HexView
 ## Shows the settlement the player looks at in 3D and reports clicks on it. Each layer
 ## draws one kind of thing. Only reads the game and never changes it.
 ##
-## The light is in map_view.tscn, the colours are in map_style.tres.
+## The light is in map_view.tscn, the colours are in map_style.tres. That file also
+## says how each climate changes them.
 
 const GATHER_FLASH := 0.6
 const CLICK_FLASH := 0.25
@@ -36,11 +37,16 @@ var _map: RegionMap
 # To the settlement on screen.
 var _connections := Connections.new()
 
+var _climate_light := ClimateLight.new()
+
 @onready var _sun: DirectionalLight3D = %Sun
+@onready var _environment: WorldEnvironment = $Environment
 
 
 func _ready() -> void:
 	_setup_layers(ModelLibrary.new(style), style)
+	add_child(_climate_light)
+	_climate_light.setup(style, _sun, _environment.environment)
 
 
 ## Call again when the player looks at another settlement.
@@ -68,6 +74,11 @@ func get_revealed_rect() -> Rect2:
 	return _get_rect_around(_map.revealed.keys())
 
 
+func get_climates(hex: Vector2i) -> Array[TerrainMap.Climate]:
+	return [_map.terrain.get_climate(hex)] if _has_hex(hex) \
+			else [] as Array[TerrainMap.Climate]
+
+
 func _has_hex(hex: Vector2i) -> bool:
 	return _map.revealed.has(hex)
 
@@ -78,3 +89,6 @@ func _process(delta: float) -> void:
 	var seen_from := get_viewport().get_camera_3d() as MapCamera
 	if seen_from != null:
 		_sun.directional_shadow_max_distance = seen_from.distance * SHADOW_REACH
+		var view := seen_from.get_parent() as HexView
+		if view != null and _map != null:
+			_climate_light.follow(view, _map, delta)

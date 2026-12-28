@@ -99,7 +99,8 @@ func _add_scenery(region: WorldRegion) -> void:
 			_add_shade(region.hex)
 			add(_library.get_plain(WorldModels.fir_woods
 					if region.kind.look == RegionDef.Look.FIRS
-					else WorldModels.leafy_woods), place)
+					else WorldModels.leafy_woods), place,
+					_style.get_climate_look(region.kind.climates[0]).plants)
 		RegionDef.Look.DUNES:
 			add(_library.get_plain(WorldModels.dunes), place, region.kind.map_color.lightened(0.12))
 	_add_finds(region)
