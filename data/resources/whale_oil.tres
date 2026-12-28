@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://c4cudm6qmad8n"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_resource"]
+
+[resource]
+script = ExtResource("1_resource")
+gain_method = 1
+storage_scale = 1.0
+trade_value = 12.0
+id = &"whale_oil"
+display_name = "Whale oil"
+description = "Burns brightly, and keeps machines from grinding to a halt"
+map_color = Color(0.86, 0.76, 0.42, 1)

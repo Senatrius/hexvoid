@@ -311,6 +311,20 @@ func test_every_world_has_something_to_find() -> void:
 		check(nearest <= 6, "something close to home in world %d, not %d" % [world_seed, nearest])
 
 
+## They open one after another, so a world without one of them would stop there.
+func test_every_kind_of_outpost_has_a_place_near_home() -> void:
+	for world_seed in 30:
+		var map := WorldMap.generate(world_seed, catalog)
+		map.see_around(World.HOME, catalog.rules.world.radius)
+		var ways := map.get_distances(World.HOME, true, true)
+		for outpost: OutpostDef in catalog.outposts.values():
+			check(map.regions.values().any(func(region: WorldRegion) -> bool:
+				return outpost.regions.has(region.kind) and region.guard == null \
+						and (not outpost.only_by_sea or map.is_by_sea(region.hex)) \
+						and ways.get(region.hex, 1 << 30) <= 8),
+					"%s in world %d" % [outpost.id, world_seed])
+
+
 func test_every_place_gives_something() -> void:
 	for place: PlaceDef in catalog.places.values():
 		check(not place.goods.is_empty() or place.is_relic() or place.uncovers > 0,

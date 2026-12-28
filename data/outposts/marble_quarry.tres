@@ -8,6 +8,9 @@
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="6_planks"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="7_tools"]
 [ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="8_bread"]
+[ext_resource type="Resource" uid="uid://cnflvx31art52" path="res://data/resources/cloth.tres" id="new_cloth"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="new_discovery_def"]
+[ext_resource type="Resource" uid="uid://duhtxp7g4m6ei" path="res://data/discoveries/stonecutting.tres" id="new_stonecutting"]
 
 [resource]
 script = ExtResource("1_outpost_")
@@ -23,9 +26,11 @@ ExtResource("8_bread"): 20000.0
 })
 improve_cost = Dictionary[ExtResource("5_resource"), float]({
 ExtResource("6_planks"): 10000.0,
-ExtResource("7_tools"): 8000.0
+ExtResource("7_tools"): 8000.0,
+ExtResource("new_cloth"): 400.0
 })
 id = &"marble_quarry"
+discovery_req = Array[ExtResource("new_discovery_def")]([ExtResource("new_stonecutting")])
 display_name = "Marble quarry"
 description = "Only high mountains have marble"
 map_color = Color(0.85, 0.86, 0.92, 1)

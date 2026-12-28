@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="OutpostDef" format=3 uid="uid://c7viyp7jnospb"]
+
+[ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="1_outpost_"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="2_temperat"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="3_region_d"]
+[ext_resource type="Resource" uid="uid://c4cudm6qmad8n" path="res://data/resources/whale_oil.tres" id="4_whale_oi"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="5_resource"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="6_planks"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="7_tools"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="8_bread"]
+[ext_resource type="Resource" uid="uid://dpgxt4avdef1h" path="res://data/resources/marble_block.tres" id="9_marble_b"]
+[ext_resource type="Resource" uid="uid://ccw4ubt4ig0lh" path="res://data/discoveries/whaling.tres" id="10_whaling"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="11_discover"]
+
+[resource]
+script = ExtResource("1_outpost_")
+regions = Array[ExtResource("3_region_d")]([ExtResource("2_temperat")])
+only_by_sea = true
+look = 3
+gathers = ExtResource("4_whale_oi")
+per_minute = 30.0
+workers = 3
+cost = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("6_planks"): 30000.0,
+ExtResource("7_tools"): 20000.0,
+ExtResource("8_bread"): 20000.0
+})
+improve_cost = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("6_planks"): 10000.0,
+ExtResource("7_tools"): 8000.0,
+ExtResource("9_marble_b"): 400.0
+})
+id = &"whaling_station"
+display_name = "Whaling station"
+description = "Whales pass by where mild land meets the sea"
+map_color = Color(0.45, 0.6, 0.72, 1)
+discovery_req = Array[ExtResource("11_discover")]([ExtResource("10_whaling")])

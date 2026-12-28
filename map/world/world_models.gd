@@ -80,6 +80,20 @@ static func outpost_quarry() -> ArrayMesh:
 	return model.build()
 
 
+## A hut, barrels and a boat pulled ashore.
+static func outpost_station() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.prism(Vector3.ZERO, 0.48, 0.46, 0.02, 7, P.WOOD.lightened(0.15))
+	model.house(Vector3(-0.18, 0, -0.14), Vector3(0.36, 0.2, 0.24), P.WALL, P.LEARN_ROOF, 0.2)
+	for spot: Vector3 in [Vector3(0.2, 0.02, -0.16), Vector3(0.32, 0.02, -0.08),
+			Vector3(0.2, 0.02, 0.0)]:
+		model.prism(spot, 0.055, 0.055, 0.13, 7, P.DARK_WOOD)
+	model.box(Vector3(0.02, 0.02, 0.26), Vector3(0.5, 0.07, 0.15), P.WOOD, 0.15)
+	model.box(Vector3(0.02, 0.09, 0.26), Vector3(0.42, 0.01, 0.09), P.DARK_WOOD, 0.15)
+	model.box(Vector3(0.02, 0.09, 0.26), Vector3(0.03, 0.3, 0.03), P.DARK_WOOD, 0.15)
+	return model.build()
+
+
 ## With a cloth over it and wheels on both sides.
 static func wagon() -> ArrayMesh:
 	var model := LowPoly.new()

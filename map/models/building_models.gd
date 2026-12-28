@@ -137,6 +137,10 @@ static func _workshop(model: LowPoly, definition: DataDef) -> void:
 		_chimney(model, Vector3(-0.1, 0, -0.22), 0.95)
 		model.house(Vector3(0.42, 0, 0.38), Vector3(0.34, 0.24, 0.3), P.WALL.darkened(0.12),
 				P.CRAFT_ROOF, -0.15)
+	if building != null and building.tier > 2:
+		model.house(Vector3(-0.42, 0, 0.32), Vector3(0.4, 0.3, 0.34), P.WALL.darkened(0.12),
+				P.CRAFT_ROOF, -0.15)
+		model.prism(Vector3(-0.42, 0, -0.3), 0.12, 0.08, 1.25, 8, P.DARK_STONE)
 
 
 static func _pit(model: LowPoly, id: StringName) -> void:

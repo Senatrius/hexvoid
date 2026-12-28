@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://ccw4ubt4ig0lh"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://bjm17b7gvgxcx" path="res://data/resources/column.tres" id="4_column"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="5_glass"]
+[ext_resource type="Resource" uid="uid://duhtxp7g4m6ei" path="res://data/discoveries/stonecutting.tres" id="6_stonecut"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(-5, -3)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 175000.0,
+ExtResource("4_column"): 1500.0,
+ExtResource("5_glass"): 30000.0
+})
+id = &"whaling"
+display_name = "Whaling"
+description = "Opens whaling stations, outposts for mild land by the sea. Glassworks make lamps, manufactories make gears and can become factories"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_stonecut")])

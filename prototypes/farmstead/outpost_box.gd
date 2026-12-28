@@ -10,6 +10,8 @@ const OBSTACLE_TEXTS: Dictionary[Outposts.Obstacle, String] = {
 	Outposts.Obstacle.TAKEN: "People live here already.",
 	Outposts.Obstacle.GUARDED: "Somebody guards this land. Explorers have to drive them away first.",
 	Outposts.Obstacle.NO_WAY: "There is no way there.",
+	Outposts.Obstacle.NOT_LEARNT: "This land holds something, but nobody at home knows yet what "
+			+ "to do with it.",
 }
 
 var action_button := Button.new()
@@ -82,9 +84,10 @@ func _refresh_outpost(world: World) -> void:
 			CostText.amount(outposts.get_gathered_per_minute(_outpost)), goods,
 			CostText.amount(outposts.get_delivered_per_minute(_outpost))] \
 			+ "home.\n\nWaiting there: %s. %s" % [CostText.amount(_outpost.waiting), _describe_wagon()]
-	action_button.text = "Improve it: %s%% more, for %s" % [
-			CostText.percent(world.catalog.rules.outposts.improve_share),
-			CostText.cost(outposts.get_improve_cost(_outpost))]
+	var rules := world.catalog.rules.outposts
+	action_button.text = "Improve it: %s%% more, for %s\nLevel %d: another %s%%" % [
+			CostText.percent(rules.improve_share), CostText.cost(outposts.get_improve_cost(_outpost)),
+			rules.get_next_milestone(_outpost.level) + 1, CostText.percent(rules.share_per_milestone)]
 	action_button.disabled = not outposts.can_improve(_outpost, world.current.storage)
 
 

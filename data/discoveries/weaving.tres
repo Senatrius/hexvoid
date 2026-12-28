@@ -3,19 +3,19 @@
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
 [ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
-[ext_resource type="Resource" uid="uid://n52ff3ghgbu5" path="res://data/resources/cotton.tres" id="4_cotton"]
 [ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="5_seeds"]
-[ext_resource type="Resource" uid="uid://ddlnnpbo03hh" path="res://data/discoveries/outposts.tres" id="6_outposts"]
+[ext_resource type="Resource" uid="uid://di0saun6po040" path="res://data/resources/leather.tres" id="new_leather"]
+[ext_resource type="Resource" uid="uid://b7opg7wchi5pr" path="res://data/discoveries/tanning.tres" id="new_tanning"]
 
 [resource]
 script = ExtResource("1_discover")
-hex = Vector2i(-1, -3)
+hex = Vector2i(-3, -3)
 cost = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_knowledg"): 155000.0,
-ExtResource("4_cotton"): 2000.0,
+ExtResource("new_leather"): 4000.0,
 ExtResource("5_seeds"): 20000.0
 })
 id = &"weaving"
 display_name = "Weaving"
-description = "Cotton becomes cloth, and cloth and jewelry become fine clothes. Manors can become residences"
-discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_outposts")])
+description = "Opens cotton farms, outposts for hot land. Cotton becomes cloth, and cloth and jewelry become fine clothes. Manors can become residences"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("new_tanning")])

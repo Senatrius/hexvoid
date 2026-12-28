@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://dj4fn0uya3mav"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://c4cudm6qmad8n" path="res://data/resources/whale_oil.tres" id="3_whale_oi"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="4_glass"]
+[ext_resource type="Resource" uid="uid://bq58yyfpg8p8o" path="res://data/resources/lamp.tres" id="5_lamp"]
+[ext_resource type="Resource" uid="uid://ccw4ubt4ig0lh" path="res://data/discoveries/whaling.tres" id="6_whaling"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="7_discover"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_whale_oi"): 2.0,
+ExtResource("4_glass"): 1.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("5_lamp"): 1.0
+})
+seconds = 12.0
+id = &"lamps"
+display_name = "Make lamps"
+discovery_req = Array[ExtResource("7_discover")]([ExtResource("6_whaling")])

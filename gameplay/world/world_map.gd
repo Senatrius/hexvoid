@@ -42,6 +42,11 @@ func get_region(hex: Vector2i) -> WorldRegion:
 	return regions.get(hex)
 
 
+func is_by_sea(hex: Vector2i) -> bool:
+	return HexMath.neighbors(hex).any(func(near: Vector2i) -> bool:
+		return regions.has(near) and regions[near].kind.is_sea())
+
+
 ## Regions on the way from one to the other, both ends included, or none. Leads
 ## through scouted land, or through all that can be seen if [param is_scouting], and
 ## over the sea with [param has_boats].

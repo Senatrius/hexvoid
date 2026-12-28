@@ -122,6 +122,8 @@ static func _get_outpost_model(look: OutpostDef.Look) -> Callable:
 			return WorldModels.outpost_fields
 		OutpostDef.Look.QUARRY:
 			return WorldModels.outpost_quarry
+		OutpostDef.Look.STATION:
+			return WorldModels.outpost_station
 	return WorldModels.outpost
 
 

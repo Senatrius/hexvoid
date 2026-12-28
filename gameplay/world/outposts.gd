@@ -15,6 +15,7 @@ enum Obstacle {
 	TAKEN, ## Somebody lives there already.
 	GUARDED,
 	NO_WAY,
+	NOT_LEARNT, ## Something is there, but nobody knows what to do with it.
 }
 
 var all: Array[Outpost] = []
@@ -24,7 +25,7 @@ var _rules: OutpostRules
 var _discoveries: Discoveries
 var _scouting: Scouting
 var _modifiers: Modifiers
-# What can be built where. No region has two kinds.
+# What can be built where. No kind of region has two.
 var _kinds: Dictionary[RegionDef, OutpostDef] = {}
 
 
@@ -62,7 +63,8 @@ func get_built() -> Array[Outpost]:
 
 ## What could stand in a region of this kind, or null.
 func get_kind(region: WorldRegion) -> OutpostDef:
-	return _kinds.get(region.kind)
+	var kind: OutpostDef = _kinds.get(region.kind)
+	return null if kind == null or (kind.only_by_sea and not _map.is_by_sea(region.hex)) else kind
 
 
 func get_cost(definition: OutpostDef) -> Dictionary[ResourceDef, float]:
@@ -78,6 +80,8 @@ func get_obstacle(region: WorldRegion, world: World) -> Obstacle:
 		return Obstacle.TAKEN
 	if get_kind(region) == null:
 		return Obstacle.NOTHING_TO_GATHER
+	if not _discoveries.allow(get_kind(region)):
+		return Obstacle.NOT_LEARNT
 	if region.guard != null:
 		return Obstacle.GUARDED
 	return Obstacle.NONE if _has_way(world.current.region, region.hex) else Obstacle.NO_WAY
@@ -129,7 +133,7 @@ func improve(outpost: Outpost, storage: CampStorage) -> bool:
 # --- What it comes to ---
 
 func get_gathered_per_minute(outpost: Outpost) -> float:
-	return outpost.definition.per_minute * _get_improvement(outpost.level)
+	return outpost.definition.per_minute * _rules.get_improvement(outpost.level)
 
 
 func get_load(outpost: Outpost) -> float:
@@ -215,12 +219,8 @@ func _arrive(outpost: Outpost, world: World) -> void:
 
 
 func _get_load(definition: OutpostDef, level: int) -> float:
-	return _rules.wagon_load * definition.gathers.storage_scale * _get_improvement(level) \
+	return _rules.wagon_load * definition.gathers.storage_scale * _rules.get_improvement(level) \
 			* _modifiers.get_factor(ModifierDef.Stat.WAGON_LOAD)
-
-
-func _get_improvement(level: int) -> float:
-	return 1.0 + _rules.improve_share * level
 
 
 func _has_way(from: Vector2i, to: Vector2i) -> bool:

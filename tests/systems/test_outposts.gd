@@ -113,6 +113,34 @@ func test_improving_one_brings_more() -> void:
 	check_equal(outposts.get_improve_cost(_outpost_in(EDGE)), game.data.amounts({&"wood": 40}), "dearer")
 
 
+func test_some_improvements_are_milestones() -> void:
+	var rules := game.data.catalog.rules.outposts
+	rules.levels_per_milestone = 2
+	rules.share_per_milestone = 1.0
+	check_equal(rules.get_next_milestone(1), 2, "the next one")
+	check_equal(rules.get_next_milestone(2), 4, "and the one after")
+	check_near(rules.get_improvement(1), 1.5, "before it")
+	check_near(rules.get_improvement(2), 3.0, "with it")
+	check_near(rules.get_improvement(3), 3.5, "after it")
+
+
+func test_some_only_stand_by_the_sea() -> void:
+	_start()
+	camp.only_by_sea = true
+	check_equal(_get_obstacle(EAST), Outposts.Obstacle.NOTHING_TO_GATHER, "inland")
+	_region(FAR_EAST).kind = game.data.catalog.regions[&"sea"]
+	check_equal(_get_obstacle(EAST), Outposts.Obstacle.NONE, "on the coast")
+	camp.only_by_sea = false
+
+
+func test_a_kind_can_wait_for_its_own_discovery() -> void:
+	_start()
+	camp.discovery_req = [game.data.catalog.discoveries[&"steel"]]
+	check_equal(_get_obstacle(EAST), Outposts.Obstacle.NOT_LEARNT, "not yet")
+	check(not outposts.build(_region(EAST), game.world), "so nobody builds it")
+	camp.discovery_req = []
+
+
 func test_nobody_settles_where_an_outpost_is() -> void:
 	_start()
 	var rules := game.data.catalog.rules.world

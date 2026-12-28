@@ -9,6 +9,9 @@
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_planks"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="8_tools"]
 [ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="9_bread"]
+[ext_resource type="Resource" uid="uid://di0saun6po040" path="res://data/resources/leather.tres" id="new_leather"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="new_discovery_def"]
+[ext_resource type="Resource" uid="uid://besrgul0wyasx" path="res://data/discoveries/weaving.tres" id="new_weaving"]
 
 [resource]
 script = ExtResource("1_outpost_")
@@ -24,9 +27,11 @@ ExtResource("9_bread"): 20000.0
 })
 improve_cost = Dictionary[ExtResource("6_resource"), float]({
 ExtResource("7_planks"): 10000.0,
-ExtResource("8_tools"): 8000.0
+ExtResource("8_tools"): 8000.0,
+ExtResource("new_leather"): 400.0
 })
 id = &"cotton_farm"
+discovery_req = Array[ExtResource("new_discovery_def")]([ExtResource("new_weaving")])
 display_name = "Cotton farm"
 description = "Cotton grows only where it is hot"
 map_color = Color(0.85, 0.8, 0.6, 1)

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://dm2ciakuia5je"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_research"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
+[ext_resource type="Resource" uid="uid://b1kw6o84jrcf" path="res://data/resources/gear.tres" id="4_gear"]
+[ext_resource type="Resource" uid="uid://ccw4ubt4ig0lh" path="res://data/discoveries/whaling.tres" id="5_whaling"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_discover"]
+
+[sub_resource type="Resource" id="Resource_bonus0"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = 0.05
+targets = Array[StringName]([&"gathering"])
+
+[resource]
+script = ExtResource("1_research")
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_bonus0")])
+max_level = 0
+cost = Dictionary[ExtResource("3_resource"), float]({
+ExtResource("4_gear"): 600.0
+})
+cost_growth = 1.6
+id = &"machines"
+display_name = "Machines"
+description = "Geared saws, pumps and reapers: farmers, lumberjacks, hunters and miners work 5% faster"
+discovery_req = Array[ExtResource("6_discover")]([ExtResource("5_whaling")])

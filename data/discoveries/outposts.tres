@@ -17,5 +17,5 @@ ExtResource("5_tools"): 40000.0
 })
 id = &"outposts"
 display_name = "Outposts"
-description = "Small camps in other regions send home what nobody can make here. Explorers rest there and fill up their rations"
+description = "Small camps in other regions send home what nobody can make here: at first furs, from cold land. Explorers rest there and fill up their rations"
 discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_navigati")])
