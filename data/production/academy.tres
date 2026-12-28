@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://0wf2yy5sg4l4"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_grain"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="4_brick"]
+[ext_resource type="Resource" uid="uid://8p04gf374e5u" path="res://data/resources/lens.tres" id="5_lens"]
+[ext_resource type="Resource" uid="uid://dpgxt4avdef1h" path="res://data/resources/marble_block.tres" id="6_marble_b"]
+[ext_resource type="Resource" uid="uid://bjm17b7gvgxcx" path="res://data/resources/column.tres" id="7_column"]
+[ext_resource type="Resource" uid="uid://6s25tci652aw" path="res://data/recipes/write_books.tres" id="8_write_bo"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="9_recipe_d"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="10_producti"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="11_knowledg"]
+[ext_resource type="Script" uid="uid://cays5dv5rf5" path="res://data/_definitions/storage_spec.gd" id="12_storage_"]
+[ext_resource type="Resource" uid="uid://duhtxp7g4m6ei" path="res://data/discoveries/stonecutting.tres" id="13_stonecut"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="14_discover"]
+
+[sub_resource type="Resource" id="Resource_work"]
+script = ExtResource("10_producti")
+recipes = Array[ExtResource("9_recipe_d")]([ExtResource("8_write_bo")])
+output_factor = 5.0
+
+[sub_resource type="Resource" id="Resource_shelves"]
+script = ExtResource("12_storage_")
+capacity = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("11_knowledg"): 10000.0
+})
+
+[resource]
+script = ExtResource("1_building")
+tier = 3
+reveal_radius = 1
+placement_rules = Array[int]([0])
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_grain"): 450000.0,
+ExtResource("4_brick"): 45000.0,
+ExtResource("5_lens"): 8000.0,
+ExtResource("6_marble_b"): 3000.0,
+ExtResource("7_column"): 800.0
+})
+cost_growth = 1.3
+level_price = 10.0
+production = SubResource("Resource_work")
+storage = SubResource("Resource_shelves")
+id = &"academy"
+display_name = "Academy"
+description = "Five times as much knowledge as a library from the same grain, and room for more of it"
+map_color = Color(0.16, 0.26, 0.58, 1)
+map_symbol = "Ac"
+discovery_req = Array[ExtResource("14_discover")]([ExtResource("13_stonecut")])

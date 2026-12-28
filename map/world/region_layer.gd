@@ -105,8 +105,8 @@ func _add_scenery(region: WorldRegion) -> void:
 func _add_finds(region: WorldRegion) -> void:
 	var outpost := _world.outposts.get_at(region.hex)
 	if outpost != null and outpost.is_built:
-		add(_library.get_plain(WorldModels.outpost), at(region.hex).translated_local(
-				Vector3(-0.1, 0, 0.3)))
+		add(_library.get_plain(_get_outpost_model(outpost.definition.look)),
+				at(region.hex).translated_local(Vector3(-0.1, 0, 0.3)))
 	elif region.place != null and _world.get_settlement(region.hex) == null:
 		_add_place(region)
 	if region.has_river:
@@ -114,6 +114,15 @@ func _add_finds(region: WorldRegion) -> void:
 	for i in region.ores.size():
 		add(_library.get_plain(WorldModels.lump), at(region.hex).translated_local(
 				Vector3(-0.42 + 0.17 * i, 0, 0.62)), region.ores[i].map_color)
+
+
+static func _get_outpost_model(look: OutpostDef.Look) -> Callable:
+	match look:
+		OutpostDef.Look.FIELDS:
+			return WorldModels.outpost_fields
+		OutpostDef.Look.QUARRY:
+			return WorldModels.outpost_quarry
+	return WorldModels.outpost
 
 
 # In front of what grows there. Relics shine until somebody takes them.

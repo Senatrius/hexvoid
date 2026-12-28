@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3 uid="uid://csc5gf4tseq3v"]
+
+[ext_resource type="Script" uid="uid://don1b8ejn3uh1" path="res://data/_definitions/research_def.gd" id="1_research"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
+[ext_resource type="Resource" uid="uid://bjm17b7gvgxcx" path="res://data/resources/column.tres" id="4_column"]
+[ext_resource type="Resource" uid="uid://duhtxp7g4m6ei" path="res://data/discoveries/stonecutting.tres" id="5_stonecut"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="6_discover"]
+
+[sub_resource type="Resource" id="Resource_bonus0"]
+script = ExtResource("2_modifier")
+stat = 22
+amount = 0.05
+
+[resource]
+script = ExtResource("1_research")
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_bonus0")])
+max_level = 5
+cost = Dictionary[ExtResource("3_resource"), float]({
+ExtResource("4_column"): 300.0
+})
+cost_growth = 2.0
+id = &"vaults"
+display_name = "Vaults"
+description = "Roofs on columns: settlements can store 5% more"
+discovery_req = Array[ExtResource("6_discover")]([ExtResource("5_stonecut")])

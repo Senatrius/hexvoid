@@ -13,7 +13,7 @@ targets = Array[StringName]([&"grain_field"])
 script = ExtResource("2_modifier")
 stat = 3
 amount = 2.0
-targets = Array[StringName]([&"library", &"university"])
+targets = Array[StringName]([&"library", &"university", &"academy"])
 
 [resource]
 script = ExtResource("1_sky_even")
@@ -24,4 +24,4 @@ modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_0"), SubReso
 sky_tint = Color(0.03, 0.03, 0.14, 0.5)
 id = &"solar_eclipse"
 display_name = "Solar eclipse"
-description = "Fields grow half as fast, but libraries and universities work 3x as fast while it lasts"
+description = "Fields grow half as fast, but libraries, universities and academies work 3x as fast while it lasts"

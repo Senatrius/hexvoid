@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://csjcojmdc4lwu"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_resource"]
+
+[resource]
+script = ExtResource("1_resource")
+gain_method = 1
+storage_scale = 1.0
+id = &"fine_clothes"
+display_name = "Fine clothes"
+description = "Cloth with buttons of silver and gold"
+map_color = Color(0.55, 0.3, 0.6, 1)

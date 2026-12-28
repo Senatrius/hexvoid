@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://d37i6lq731606"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://dpgxt4avdef1h" path="res://data/resources/marble_block.tres" id="3_marble_b"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="4_brick"]
+[ext_resource type="Resource" uid="uid://bjm17b7gvgxcx" path="res://data/resources/column.tres" id="5_column"]
+[ext_resource type="Resource" uid="uid://duhtxp7g4m6ei" path="res://data/discoveries/stonecutting.tres" id="6_stonecut"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="7_discover"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_marble_b"): 3.0,
+ExtResource("4_brick"): 2.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("5_column"): 1.0
+})
+seconds = 20.0
+id = &"carve_columns"
+display_name = "Carve columns"
+discovery_req = Array[ExtResource("7_discover")]([ExtResource("6_stonecut")])

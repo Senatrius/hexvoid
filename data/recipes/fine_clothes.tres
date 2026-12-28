@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://corts1ue6t58e"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://cnflvx31art52" path="res://data/resources/cloth.tres" id="3_cloth"]
+[ext_resource type="Resource" uid="uid://c6dcivub6bvo0" path="res://data/resources/jewelry.tres" id="4_jewelry"]
+[ext_resource type="Resource" uid="uid://csjcojmdc4lwu" path="res://data/resources/fine_clothes.tres" id="5_fine_clo"]
+[ext_resource type="Resource" uid="uid://besrgul0wyasx" path="res://data/discoveries/weaving.tres" id="6_weaving"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="7_discover"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_cloth"): 3.0,
+ExtResource("4_jewelry"): 1.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("5_fine_clo"): 1.0
+})
+seconds = 20.0
+id = &"fine_clothes"
+display_name = "Sew fine clothes"
+discovery_req = Array[ExtResource("7_discover")]([ExtResource("6_weaving")])

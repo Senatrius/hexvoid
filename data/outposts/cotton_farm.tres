@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="OutpostDef" format=3 uid="uid://caek7m6l5x66v"]
+
+[ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="1_outpost_"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="2_hot"]
+[ext_resource type="Resource" uid="uid://bh8sphmwlldu5" path="res://data/regions/desert.tres" id="3_desert"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="4_region_d"]
+[ext_resource type="Resource" uid="uid://n52ff3ghgbu5" path="res://data/resources/cotton.tres" id="5_cotton"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="6_resource"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_planks"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="8_tools"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="9_bread"]
+
+[resource]
+script = ExtResource("1_outpost_")
+regions = Array[ExtResource("4_region_d")]([ExtResource("2_hot"), ExtResource("3_desert")])
+look = 1
+gathers = ExtResource("5_cotton")
+per_minute = 30.0
+workers = 3
+cost = Dictionary[ExtResource("6_resource"), float]({
+ExtResource("7_planks"): 30000.0,
+ExtResource("8_tools"): 20000.0,
+ExtResource("9_bread"): 20000.0
+})
+improve_cost = Dictionary[ExtResource("6_resource"), float]({
+ExtResource("7_planks"): 10000.0,
+ExtResource("8_tools"): 8000.0
+})
+id = &"cotton_farm"
+display_name = "Cotton farm"
+description = "Cotton grows only where it is hot"
+map_color = Color(0.85, 0.8, 0.6, 1)

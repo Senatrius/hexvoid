@@ -11,7 +11,7 @@
 script = ExtResource("2_modifier")
 stat = 3
 amount = 1.0
-targets = Array[StringName]([&"library", &"university"])
+targets = Array[StringName]([&"library", &"university", &"academy"])
 
 [resource]
 script = ExtResource("1_speciali")
@@ -19,4 +19,4 @@ modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_bonus1")])
 regions = Array[ExtResource("6_region_d")]([ExtResource("3_frozen"), ExtResource("4_desert"), ExtResource("5_mountain")])
 id = &"clear_skies"
 display_name = "Clear skies"
-description = "Libraries and universities work twice as fast"
+description = "Libraries, universities and academies work twice as fast"

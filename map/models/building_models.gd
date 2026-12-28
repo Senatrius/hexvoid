@@ -22,6 +22,12 @@ static func build(definition: DataDef) -> ArrayMesh:
 			model.house(Vector3(0, 0, -0.15), Vector3(0.95, 0.5, 0.5), P.WALL, P.HOME_ROOF)
 			for x: float in [-0.45, 0.45]:
 				model.house(Vector3(x, 0, 0.15), Vector3(0.34, 0.42, 0.55), P.WALL, P.HOME_ROOF, PI / 2)
+		&"residence":
+			model.house(Vector3(0, 0, -0.12), Vector3(0.8, 0.78, 0.5), P.WALL, P.HOME_ROOF)
+			for x: float in [-0.46, 0.46]:
+				model.prism(Vector3(x, 0, 0.0), 0.17, 0.16, 0.85, 8, P.WALL)
+				model.prism(Vector3(x, 0.85, 0.0), 0.21, 0.0, 0.3, 8, P.HOME_ROOF)
+			model.box(Vector3(0, 0, 0.3), Vector3(0.4, 0.05, 0.3), P.STONE)
 		&"inn":
 			model.house(Vector3(-0.1, 0, -0.1), Vector3(0.85, 0.55, 0.5), P.WALL, P.TRADE_ROOF, 0.15)
 			_chimney(model, Vector3(0.25, 0, -0.2), 0.95)
@@ -58,6 +64,8 @@ static func build(definition: DataDef) -> ArrayMesh:
 			_mill(model, 1.0 if definition.id == &"mill" else 1.35)
 		&"library", &"university":
 			_temple(model, definition.id == &"university")
+		&"academy":
+			_academy(model)
 		&"storehouse":
 			model.house(Vector3.ZERO, Vector3(1.0, 0.4, 0.62), P.WOOD.lightened(0.25), P.STORE_ROOF)
 		&"market":
@@ -179,6 +187,20 @@ static func _temple(model: LowPoly, is_university: bool) -> void:
 	if is_university:
 		model.box(Vector3(0, 0.5, -0.1), Vector3(0.26, 0.45, 0.26), P.WALL)
 		model.prism(Vector3(0, 0.95, -0.1), 0.24, 0.0, 0.25, 4, P.LEARN_ROOF, PI / 4)
+
+
+# Wings on both sides of a round hall with columns and a dome.
+static func _academy(model: LowPoly) -> void:
+	model.box(Vector3.ZERO, Vector3(1.25, 0.08, 0.85), P.STONE)
+	for x: float in [-0.42, 0.42]:
+		model.house(Vector3(x, 0.08, -0.05), Vector3(0.36, 0.36, 0.6), P.WALL, P.LEARN_ROOF, PI / 2)
+	model.prism(Vector3(0, 0.08, 0), 0.24, 0.24, 0.6, 10, P.WALL)
+	for i in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
+		model.box(way * 0.32 + Vector3(0, 0.08, 0), Vector3(0.06, 0.55, 0.06), Color.WHITE)
+	model.prism(Vector3(0, 0.63, 0), 0.38, 0.38, 0.06, 10, Color.WHITE)
+	model.prism(Vector3(0, 0.69, 0), 0.34, 0.24, 0.16, 10, P.LEARN_ROOF)
+	model.prism(Vector3(0, 0.85, 0), 0.24, 0.0, 0.12, 10, P.LEARN_ROOF)
 
 
 static func _market(model: LowPoly) -> void:

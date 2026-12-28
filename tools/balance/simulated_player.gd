@@ -25,7 +25,6 @@ const WORTH_A_DELAY := 3.0
 ## Below this part of a full store, food is what everything else waits for.
 const HELD_UP_BELOW := 0.5
 const SETTLERS := 2
-const MOST_OUTPOSTS := 3
 const SCOUTING_DISTANCE := 4
 const EXPLORERS := 8
 
@@ -83,6 +82,7 @@ func get_wishes() -> Array[Wish]:
 	_wish_for_buildings(wishes)
 	_wish_for_knowledge(wishes)
 	_wish_for_better_buildings(wishes)
+	_wish_for_outposts(wishes)
 	wishes = wishes.filter(func(wish: Wish) -> bool:
 		return not held_back.has(wish.id) and _given_up.get(wish.id, 0.0) <= _played)
 	_is_kept_from_something_new = wishes.any(func(wish: Wish) -> bool:
@@ -126,7 +126,6 @@ func _do_free_things() -> void:
 	_send_scouts()
 	_send_settlers()
 	_send_explorers()
-	_build_outposts()
 
 
 # Not too far, but far enough to see something new, once there is food to spare.
@@ -197,22 +196,6 @@ func _make_plan() -> ExpeditionPlan:
 	for id: StringName in [&"bread", &"wood", &"planks", &"brick", &"tools"]:
 		plan.change_wagons(_catalog.resources[id], 1)
 	return plan
-
-
-# Wherever the most would arrive, but never more of a kind than it needs.
-func _build_outposts() -> void:
-	var outposts := _world.outposts
-	if not outposts.is_known() or outposts.all.size() >= MOST_OUTPOSTS:
-		return
-	var best: WorldRegion
-	for region: WorldRegion in _world.map.regions.values():
-		if outposts.get_obstacle(region, _world) == Outposts.Obstacle.NONE and (best == null \
-				or outposts.get_expected_per_minute(region, _settlement.region) \
-				> outposts.get_expected_per_minute(best, _settlement.region)):
-			best = region
-	if best != null and _settlement.storage.can_pay(outposts.get_cost(outposts.get_kind(best))):
-		_call_back(outposts.get_kind(best).workers)
-		outposts.build(best, _world)
 
 
 # Usually everyone has work.
@@ -447,9 +430,29 @@ func _wish_for_better_buildings(wishes: Array[Wish]) -> void:
 					_get_level_value(building.level),
 					func() -> bool:
 						return _settlement.upgrades.buy(building, BuyAmount.levels(1)) > 0))
-	for outpost in _world.outposts.get_built():
-		wishes.append(Wish.new("improve outpost", _world.outposts.get_improve_cost(outpost), 2.0,
-				_world.outposts.improve.bind(outpost, _settlement.storage)))
+
+
+# One of each kind, where it brings the most, and better versions of those it has.
+func _wish_for_outposts(wishes: Array[Wish]) -> void:
+	var outposts := _world.outposts
+	for outpost in outposts.get_built():
+		wishes.append(Wish.new("improve outpost", outposts.get_improve_cost(outpost), 2.0,
+				outposts.improve.bind(outpost, _settlement.storage)))
+	if not outposts.is_known():
+		return
+	var best: Dictionary[OutpostDef, WorldRegion] = {}
+	for region: WorldRegion in _world.map.regions.values():
+		var kind := outposts.get_kind(region)
+		if outposts.all.any(func(outpost: Outpost) -> bool: return outpost.definition == kind) \
+				or outposts.get_obstacle(region, _world) != Outposts.Obstacle.NONE:
+			continue
+		if not best.has(kind) or outposts.get_expected_per_minute(region, _settlement.region) \
+				> outposts.get_expected_per_minute(best[kind], _settlement.region):
+			best[kind] = region
+	for kind in best:
+		wishes.append(Wish.new(kind.id, outposts.get_cost(kind), NEW, func() -> bool:
+			_call_back(kind.workers)
+			return outposts.build(best[kind], _world)))
 
 
 # The closer the next milestone, the more one wants to get there.

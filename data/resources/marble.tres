@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResourceDef" format=3 uid="uid://cxc0607cokrm0"]
+
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="1_resource"]
+
+[resource]
+script = ExtResource("1_resource")
+gain_method = 1
+storage_scale = 1.0
+trade_value = 12.0
+id = &"marble"
+display_name = "Marble"
+description = "White stone from deep inside the mountains"
+map_color = Color(0.88, 0.88, 0.92, 1)

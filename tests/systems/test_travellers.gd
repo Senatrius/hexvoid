@@ -123,6 +123,23 @@ func test_traders_take_the_most_and_give_the_least() -> void:
 	check_equal(visits.here[0].gives.keys(), [game.data.resource(&"ore")], "what is short")
 
 
+func test_they_buy_what_outposts_gather_but_never_bring_it() -> void:
+	var camp := OutpostDef.new()
+	camp.id = &"camp"
+	camp.gathers = game.data.resource(&"ore")
+	game.data.catalog.add(camp)
+	var trader := _add(Kind.TRADER)
+	var seller := _add(Kind.SELLER)
+	_start()
+	game.give({&"grain": 500, &"wood": 90, &"ore": 5, &"bar": 1})
+	check(visits.make_offer(seller, "Ann", game.world) == null, "no ore, nor what it makes")
+	var visit := visits.make_offer(trader, "Ann", game.world)
+	check_equal(visit.gives.keys(), [game.data.resource(&"wood")], "the least of the rest")
+	game.settlement.storage.set_amount(&"ore", 1000)
+	visit = visits.make_offer(trader, "Ann", game.world)
+	check_equal(visit.wants.keys(), [game.data.resource(&"ore")], "but they take it")
+
+
 func test_teachers_and_buyers() -> void:
 	var teacher := _add(Kind.TEACHER)
 	var buyer := _add(Kind.BUYER)

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="OutpostDef" format=3 uid="uid://b71uxtgxnn01e"]
+
+[ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="1_outpost_"]
+[ext_resource type="Resource" uid="uid://bpso7hyl040fa" path="res://data/regions/mountains.tres" id="2_mountain"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="3_region_d"]
+[ext_resource type="Resource" uid="uid://cxc0607cokrm0" path="res://data/resources/marble.tres" id="4_marble"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="5_resource"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="6_planks"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="7_tools"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="8_bread"]
+
+[resource]
+script = ExtResource("1_outpost_")
+regions = Array[ExtResource("3_region_d")]([ExtResource("2_mountain")])
+look = 2
+gathers = ExtResource("4_marble")
+per_minute = 30.0
+workers = 3
+cost = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("6_planks"): 30000.0,
+ExtResource("7_tools"): 20000.0,
+ExtResource("8_bread"): 20000.0
+})
+improve_cost = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("6_planks"): 10000.0,
+ExtResource("7_tools"): 8000.0
+})
+id = &"marble_quarry"
+display_name = "Marble quarry"
+description = "Only high mountains have marble"
+map_color = Color(0.85, 0.86, 0.92, 1)

@@ -15,6 +15,8 @@ var _problems := 0
 var _ids: Dictionary[String, String] = {}
 # By file, the ids that its bonuses are for.
 var _targets: Dictionary[String, Array] = {}
+# By id of a building, the id of its better version.
+var _better: Dictionary[StringName, StringName] = {}
 # By spot on the discovery grid, the file that has it.
 var _grid: Dictionary[Vector2i, String] = {}
 
@@ -147,6 +149,10 @@ func _check_targets() -> void:
 			if not GROUPS.has(target) and not _ids.has("BuildingDef/%s" % target) \
 					and not _ids.has("TileDef/%s" % target):
 				_report(path, "has a bonus for '%s', which doesn't exist" % target)
+			# Improving a building must not take a bonus away from it.
+			if _better.has(target) and not _targets[path].has(_better[target]):
+				_report(path, "has a bonus for '%s', but not for its better version '%s'" % [
+						target, _better[target]])
 
 
 ## A tile the player pays for must not stand still wherever it may be planted.
@@ -170,6 +176,8 @@ func _check_building(path: String, building: Resource) -> void:
 	if next != null and next.get(&"tier") <= tier:
 		_report(path, "is tier %d but upgrades to %s, tier %d" % [
 				tier, next.get(&"id"), next.get(&"tier")])
+	if next != null:
+		_better[building.get(&"id")] = next.get(&"id")
 	if building.get(&"housing") != null and building.get(&"pop_capacity") <= 0:
 		_report(path, "is a home without room for anyone")
 

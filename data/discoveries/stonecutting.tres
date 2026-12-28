@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3 uid="uid://duhtxp7g4m6ei"]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://cxc0607cokrm0" path="res://data/resources/marble.tres" id="4_marble"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="5_brick"]
+[ext_resource type="Resource" uid="uid://ddlnnpbo03hh" path="res://data/discoveries/outposts.tres" id="6_outposts"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(-2, -3)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 165000.0,
+ExtResource("4_marble"): 2000.0,
+ExtResource("5_brick"): 30000.0
+})
+id = &"stonecutting"
+display_name = "Stonecutting"
+description = "Marble becomes blocks, and blocks and bricks become columns. Universities can become academies"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_outposts")])

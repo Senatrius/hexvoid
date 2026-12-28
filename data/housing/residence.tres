@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://ch5dhs8km5wd2"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_grain"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="4_bread"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="5_wood"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="6_coal"]
+[ext_resource type="Resource" uid="uid://c6dcivub6bvo0" path="res://data/resources/jewelry.tres" id="7_jewelry"]
+[ext_resource type="Resource" uid="uid://csjcojmdc4lwu" path="res://data/resources/fine_clothes.tres" id="8_fine_clo"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="9_brick"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="10_glass"]
+[ext_resource type="Resource" uid="uid://cnflvx31art52" path="res://data/resources/cloth.tres" id="11_cloth"]
+[ext_resource type="Resource" uid="uid://di0saun6po040" path="res://data/resources/leather.tres" id="12_leather"]
+[ext_resource type="Script" uid="uid://p38v7317f1x6" path="res://data/_definitions/housing_spec.gd" id="13_housing_"]
+[ext_resource type="Resource" uid="uid://besrgul0wyasx" path="res://data/discoveries/weaving.tres" id="14_weaving"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="15_discover"]
+
+[sub_resource type="Resource" id="Resource_home"]
+script = ExtResource("13_housing_")
+
+[resource]
+script = ExtResource("1_building")
+tier = 4
+pop_capacity = 10
+reveal_radius = 1
+placement_rules = Array[int]([0])
+upkeep = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_grain"): 400.0,
+ExtResource("4_bread"): 85.0,
+ExtResource("5_wood"): 60.0,
+ExtResource("6_coal"): 30.0,
+ExtResource("7_jewelry"): 1.5,
+ExtResource("8_fine_clo"): 1.0
+})
+warmth = 0.1
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_grain"): 400000.0,
+ExtResource("9_brick"): 40000.0,
+ExtResource("10_glass"): 18000.0,
+ExtResource("11_cloth"): 4000.0,
+ExtResource("8_fine_clo"): 1000.0,
+ExtResource("12_leather"): 2500.0
+})
+cost_growth = 1.45
+housing = SubResource("Resource_home")
+id = &"residence"
+display_name = "Residence"
+description = "A town house for people who dress for dinner"
+map_color = Color(0.72, 0.34, 0.66, 1)
+map_symbol = "Re"
+discovery_req = Array[ExtResource("15_discover")]([ExtResource("14_weaving")])

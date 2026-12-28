@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3 uid="uid://c3syfr7sjdplk"]
+
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="1_building"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="3_grain"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="5_brick"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="6_iron_bar"]
+[ext_resource type="Resource" uid="uid://bbymte5lf7iqu" path="res://data/recipes/cut_marble.tres" id="7_cut_marb"]
+[ext_resource type="Resource" uid="uid://d37i6lq731606" path="res://data/recipes/carve_columns.tres" id="8_carve_co"]
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="9_recipe_d"]
+[ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="10_producti"]
+[ext_resource type="Resource" uid="uid://duhtxp7g4m6ei" path="res://data/discoveries/stonecutting.tres" id="11_stonecut"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="12_discover"]
+
+[sub_resource type="Resource" id="Resource_work"]
+script = ExtResource("10_producti")
+recipes = Array[ExtResource("9_recipe_d")]([ExtResource("7_cut_marb"), ExtResource("8_carve_co")])
+
+[resource]
+script = ExtResource("1_building")
+tier = 1
+reveal_radius = 1
+placement_rules = Array[int]([0])
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_grain"): 110000.0,
+ExtResource("4_planks"): 24000.0,
+ExtResource("5_brick"): 20000.0,
+ExtResource("6_iron_bar"): 6000.0
+})
+cost_growth = 4.0
+level_price = 10.0
+production = SubResource("Resource_work")
+id = &"stonecutter"
+display_name = "Stonecutter's yard"
+description = "Cuts marble into blocks, and carves blocks into columns"
+map_color = Color(0.7, 0.72, 0.8, 1)
+map_symbol = "St"
+discovery_req = Array[ExtResource("12_discover")]([ExtResource("11_stonecut")])

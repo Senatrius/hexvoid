@@ -10,6 +10,9 @@ const COMFORTABLE_FILL := 0.6
 const UPKEEP_MINUTES := 20.0
 ## A workshop is only staffed if its ingredients last this long.
 const SUPPLY_MINUTES := 10.0
+## Parts of a full store: enough to use up on something else, and enough to work with.
+const PLENTY := 0.2
+const ENOUGH_TO_GO_ON := 0.03
 
 var _settlement: Settlement
 var _food: ResourceDef
@@ -75,7 +78,9 @@ func _get_missing(wishes: Array[Wish],
 		recipes: Array[RecipeDef]) -> Dictionary[ResourceDef, float]:
 	var wanted: Dictionary[ResourceDef, float] = {}
 	for i in wishes.size():
-		Amounts.add_all(wanted, Amounts.times(wishes[i].cost, 1.0 / (i + 1)))
+		# Anything new is wanted in full, however far off it is.
+		var share := 1.0 if wishes[i].value >= SimulatedPlayer.NEW else 1.0 / (i + 1)
+		Amounts.add_all(wanted, Amounts.times(wishes[i].cost, share))
 	# Homes want more than grain, and a home that lacks something slows everyone.
 	Amounts.add_all(wanted, Amounts.times(_settlement.upkeep.get_all_needs(), UPKEEP_MINUTES))
 	for building in _settlement.buildings.get_workplaces():
@@ -115,7 +120,23 @@ func _pick_recipes(missing: Dictionary[ResourceDef, float]) -> void:
 			if _settlement.storage.is_known(recipe.input) \
 					and _get_need(recipe, missing) > _get_need(best, missing):
 				best = recipe
+		# What is made from that comes first, as long as there is enough to make it from.
+		for recipe in _settlement.production.get_recipes(building):
+			if _uses_product_of(recipe, best) and _is_missing(recipe, missing) \
+					and _has_share_of_all(recipe, ENOUGH_TO_GO_ON):
+				best = recipe
+				break
 		_settlement.production.set_recipe(building, best)
+
+
+func _uses_product_of(recipe: RecipeDef, other: RecipeDef) -> bool:
+	return recipe.input.keys().any(func(resource: ResourceDef) -> bool:
+		return other.output.has(resource))
+
+
+func _is_missing(recipe: RecipeDef, missing: Dictionary[ResourceDef, float]) -> bool:
+	return recipe.output.keys().any(func(resource: ResourceDef) -> bool:
+		return missing.get(resource, 0.0) > 0.0)
 
 
 func _get_need(recipe: RecipeDef, missing: Dictionary[ResourceDef, float]) -> float:
@@ -123,15 +144,16 @@ func _get_need(recipe: RecipeDef, missing: Dictionary[ResourceDef, float]) -> fl
 	for resource in recipe.output:
 		need += missing.get(resource, 0.0)
 		# Of two that make the same, the better one, as long as there is enough for it.
-		if not resource.is_gear() and _has_plenty_for(recipe):
+		if not resource.is_gear() and _has_share_of_all(recipe, PLENTY):
 			need += recipe.output[resource]
 	return need
 
 
-func _has_plenty_for(recipe: RecipeDef) -> bool:
+# Whether every ingredient fills at least that part of its store.
+func _has_share_of_all(recipe: RecipeDef, share: float) -> bool:
 	return recipe.input.keys().all(func(resource: ResourceDef) -> bool:
 		return _settlement.storage.get_amount(resource.id) \
-				> 0.2 * _settlement.storage.get_capacity(resource))
+				> share * _settlement.storage.get_capacity(resource))
 
 
 func _feed(workplaces: Array[BuildingInstance]) -> void:

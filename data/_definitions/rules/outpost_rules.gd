@@ -3,7 +3,7 @@ class_name OutpostRules extends Resource
 
 @export var discovery: DiscoveryDef
 ## Times pricier with every outpost there is, of any kind.
-@export_range(1.0, 10.0, 0.01) var cost_growth := 1.6
+@export_range(1.0, 10.0, 0.01) var cost_growth := 1.4
 ## Times pricier with every improvement of the same outpost.
 @export_range(1.0, 10.0, 0.01) var improve_growth := 1.4
 ## What each improvement adds to what it gathers and to what its wagon takes.

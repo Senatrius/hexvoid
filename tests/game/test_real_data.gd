@@ -141,6 +141,10 @@ func test_enough_storehouses_can_be_built_for_every_discovery() -> void:
 		game.discoveries.load_save_data({"made": known}, catalog)
 	for building: BuildingDef in catalog.buildings.values():
 		check(_fits(building.cost, storage), "the first %s" % building.id)
+	# Whichever kind of outpost comes last is the dearest.
+	var growth := pow(catalog.rules.outposts.cost_growth, catalog.outposts.size() - 1)
+	for outpost: OutpostDef in catalog.outposts.values():
+		check(_fits(Amounts.times(outpost.cost, growth), storage), "%s as the last" % outpost.id)
 
 
 ## A player who happens to find an ore last has to get there without its metal. Full

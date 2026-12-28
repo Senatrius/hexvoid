@@ -53,6 +53,33 @@ static func outpost() -> ArrayMesh:
 	return model.build()
 
 
+## A hut and rows of white tufts.
+static func outpost_fields() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.prism(Vector3.ZERO, 0.48, 0.46, 0.02, 7, P.WOOD.lightened(0.15))
+	model.house(Vector3(-0.2, 0, -0.18), Vector3(0.26, 0.17, 0.2), P.WALL, P.CRAFT_ROOF, 0.3)
+	for row in 3:
+		for i in 5:
+			var spot := Vector3(-0.28 + 0.15 * i, 0.02, 0.06 + 0.12 * row)
+			model.box(spot, Vector3(0.05, 0.05, 0.05), P.GATHER_ROOF)
+			model.box(spot + Vector3(0, 0.05, 0), Vector3(0.07, 0.05, 0.07), Color.WHITE)
+	return model.build()
+
+
+## A hut beside steps cut into white rock, and blocks ready to go.
+static func outpost_quarry() -> ArrayMesh:
+	var model := LowPoly.new()
+	model.prism(Vector3.ZERO, 0.48, 0.46, 0.02, 7, P.STONE)
+	for step in 3:
+		model.box(Vector3(0.14, 0.02, -0.26 + 0.1 * step),
+				Vector3(0.5, 0.3 - 0.1 * step, 0.12), Color.WHITE.darkened(0.06 * step))
+	model.house(Vector3(-0.27, 0, 0.05), Vector3(0.24, 0.17, 0.2), P.WALL, P.CRAFT_ROOF, 0.3)
+	for spot: Vector3 in [Vector3(0.05, 0.02, 0.24), Vector3(0.22, 0.02, 0.2),
+			Vector3(0.13, 0.12, 0.22)]:
+		model.box(spot, Vector3(0.13, 0.1, 0.12), Color.WHITE)
+	return model.build()
+
+
 ## With a cloth over it and wheels on both sides.
 static func wagon() -> ArrayMesh:
 	var model := LowPoly.new()

@@ -8,6 +8,8 @@ const PLENTY := 0.3
 var _rules: TravellerRules
 var _values: TradeValues
 var _resources: Array[ResourceDef] = []
+## Travellers buy these but never bring them, or nobody would need an outpost.
+var _distant_goods: Dictionary[ResourceDef, bool] = {}
 var _rng: RandomNumberGenerator
 
 
@@ -15,6 +17,7 @@ func _init(catalog: Catalog, rng: RandomNumberGenerator) -> void:
 	_rules = catalog.rules.travellers
 	_values = TradeValues.new(catalog.recipes.values())
 	_resources = catalog.resources.values()
+	_distant_goods = _find_distant_goods(catalog)
 	_rng = rng
 
 
@@ -62,7 +65,7 @@ func _offer_work(visit: Visit, price: float, settlement: Settlement) -> bool:
 
 func _sell(visit: Visit, price: float, storage: CampStorage) -> bool:
 	var goods := _get_wares(storage).filter(func(resource: ResourceDef) -> bool:
-		return storage.get_room(resource) >= 1.0)
+		return storage.get_room(resource) >= 1.0 and not _distant_goods.has(resource))
 	return not goods.is_empty() and _offer_for_currency(visit, _pick(goods), price, storage)
 
 
@@ -87,9 +90,12 @@ func _trade(visit: Visit, payout: float, storage: CampStorage) -> bool:
 	var goods := get_known_goods(storage)
 	goods.sort_custom(func(a: ResourceDef, b: ResourceDef) -> bool:
 		return _get_fill(a, storage) > _get_fill(b, storage))
-	if goods.size() < 2 or _get_fill(goods.front(), storage) < PLENTY:
+	var brought := goods.filter(func(resource: ResourceDef) -> bool:
+		return not _distant_goods.has(resource))
+	if brought.is_empty() or goods.front() == brought.back() \
+			or _get_fill(goods.front(), storage) < PLENTY:
 		return false
-	return _offer_for_goods(visit, goods.front(), goods.back(), payout, storage)
+	return _offer_for_goods(visit, goods.front(), brought.back(), payout, storage)
 
 
 func _buy(visit: Visit, payout: float, storage: CampStorage) -> bool:
@@ -156,6 +162,22 @@ func _get_fill(resource: ResourceDef, storage: CampStorage) -> float:
 
 func _pick(goods: Array[ResourceDef]) -> ResourceDef:
 	return goods[_rng.randi_range(0, goods.size() - 1)]
+
+
+## What outposts gather, and everything that takes some of it to make.
+static func _find_distant_goods(catalog: Catalog) -> Dictionary[ResourceDef, bool]:
+	var distant: Dictionary[ResourceDef, bool] = {}
+	for outpost: OutpostDef in catalog.outposts.values():
+		distant[outpost.gathers] = true
+	var count := -1
+	while count != distant.size():
+		count = distant.size()
+		for recipe: RecipeDef in catalog.recipes.values():
+			if recipe.input.keys().any(func(part: ResourceDef) -> bool:
+				return distant.has(part)):
+				for product in recipe.output:
+					distant[product] = true
+	return distant
 
 
 static func _get_nearest(hexes: Array[Vector2i], center: Vector2i) -> Vector2i:

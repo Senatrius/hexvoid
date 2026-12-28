@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://cw4qlihm7pmeu" path="res://prototypes/farmstead/buy_amount_picker.gd" id="7_buy"]
 [ext_resource type="PackedScene" path="res://map/world/world_map_view.tscn" id="world_map"]
 [ext_resource type="Script" path="res://prototypes/farmstead/settlement_picker.gd" id="settlement_picker"]
+[ext_resource type="Script" uid="uid://bl7hxatgkjnj5" path="res://prototypes/farmstead/fitting_scroll.gd" id="fitting"]
 
 [sub_resource type="StyleBoxFlat" id="solid_panel"]
 bg_color = Color(0.13, 0.135, 0.15, 1)
@@ -145,9 +146,16 @@ mouse_filter = 0
 theme_override_font_sizes/font_size = 13
 text_overrun_behavior = 3
 
-[node name="StocksLabel" type="Label" parent="Hud/CraftPanel/Margin/SideRows" unique_id=880141830]
+[node name="StocksScroll" type="ScrollContainer" parent="Hud/CraftPanel/Margin/SideRows"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+script = ExtResource("fitting")
+
+[node name="StocksLabel" type="Label" parent="Hud/CraftPanel/Margin/SideRows/StocksScroll" unique_id=880141830]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
 
 [node name="BuyAmountPicker" type="HBoxContainer" parent="Hud/CraftPanel/Margin/SideRows" unique_id=1829662318]

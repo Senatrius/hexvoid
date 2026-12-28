@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="9_producti"]
 [ext_resource type="Resource" uid="uid://dgpcllc1s2ub7" path="res://data/discoveries/education.tres" id="10_educatio"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="11_discover"]
+[ext_resource type="Resource" uid="uid://0wf2yy5sg4l4" path="res://data/production/academy.tres" id="new_academy"]
 
 [sub_resource type="Resource" id="Resource_work"]
 script = ExtResource("9_producti")
@@ -22,6 +23,7 @@ script = ExtResource("1_building")
 tier = 2
 reveal_radius = 1
 placement_rules = Array[int]([0])
+tier_upgrade = ExtResource("new_academy")
 cost = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_grain"): 250000.0,
 ExtResource("4_planks"): 22000.0,

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://bqxcg4j27ct2q"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://n52ff3ghgbu5" path="res://data/resources/cotton.tres" id="3_cotton"]
+[ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="4_seeds"]
+[ext_resource type="Resource" uid="uid://cnflvx31art52" path="res://data/resources/cloth.tres" id="5_cloth"]
+[ext_resource type="Resource" uid="uid://besrgul0wyasx" path="res://data/discoveries/weaving.tres" id="6_weaving"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="7_discover"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_cotton"): 2.0,
+ExtResource("4_seeds"): 1.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("5_cloth"): 1.0
+})
+seconds = 12.0
+id = &"weave_cloth"
+display_name = "Weave cloth"
+discovery_req = Array[ExtResource("7_discover")]([ExtResource("6_weaving")])

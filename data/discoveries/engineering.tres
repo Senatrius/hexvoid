@@ -13,7 +13,7 @@
 script = ExtResource("6_modifier")
 stat = 4
 amount = 1.0
-targets = Array[StringName]([&"lumber_yard", &"foresters_lodge", &"quarry", &"great_quarry", &"sand_pit", &"hunting_cabin", &"ranch", &"fishing_hut"])
+targets = Array[StringName]([&"lumber_yard", &"foresters_lodge", &"quarry", &"great_quarry", &"sand_pit", &"hunting_cabin", &"ranch", &"stables", &"fishing_hut"])
 
 [sub_resource type="Resource" id="Resource_5"]
 script = ExtResource("6_modifier")
