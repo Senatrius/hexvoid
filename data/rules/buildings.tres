@@ -1,7 +1,14 @@
 [gd_resource type="Resource" script_class="BuildingRules" format=3 uid="uid://pnpv1ur4done"]
 
 [ext_resource type="Script" uid="uid://d2w3j1sk2fmph" path="res://data/_definitions/rules/building_rules.gd" id="1_s5t36"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="new_knowledge"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="new_resource_def"]
+[ext_resource type="Resource" uid="uid://c2ywfsgc5aa7b" path="res://data/resources/bronze_arms.tres" id="new_bronze_arms"]
+[ext_resource type="Resource" uid="uid://cnoknx5q1uxwg" path="res://data/resources/iron_arms.tres" id="new_iron_arms"]
+[ext_resource type="Resource" uid="uid://g4hn05ppdugj" path="res://data/resources/star_arms.tres" id="new_star_arms"]
+[ext_resource type="Resource" uid="uid://y7bnvl4cffw1" path="res://data/resources/leather_armour.tres" id="new_leather_armour"]
 
 [resource]
 script = ExtResource("1_s5t36")
 output_per_milestone = 0.1
+kept_at_first = Array[ExtResource("new_resource_def")]([ExtResource("new_knowledge"), ExtResource("new_bronze_arms"), ExtResource("new_iron_arms"), ExtResource("new_star_arms"), ExtResource("new_leather_armour")])

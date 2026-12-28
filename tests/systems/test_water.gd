@@ -54,7 +54,9 @@ func test_carriers_wade_until_there_are_bridges() -> void:
 	check(ways.get_way_to_camp(FAR).exists(), "a river stops nobody")
 	check_near(ways.get_way_to_camp(FAR).seconds,
 			dry.settlement.ways.get_way_to_camp(FAR).seconds + 2.0, "but takes 3 times as long")
-	game.settlement.roads.pave({FORD: 100.0}, 1000.0)
+	var crossing := Traffic.new()
+	crossing.hexes[FORD] = 100.0
+	game.settlement.roads.pave(crossing, 1000.0)
 	check(ways.get_way_to_camp(FAR).seconds > dry.settlement.ways.get_way_to_camp(FAR).seconds,
 			"wading makes no road")
 	game.world.bonuses.set_source(Bonuses.Source.DISCOVERY, &"a",

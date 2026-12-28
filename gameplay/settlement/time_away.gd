@@ -32,7 +32,7 @@ func _init(settlement: Settlement) -> void:
 func _run(seconds: float, max_steps: int) -> void:
 	_settlement.carriers.deliver_everything()
 	_pave_roads(seconds)
-	var passes := _get_passes()
+	var traffic := _get_traffic()
 	for step in SPEED_STEPS + 1:
 		_gathered.append(_get_gathered_per_second(float(step) / SPEED_STEPS))
 	var step_seconds := maxf(seconds / max_steps, 1.0)
@@ -49,7 +49,7 @@ func _run(seconds: float, max_steps: int) -> void:
 	_settlement.map.tick(seconds)
 	_settlement.land.tick(seconds)
 	_settlement.land_works.tick(seconds)
-	_settlement.roads.settle(passes, seconds)
+	_settlement.roads.settle(traffic, seconds)
 
 
 # --- Roads ---
@@ -57,21 +57,20 @@ func _run(seconds: float, max_steps: int) -> void:
 # Roads appear early on and speed carriers up for the rest of the time, so the
 # ways are worked out on the roads that will be there.
 func _pave_roads(seconds: float) -> void:
-	_settlement.roads.pave(_get_passes(), seconds)
+	_settlement.roads.pave(_get_traffic(), seconds)
 
 
-# How often per second carriers walk over each hex.
-func _get_passes() -> Dictionary[Vector2i, float]:
-	var passes: Dictionary[Vector2i, float] = {}
+# How often per second carriers walk where.
+func _get_traffic() -> Traffic:
+	var traffic := Traffic.new()
 	for building in _settlement.buildings.get_all():
 		if not building.needs_carrier():
 			continue
 		var hexes := _settlement.ways.get_way_to_camp(building.position).hexes
 		var trips := minf(_get_made_per_second(building), _get_carried_per_second(building)) \
 				/ _settlement.stores.get_carrier_load()
-		for hex in hexes.slice(1, hexes.size() - 1):
-			passes[hex] = passes.get(hex, 0.0) + 2.0 * trips
-	return passes
+		traffic.add_way(hexes, _settlement.buildings, 2.0 * trips)
+	return traffic
 
 
 func _get_carried_per_second(building: BuildingInstance) -> float:

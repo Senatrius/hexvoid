@@ -6,6 +6,11 @@ class_name LandModels
 const HEX_TURN := PI / 6.0
 const ROWS_OF_CROPS := 7
 const SHADE_SIDES := 18
+## From the middle of a hex to the middle of a side.
+const HEX_EDGE := 0.8660254
+const BRIDGE_WIDTH := 0.34
+## The same for a landing, whose sides are as long as a bridge is wide.
+const LANDING_EDGE := BRIDGE_WIDTH * HEX_EDGE
 const TREE_SPOTS: Array[Vector2] = [
 	Vector2(-0.42, -0.3), Vector2(0.38, -0.38), Vector2(-0.02, 0.06), Vector2(-0.4, 0.4),
 	Vector2(0.42, 0.32),
@@ -109,13 +114,39 @@ static func road() -> ArrayMesh:
 			.prism(Vector3.ZERO, 0.1, 0.1, 0.02, 8, Color.WHITE).build()
 
 
+## From the middle of a hex of water to the edge towards the player.
 static func bridge() -> ArrayMesh:
+	return _bridge(0.0, 6)
+
+
+## The same, but from the edge of a [method landing].
+static func bridge_from_landing() -> ArrayMesh:
+	return _bridge(LANDING_EDGE, 4)
+
+
+## Where bridges meet. Each of its six sides is as wide as a bridge.
+static func landing() -> ArrayMesh:
+	var corner := LANDING_EDGE / cos(PI / 6.0)
+	return LowPoly.new().prism(Vector3(0, -0.06, 0), corner, corner, 0.05, 6,
+			MapPalette.WOOD.lightened(0.04), HEX_TURN).build()
+
+
+## Along the side of a [method landing] towards the player.
+static func landing_railing() -> ArrayMesh:
+	return LowPoly.new().box(Vector3(0, -0.06, LANDING_EDGE), Vector3(BRIDGE_WIDTH, 0.13, 0.03),
+			MapPalette.DARK_WOOD).build()
+
+
+static func _bridge(start: float, planks: int) -> ArrayMesh:
 	var model := LowPoly.new()
-	for i in 6:
-		model.box(Vector3(0, -0.06, 0.07 + 0.145 * i), Vector3(0.34, 0.05, 0.12),
+	var step := (HEX_EDGE - start) / planks
+	for i in planks:
+		model.box(Vector3(0, -0.06, start + step * (i + 0.5)),
+				Vector3(BRIDGE_WIDTH, 0.05, step * 0.83),
 				MapPalette.WOOD if i % 2 == 0 else MapPalette.WOOD.lightened(0.08))
-	for x: float in [-0.17, 0.17]:
-		model.box(Vector3(x, -0.06, 0.433), Vector3(0.03, 0.13, 0.87), MapPalette.DARK_WOOD)
+	for side: float in [-0.5, 0.5]:
+		model.box(Vector3(side * BRIDGE_WIDTH, -0.06, (start + HEX_EDGE) / 2.0),
+				Vector3(0.03, 0.13, HEX_EDGE - start), MapPalette.DARK_WOOD)
 	return model.build()
 
 

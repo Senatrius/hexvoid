@@ -141,6 +141,7 @@ func to_save_data() -> Dictionary:
 		"ways": ways.to_save_data(),
 		"carriers": carriers.to_save_data(),
 		"construction": construction.to_save_data(),
+		"upgrades": upgrades.to_save_data(),
 	}
 
 
@@ -164,6 +165,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	ways.load_save_data(data.ways)
 	carriers.load_save_data(data.carriers, catalog)
 	construction.load_save_data(data.construction, catalog)
+	upgrades.load_save_data(data.get("upgrades", {}))
 
 
 func _thaw() -> void:

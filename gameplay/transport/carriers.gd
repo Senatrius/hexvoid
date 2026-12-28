@@ -281,11 +281,10 @@ func _take_supplies(building: BuildingInstance) -> Dictionary[ResourceDef, float
 	return supplies
 
 
-# The buildings at both ends and the town never turn into road.
 func _wear_way(hex: Vector2i) -> void:
-	var hexes := get_way(hex).hexes
-	_roads.wear(hexes.slice(1, hexes.size() - 1).filter(
-			func(step: Vector2i) -> bool: return not _buildings.is_town(step)))
+	var traffic := Traffic.new()
+	traffic.add_way(get_way(hex).hexes, _buildings)
+	_roads.wear(traffic)
 
 
 func _on_building_removed(hex: Vector2i) -> void:

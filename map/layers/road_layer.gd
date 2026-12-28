@@ -13,26 +13,40 @@ func _add_all() -> void:
 	for hex in _map.revealed:
 		if _settlement.buildings.is_town(hex):
 			add(_library.get_plain(LandModels.paving), at(hex), _style.paving)
-	for hex in _settlement.roads.roads:
-		if _map.revealed.has(hex) and not _settlement.buildings.is_town(hex) \
-				and not _map.is_ice(hex):
-			_add_road(hex)
+	var bridges: Dictionary[Vector2i, Array] = {}
+	for step in _settlement.roads.steps:
+		var ends := Traffic.get_step_ends(step)
+		_add_road(ends[0], ends[1], bridges)
+		_add_road(ends[1], ends[0], bridges)
+	for hex in bridges:
+		_add_bridge(hex, bridges[hex])
 
 
-# From the middle of the hex towards every road and building it leads to.
-func _add_road(hex: Vector2i) -> void:
-	var is_water := _map.is_open_water(hex)
-	if is_water and not _settlement.ways.has_bridges():
+# From the middle of [param hex] to its edge. What lies on water is only added to
+# [param bridges], because its shape depends on every way that meets there.
+func _add_road(hex: Vector2i, towards: Vector2i, bridges: Dictionary[Vector2i, Array]) -> void:
+	if not _map.revealed.has(hex) or _settlement.buildings.is_town(hex) or _map.is_ice(hex) \
+			or _map.terrain.mountains.has(hex):
 		return
-	var model := _library.get_plain(LandModels.bridge if is_water else LandModels.road)
-	var color := Color.WHITE if is_water else _style.road
+	if not _map.is_open_water(hex):
+		add(_library.get_plain(LandModels.road), at(hex, _get_turn(hex, towards)), _style.road)
+	elif _settlement.ways.has_bridges():
+		bridges.get_or_add(hex, []).append(towards)
+
+
+# Straight across, or a landing in the middle with a bridge to every side that is
+# used and a railing on the others.
+func _add_bridge(hex: Vector2i, sides: Array) -> void:
+	if sides.size() == 2 and sides[0] + sides[1] == hex * 2:
+		for side: Vector2i in sides:
+			add(_library.get_plain(LandModels.bridge), at(hex, _get_turn(hex, side)))
+		return
+	add(_library.get_plain(LandModels.landing), at(hex))
 	for near in HexMath.neighbors(hex):
-		var is_end := _settlement.ways.is_road_end(near)
-		if not is_end and (not _settlement.roads.roads.has(near) or _map.is_ice(near)):
-			continue
-		var way := get_center(near) - get_center(hex)
-		var turn := atan2(way.x, way.z)
-		add(model, at(hex, turn), color)
-		if is_end and not _settlement.buildings.is_town(near) \
-				and not _map.terrain.mountains.has(near):
-			add(_library.get_plain(LandModels.road), at(near, turn + PI), _style.road)
+		add(_library.get_plain(LandModels.bridge_from_landing if sides.has(near)
+				else LandModels.landing_railing), at(hex, _get_turn(hex, near)))
+
+
+static func _get_turn(from: Vector2i, to: Vector2i) -> float:
+	var way := get_center(to) - get_center(from)
+	return atan2(way.x, way.z)

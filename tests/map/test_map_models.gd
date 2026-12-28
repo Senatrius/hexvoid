@@ -100,6 +100,37 @@ func test_crops_grow_on_the_map() -> void:
 	layer.free()
 
 
+func test_bridges_meet_on_a_landing() -> void:
+	var middle := Vector2i(3, 0)
+	var game := TestWorld.new().with_water([middle]).start()
+	game.world.bonuses.set_source(Bonuses.Source.DISCOVERY, &"a",
+			[TestData.modifier(ModifierDef.Stat.WATER_SPEED, 99.0)])
+	var layer: RoadLayer = _show(RoadLayer.new(), game)
+	_walk(game, [middle + Vector2i(1, 0), middle, middle + Vector2i(-1, 0)])
+	layer._process(0.0)
+	check_equal(_count(layer, LandModels.bridge), 2, "straight across")
+	check_equal(_count(layer, LandModels.landing), 0, "without a stop")
+	check_equal(_count(layer, LandModels.road), 2, "and road on both shores")
+	_walk(game, [middle + Vector2i(0, 1), middle, middle + Vector2i(-1, 0)])
+	layer._process(0.0)
+	check_equal(_count(layer, LandModels.bridge), 0, "now three ways meet")
+	check_equal(_count(layer, LandModels.landing), 1, "on one landing")
+	check_equal(_count(layer, LandModels.bridge_from_landing), 3, "a bridge to each")
+	check_equal(_count(layer, LandModels.landing_railing), 3, "railings on the rest")
+	layer.free()
+
+
+func _walk(game: TestWorld, way: Array[Vector2i]) -> void:
+	var traffic := Traffic.new()
+	traffic.add_way(way, game.settlement.buildings, 100.0)
+	game.settlement.roads.wear(traffic)
+
+
+func _count(layer: MapLayer, shape: Callable) -> int:
+	var model := library.get_plain(shape)
+	return layer._copies[model].places.size() if layer._copies.has(model) else 0
+
+
 func _show(layer: MapLayer, game: TestWorld) -> MapLayer:
 	layer.setup(library, load("res://map/map_style.tres"))
 	layer.show_world(game.world)

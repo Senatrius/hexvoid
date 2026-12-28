@@ -77,3 +77,55 @@ func test_harvests_grow_with_milestones() -> void:
 		if game.settlement.stores.get_amount(farm.position, grain) > 0.0:
 			break
 	check_near(game.settlement.stores.get_amount(farm.position, grain), harvest * 1.5, "stored")
+
+
+func test_buildings_paid_with_the_same_goods_are_improved_together() -> void:
+	game.with_deposit(Vector2i(4, 0), &"ore")
+	game.data.building(&"mine").level_price = 10.0
+	game.start().give({&"grain": 48, &"ore": 100})
+	var mine := game.put(&"mine", Vector2i(4, 0))
+	var behind := game.put(&"farm", Vector2i(1, 0))
+	var ahead := game.put(&"farm", Vector2i(-1, 0))
+	game.put(&"hut", Vector2i(0, 1))
+	ahead.level = 2
+	var groups := _get_groups()
+	check_equal(groups.map(func(group: BuildingUpgrades.Group) -> int:
+		return group.buildings.size()), [2, 1], "farms and the mine, homes have no levels")
+	var farms := groups[0]
+	check_equal(game.settlement.upgrades.buy_group(farms, BuyAmount.as_many_as_possible()), 3,
+			"10 + 15 and then either for 23")
+	check(behind.level >= 2, "the one behind catches up first")
+	check_equal(behind.level + ahead.level, 5, "three levels more")
+	check_equal(mine.level, 0, "the mine is another group")
+
+
+func test_the_amount_counts_for_every_building_of_a_group() -> void:
+	game.start().give({&"grain": 1000})
+	var farm := game.put(&"farm", Vector2i(1, 0))
+	var other := game.put(&"farm", Vector2i(-1, 0))
+	game.settlement.upgrades.buy_group(_get_groups()[0], BuyAmount.levels(2))
+	check_equal([farm.level, other.level], [2, 2], "two each")
+	game.settlement.storage.set_amount(&"grain", 100.0)
+	game.settlement.upgrades.buy_group(_get_groups()[0], BuyAmount.share_of_stock(0.5))
+	check(game.get_amount(&"grain") >= 50.0, "never more than the share, for all together")
+
+
+func test_improving_everything_leaves_what_is_kept() -> void:
+	game.with_deposit(Vector2i(4, 0), &"ore")
+	game.data.building(&"mine").level_price = 10.0
+	game.start().give({&"grain": 100, &"ore": 100})
+	var mine := game.put(&"mine", Vector2i(4, 0))
+	var farm := game.put(&"farm", Vector2i(1, 0))
+	var upgrades := game.settlement.upgrades
+	upgrades.set_kept(game.data.resource(&"ore"), true)
+	upgrades.load_save_data(upgrades.to_save_data())
+	check_equal(upgrades.buy_all(game.settlement.buildings.get_all(), BuyAmount.levels(1)), 1,
+			"only the farm")
+	check_equal([mine.level, farm.level], [0, 1], "levels")
+	upgrades.set_kept(game.data.resource(&"ore"), false)
+	upgrades.buy_all(game.settlement.buildings.get_all(), BuyAmount.levels(1))
+	check_equal([mine.level, farm.level], [1, 2], "both")
+
+
+func _get_groups() -> Array[BuildingUpgrades.Group]:
+	return game.settlement.upgrades.get_groups(game.settlement.buildings.get_all())

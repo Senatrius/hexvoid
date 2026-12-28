@@ -1,8 +1,24 @@
 class_name BuildingUpgrades extends RefCounted
 ## Levels of one single building, each making its workers a little faster. Now
 ## and then one is a milestone and adds to what they make. Paid with what the
-## building itself makes.
+## building itself makes, so buildings that are paid with the same goods form a group
+## and can be improved together.
 
+## Buildings whose next level is paid with the same goods.
+class Group:
+	var resource: ResourceDef
+	var buildings: Array[BuildingInstance] = []
+
+
+## What improving a whole group would buy.
+class GroupPlan:
+	var levels: Dictionary[BuildingInstance, int] = {}
+	var level_count := 0
+	var cost: Dictionary[ResourceDef, float] = {}
+
+
+# Goods that improving everything at once leaves alone.
+var _kept: Dictionary[StringName, bool] = {}
 var _storage: CampStorage
 var _spending: Spending
 var _goods: BuildingGoods
@@ -15,6 +31,8 @@ func _init(storage: CampStorage, spending: Spending, goods: BuildingGoods,
 	_spending = spending
 	_goods = goods
 	_rules = rules
+	for resource in rules.kept_at_first:
+		_kept[resource.id] = true
 
 
 func can_have_levels(building: BuildingInstance) -> bool:
@@ -42,3 +60,90 @@ func buy(building: BuildingInstance, amount: BuyAmount) -> int:
 		_spending.remember(building.position, bought.cost)
 		building.level += bought.levels
 	return bought.levels
+
+
+# --- Many at once ---
+
+## Sorted by the name of what pays for them.
+func get_groups(buildings: Array[BuildingInstance]) -> Array[Group]:
+	var by_resource: Dictionary[ResourceDef, Group] = {}
+	for building in buildings:
+		if not can_have_levels(building):
+			continue
+		var resource := _goods.get_products(building)[0]
+		if not by_resource.has(resource):
+			by_resource[resource] = Group.new()
+			by_resource[resource].resource = resource
+		by_resource[resource].buildings.append(building)
+	var groups: Array[Group] = []
+	groups.assign(by_resource.values())
+	groups.sort_custom(func(a: Group, b: Group) -> bool:
+		return a.resource.display_name < b.resource.display_name)
+	return groups
+
+
+## Always the cheapest level next, so the buildings that are behind catch up first.
+## [param amount] counts for every single building, its share for the whole group.
+func plan_group(group: Group, amount: BuyAmount) -> GroupPlan:
+	var result := GroupPlan.new()
+	while result.level_count < BuyAmount.MAX_LEVELS_AT_ONCE:
+		var next: BuildingInstance
+		var next_cost: Dictionary[ResourceDef, float] = {}
+		for building in group.buildings:
+			var planned: int = result.levels.get(building, 0)
+			var level := building.level + planned
+			if amount.max_levels > 0 and planned >= amount.max_levels \
+					or building.definition.max_level > 0 \
+					and level >= building.definition.max_level:
+				continue
+			var cost := get_cost(level, building)
+			if next == null or Amounts.total(cost) < Amounts.total(next_cost):
+				next = building
+				next_cost = cost
+		if next == null or not amount.fits(result.cost, next_cost, _storage):
+			break
+		Amounts.add_all(result.cost, next_cost)
+		result.levels[next] = result.levels.get(next, 0) + 1
+		result.level_count += 1
+	return result
+
+
+## Buys what [method plan_group] says and returns how many levels that were.
+func buy_group(group: Group, amount: BuyAmount) -> int:
+	var bought := plan_group(group, amount)
+	for building in bought.levels:
+		buy(building, BuyAmount.levels(bought.levels[building]))
+	return bought.level_count
+
+
+## Every group but the ones whose goods are kept.
+func buy_all(buildings: Array[BuildingInstance], amount: BuyAmount) -> int:
+	var count := 0
+	for group in get_groups(buildings):
+		if not is_kept(group.resource):
+			count += buy_group(group, amount)
+	return count
+
+
+func is_kept(resource: ResourceDef) -> bool:
+	return _kept.has(resource.id)
+
+
+## Whether [method buy_all] should leave these goods for something else.
+func set_kept(resource: ResourceDef, should_keep: bool) -> void:
+	if should_keep:
+		_kept[resource.id] = true
+	else:
+		_kept.erase(resource.id)
+
+
+func to_save_data() -> Dictionary:
+	return {"kept": _kept.keys().map(func(id: StringName) -> String: return String(id))}
+
+
+func load_save_data(data: Dictionary) -> void:
+	if not data.has("kept"):
+		return
+	_kept.clear()
+	for id: String in data.kept:
+		_kept[StringName(id)] = true

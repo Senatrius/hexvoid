@@ -366,3 +366,10 @@ func _fits(cost: Dictionary[ResourceDef, float], storage: CampStorage) -> bool:
 
 func _get_knowledge_cost(discovery: DiscoveryDef) -> float:
 	return discovery.cost.get(catalog.resources[&"knowledge"], 0.0)
+
+
+func test_improving_everything_never_uses_up_gear_or_knowledge_by_itself() -> void:
+	var kept := catalog.rules.buildings.kept_at_first
+	check(kept.has(catalog.resources[&"knowledge"]), "knowledge")
+	for resource: ResourceDef in catalog.resources.values():
+		check(not resource.is_gear() or kept.has(resource), String(resource.id))

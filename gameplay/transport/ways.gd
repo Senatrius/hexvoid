@@ -65,12 +65,6 @@ func get_target(hex: Vector2i) -> Vector2i:
 	return _targets.get(hex, NOWHERE)
 
 
-## Whether a hex shows as the end of a road.
-func is_road_end(hex: Vector2i) -> bool:
-	var building := _buildings.get_at(hex)
-	return _buildings.is_town(hex) or (building != null and building.needs_carrier())
-
-
 ## Whether carriers cross water without getting wet.
 func has_bridges() -> bool:
 	return _modifiers.get_factor(ModifierDef.Stat.WATER_SPEED) > 1.0

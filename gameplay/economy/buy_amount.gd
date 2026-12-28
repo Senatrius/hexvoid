@@ -41,14 +41,15 @@ func plan(level: int, last_level: int, get_cost_at: Callable, stock: Stockpile) 
 			and (max_levels == 0 or result.levels < max_levels) \
 			and (last_level == 0 or level + result.levels < last_level):
 		var next: Dictionary[ResourceDef, float] = get_cost_at.call(level + result.levels)
-		if next.is_empty() or not _fits(result.cost, next, stock):
+		if next.is_empty() or not fits(result.cost, next, stock):
 			break
 		Amounts.add_all(result.cost, next)
 		result.levels += 1
 	return result
 
 
-func _fits(so_far: Dictionary[ResourceDef, float], next: Dictionary[ResourceDef, float],
+## Whether [param next] can be paid on top of what is planned [param so_far].
+func fits(so_far: Dictionary[ResourceDef, float], next: Dictionary[ResourceDef, float],
 		stock: Stockpile) -> bool:
 	for resource in next:
 		var spent: float = so_far.get(resource, 0.0) + next[resource]

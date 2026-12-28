@@ -9,6 +9,8 @@ class_name BuildingRules extends Resource
 @export_range(1, 100) var levels_per_milestone := 10
 ## Share more that each milestone adds to every harvest, piece or batch.
 @export_range(0.0, 10.0, 0.05) var output_per_milestone := 0.25
+## Improving everything at once leaves these alone until the player says otherwise.
+@export var kept_at_first: Array[ResourceDef] = []
 
 
 func get_speed_factor(level: int) -> float:

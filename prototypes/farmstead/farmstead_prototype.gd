@@ -48,11 +48,13 @@ var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 @onready var _side_tabs: TabContainer = %SideTabs
 @onready var _craft_tab: Control = %Crafts
 @onready var _research_tab: Control = %Research
+@onready var _levels_tab: Control = %Levels
 @onready var _building_tab: Control = %Building
 @onready var _discoveries_button: Button = %DiscoveriesButton
 @onready var _world_button: Button = %WorldButton
 @onready var _settlement_picker: SettlementPicker = %SettlementPicker
 @onready var _research_overview: ResearchOverview = %ResearchOverview
+@onready var _levels_section: LevelsSection = %LevelsSection
 @onready var _buy_amount_picker: BuyAmountPicker = %BuyAmountPicker
 @onready var _building_section: BuildingSection = %BuildingSection
 @onready var _craft_rows: VBoxContainer = %CraftRows
@@ -188,6 +190,11 @@ func _connect_right_panel() -> void:
 	_research_overview.setup(_catalog, _on_research_bought)
 	_discoveries_button.pressed.connect(_open_discoveries)
 	_buy_amount_picker.changed.connect(_refresh)
+	_levels_section.all_bought.connect(func() -> void:
+		_after(_settlement.upgrades.buy_all(
+				_settlement.buildings.get_all(), _buy_amount_picker.get_amount()) > 0))
+	_levels_section.group_bought.connect(_on_group_bought)
+	_side_tabs.tab_changed.connect(func(_tab: int) -> void: _refresh.call_deferred())
 	_narrow_tabs()
 	_building_section.setup(_catalog.research.values(), _on_research_bought)
 	_building_section.worker_added.connect(func() -> void:
@@ -458,6 +465,12 @@ func _stop_choosing() -> void:
 	_refresh()
 
 
+func _on_group_bought(resource: ResourceDef) -> void:
+	for group in _settlement.upgrades.get_groups(_settlement.buildings.get_all()):
+		if group.resource == resource:
+			_after(_settlement.upgrades.buy_group(group, _buy_amount_picker.get_amount()) > 0)
+
+
 func _on_research_bought(research: ResearchDef) -> void:
 	_after(_world.research.buy(
 			research, _buy_amount_picker.get_amount(), _settlement.storage) > 0)
@@ -589,10 +602,14 @@ func _refresh_right_panel() -> void:
 			func(section: CraftSection) -> bool: return section.visible))
 	_set_tab(_research_tab, "Research" if affordable == 0 else "Research %d" % affordable,
 			not known.is_empty())
+	var groups := _settlement.upgrades.get_groups(_settlement.buildings.get_all())
+	_set_tab(_levels_tab, "Levels", not groups.is_empty())
 	_set_tab(_building_tab, "Building", _selected_hex != null)
 	# Only matters where something has levels.
-	_buy_amount_picker.visible = not known.is_empty() or (_get_selected() != null
-			and _settlement.upgrades.can_have_levels(_get_selected()))
+	_buy_amount_picker.visible = not known.is_empty() or not groups.is_empty()
+	# Working out a whole settlement takes a moment, so only for someone to see.
+	if _levels_tab.is_visible_in_tree():
+		_levels_section.refresh(_settlement, groups, amount)
 	_research_overview.refresh(_world, amount)
 	if _selected_hex != null:
 		_building_section.refresh(_world, _text, _selected_hex, amount)
