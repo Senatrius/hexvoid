@@ -1,10 +1,12 @@
 class_name RoadLayer extends MapLayer
-## Paving under the town, roads and bridges. Ways nobody has worn yet aren't
+## Paving under the town, roads and bridges. Through fields, trees and stones a road
+## is only dotted, so they stay whole. Ways nobody has worn yet aren't
 ## drawn: they are just people walking across the land.
 
 func _watch() -> void:
 	_connections.add(_map.sight_grew, forget)
 	_connections.add(_settlement.buildings.changed, forget)
+	_connections.add(_settlement.land.changed, forget)
 	_connections.add(_settlement.roads.changed, forget)
 	_connections.add(_settlement.modifiers.changed, forget)
 
@@ -28,10 +30,13 @@ func _add_road(hex: Vector2i, towards: Vector2i, bridges: Dictionary[Vector2i, A
 	if not _map.revealed.has(hex) or _settlement.buildings.is_town(hex) or _map.is_ice(hex) \
 			or _map.terrain.mountains.has(hex):
 		return
-	if not _map.is_open_water(hex):
+	if _map.is_open_water(hex):
+		if _settlement.ways.has_bridges():
+			bridges.get_or_add(hex, []).append(towards)
+	elif _settlement.land.is_covered(hex):
+		add(_library.get_plain(LandModels.trail), at(hex, _get_turn(hex, towards)), _style.trail)
+	else:
 		add(_library.get_plain(LandModels.road), at(hex, _get_turn(hex, towards)), _style.road)
-	elif _settlement.ways.has_bridges():
-		bridges.get_or_add(hex, []).append(towards)
 
 
 # Straight across, or a landing in the middle with a bridge to every side that is

@@ -8,6 +8,7 @@ const ROWS_OF_CROPS := 7
 const SHADE_SIDES := 18
 ## From the middle of a hex to the middle of a side.
 const HEX_EDGE := 0.8660254
+const DOTS_OF_TRAIL := 3
 const BRIDGE_WIDTH := 0.34
 ## The same for a landing, whose sides are as long as a bridge is wide.
 const LANDING_EDGE := BRIDGE_WIDTH * HEX_EDGE
@@ -112,6 +113,19 @@ static func heaps(variant: int) -> ArrayMesh:
 static func road() -> ArrayMesh:
 	return LowPoly.new().box(Vector3(0, 0, 0.433), Vector3(0.2, 0.02, 0.87), Color.WHITE) \
 			.prism(Vector3.ZERO, 0.1, 0.1, 0.02, 8, Color.WHITE).build()
+
+
+## The same way as a [method road], but only hinted at with dots, like a path on a
+## paper map. For land that is covered by what grows there.
+##
+## One dot is in the middle and one on the edge, so ways that meet share them.
+static func trail() -> ArrayMesh:
+	var model := LowPoly.new()
+	for i in DOTS_OF_TRAIL + 1:
+		var at := Vector3(0, 0, HEX_EDGE * i / DOTS_OF_TRAIL)
+		model.prism(at, 0.066, 0.066, 0.005, 10, Color(0.8, 0.72, 0.64))
+		model.prism(at + Vector3(0, 0.006, 0), 0.05, 0.05, 0.005, 10, Color.WHITE)
+	return model.build(preload("res://map/models/trail_material.tres"))
 
 
 ## From the middle of a hex of water to the edge towards the player.

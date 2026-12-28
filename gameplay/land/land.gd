@@ -99,6 +99,20 @@ func has_forest(hex: Vector2i) -> bool:
 		return tile.origin == TileDef.Origin.FORESTS and has(tile, hex))
 
 
+## Whether a hex is full of something: a field, a forest, or stones or sand that
+## somebody works.
+func is_covered(hex: Vector2i) -> bool:
+	if _buildings.get_at(hex) != null:
+		return false
+	return tiles.any(func(tile: TileDef) -> bool:
+		match tile.origin:
+			TileDef.Origin.PLANTED, TileDef.Origin.FORESTS:
+				return has(tile, hex)
+			TileDef.Origin.ROCKS, TileDef.Origin.SANDS:
+				return has(tile, hex) and not get_gatherers(tile, hex).is_empty()
+		return false)
+
+
 func plant(tile: TileDef, hex: Vector2i) -> void:
 	set_amount(tile, hex, 0.0)
 	_forget()

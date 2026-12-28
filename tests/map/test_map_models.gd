@@ -120,6 +120,26 @@ func test_bridges_meet_on_a_landing() -> void:
 	layer.free()
 
 
+func test_roads_are_dotted_through_fields() -> void:
+	var game := TestWorld.new().start()
+	var layer: RoadLayer = _show(RoadLayer.new(), game)
+	var middle := Vector2i(3, 0)
+	var field := game.data.tile(&"field")
+	game.settlement.land.clear(middle)
+	_walk(game, [middle + Vector2i(1, 0), middle, middle + Vector2i(-1, 0)])
+	layer._process(0.0)
+	var roads := _count(layer, LandModels.road)
+	check_equal(_count(layer, LandModels.trail), 0, "open land")
+	game.settlement.land.plant(field, middle)
+	layer._process(0.0)
+	check_equal(_count(layer, LandModels.trail), 2, "in and out of the field")
+	check_equal(_count(layer, LandModels.road), roads - 2, "instead of the road")
+	game.settlement.land.clear(middle)
+	layer._process(0.0)
+	check_equal(_count(layer, LandModels.trail), 0, "a road again without the field")
+	layer.free()
+
+
 func _walk(game: TestWorld, way: Array[Vector2i]) -> void:
 	var traffic := Traffic.new()
 	traffic.add_way(way, game.settlement.buildings, 100.0)

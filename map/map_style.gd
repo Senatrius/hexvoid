@@ -22,6 +22,8 @@ class_name MapStyle extends Resource
 
 @export_group("On the land")
 @export var road := Color("c4b08f")
+## Dots where a road runs through fields, trees or stones.
+@export var trail := Color("fff3d6")
 ## Under the town.
 @export var paving := Color("ac9f88")
 @export var tilled := Color("8f7355")
