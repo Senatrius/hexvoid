@@ -3,6 +3,11 @@ class_name PlaceModels
 ## it. Give a landmark its own [member DataDef.map_model] to replace the one here.
 
 const P := preload("res://map/models/map_palette.gd")
+## A few large trees, for landmarks with something else to see between them.
+const TREE_SPOTS: Array[Vector2] = [
+	Vector2(-0.42, -0.3), Vector2(0.38, -0.38), Vector2(-0.02, 0.06), Vector2(-0.4, 0.4),
+	Vector2(0.42, 0.32),
+]
 
 
 static func ruins() -> ArrayMesh:
@@ -45,13 +50,13 @@ static func landmark(definition: LandmarkDef) -> ArrayMesh:
 			model.prism(Vector3(0, 0.73, 0), 0.62, 0.42, 0.32, 8, P.LEAVES)
 			model.prism(Vector3(0, 1.05, 0), 0.42, 0.0, 0.18, 8, P.LEAVES.lightened(0.1))
 		&"wild_orchard":
-			for spot: Vector2 in LandModels.TREE_SPOTS:
+			for spot: Vector2 in TREE_SPOTS:
 				var at := Vector3(spot.x, 0, spot.y)
 				model.prism(at, 0.04, 0.03, 0.2, 5, P.TRUNK)
 				model.prism(at + Vector3(0, 0.18, 0), 0.2, 0.16, 0.2, 6, P.LEAVES.lightened(0.1))
 				model.box(at + Vector3(0.05, 0.36, 0.06), Vector3(0.08, 0.08, 0.08), color)
 		&"petrified_forest":
-			for spot: Vector2 in LandModels.TREE_SPOTS:
+			for spot: Vector2 in TREE_SPOTS:
 				model.prism(Vector3(spot.x, 0, spot.y), 0.08, 0.05, 0.4 + 0.3 * absf(spot.x), 5,
 						P.DARK_STONE)
 		&"standing_stones":
@@ -77,9 +82,10 @@ static func landmark(definition: LandmarkDef) -> ArrayMesh:
 
 
 ## Somebody on foot. The clothes take the colour they get on the map.
+## Small, which makes everything else look large.
 static func person() -> ArrayMesh:
-	return LowPoly.new().prism(Vector3.ZERO, 0.09, 0.05, 0.2, 6, Color.WHITE) \
-			.prism(Vector3(0, 0.2, 0), 0.055, 0.045, 0.09, 6, Color("d9b698")).build()
+	return LowPoly.new().prism(Vector3.ZERO, 0.055, 0.03, 0.12, 6, Color.WHITE) \
+			.prism(Vector3(0, 0.12, 0), 0.034, 0.028, 0.055, 6, Color("d9b698")).build()
 
 
 static func star_piece() -> ArrayMesh:

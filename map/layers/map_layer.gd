@@ -71,6 +71,16 @@ static func get_turn(from: Vector2i, to: Vector2i) -> float:
 	return atan2(way.x, way.z)
 
 
+## Which sides of a hex of water have land behind them, for the opacity of its
+## colour: water_material.gdshader reads one bit for each side from it.
+static func get_shore_mask(hex: Vector2i, is_shore: Callable) -> float:
+	var mask := 0
+	for i in HexMath.NEIGHBOR_OFFSETS.size():
+		if is_shore.call(hex + HexMath.NEIGHBOR_OFFSETS[i]):
+			mask |= 1 << i
+	return mask / 63.0
+
+
 ## Any number, but always the same one for a hex.
 static func vary(hex: Vector2i) -> int:
 	return absi(hash(hex))

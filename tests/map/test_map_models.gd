@@ -140,6 +140,34 @@ func test_roads_are_dotted_through_fields() -> void:
 	layer.free()
 
 
+func test_mountains_stay_low_in_front_of_things() -> void:
+	var mountain := Vector2i(3, 0)
+	var behind := mountain + Vector2i(0, -1)
+	var game := TestWorld.new()
+	for hex: Vector2i in [mountain, mountain + Vector2i(1, 0)]:
+		game.terrain.soil.erase(hex)
+		game.terrain.mountains[hex] = true
+	game.start()
+	var layer: LandLayer = _show(LandLayer.new(), game)
+	check(layer._get_mountain_size(mountain).y > LandLayer.LOW_MOUNTAIN + 0.1, "taller in a range")
+	game.settlement.land.clear(behind)
+	game.put(&"hut", behind)
+	check_near(layer._get_mountain_size(mountain).y, LandLayer.LOW_MOUNTAIN, "a hut behind it")
+	game.settlement.map.revealed.erase(behind)
+	check(layer._get_mountain_size(mountain).y > LandLayer.LOW_MOUNTAIN + 0.1, "nothing known there")
+	layer.free()
+
+
+func test_water_knows_its_shores() -> void:
+	var hex := Vector2i(2, 1)
+	var nowhere := func(_near: Vector2i) -> bool: return false
+	var everywhere := func(_near: Vector2i) -> bool: return true
+	var right := func(near: Vector2i) -> bool: return near == hex + HexMath.NEIGHBOR_OFFSETS[0]
+	check_equal(MapLayer.get_shore_mask(hex, nowhere), 0.0, "open sea")
+	check_equal(MapLayer.get_shore_mask(hex, everywhere), 1.0, "a pond")
+	check_equal(roundi(MapLayer.get_shore_mask(hex, right) * 63.0), 1, "the first bit")
+
+
 func test_the_town_gets_walls_as_it_grows() -> void:
 	var game := TestWorld.new().start()
 	var style: MapStyle = load("res://map/map_style.tres")

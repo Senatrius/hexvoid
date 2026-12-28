@@ -25,5 +25,5 @@ Nothing else is needed, and everything without a model keeps its simple shape.
 **What happens to it**
 - All meshes in the scene are used, with their materials. Animations, lights and scripts are not.
 - Fields and forests are stretched upwards as they grow, so model them fully grown.
-- Forests and mountains are turned a little from hex to hex.
+- Forests and mountains are turned a little from hex to hex. Mountains get up to 1.8 times taller within a range.
 - The ground and water get their colour from `map_style.tres` if their material has "Use as Albedo" on under Vertex Color. Otherwise they keep their own.

@@ -35,7 +35,8 @@ func _add_all() -> void:
 			add(_library.get_plain(LandModels.earth), at(region.hex).translated(
 					Vector3(0, -0.2, 0) if region.kind.is_sea() else Vector3.ZERO))
 		if region.kind.is_sea():
-			add(_library.get_water(), at(region.hex), region.kind.map_color)
+			add(_library.get_water(), at(region.hex),
+					Color(region.kind.map_color, get_shore_mask(region.hex, _is_shore)))
 			continue
 		add(_library.get_ground(), at(region.hex), region.kind.map_color if region.is_scouted
 				else region.kind.map_color.lerp(_style.fog, FOG_STRENGTH))
@@ -46,6 +47,10 @@ func _add_all() -> void:
 	for hex in fog_hexes:
 		add(_library.get_plain(LandModels.fog), at(hex), _style.fog)
 	_add_roads()
+
+
+func _is_shore(hex: Vector2i) -> bool:
+	return _is_seen(hex) and not _world.map.regions[hex].kind.is_sea()
 
 
 func _is_seen(hex: Vector2i) -> bool:

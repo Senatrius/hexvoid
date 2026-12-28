@@ -12,16 +12,16 @@ const DOTS_OF_TRAIL := 3
 const BRIDGE_WIDTH := 0.34
 ## The same for a landing, whose sides are as long as a bridge is wide.
 const LANDING_EDGE := BRIDGE_WIDTH * HEX_EDGE
-const TREE_SPOTS: Array[Vector2] = [
-	Vector2(-0.42, -0.3), Vector2(0.38, -0.38), Vector2(-0.02, 0.06), Vector2(-0.4, 0.4),
-	Vector2(0.42, 0.32),
-]
+## How many trees stand in each ring around the middle of a hex, and how far out. The
+## last ring reaches the edge, so forests next to each other become one.
+const RINGS_OF_TREES: Dictionary[float, int] = {0.0: 1, 0.4: 6, 0.78: 11}
 
 
+## With only a faint line around it, so the land reads as one and not as tiles.
 static func ground() -> ArrayMesh:
 	return LowPoly.new() \
-			.prism(Vector3(0, -0.12, 0), 0.985, 0.985, 0.09, 6, Color(0.82, 0.82, 0.82), HEX_TURN) \
-			.prism(Vector3(0, -0.03, 0), 0.985, 0.95, 0.03, 6, Color(0.93, 0.93, 0.93), HEX_TURN,
+			.prism(Vector3(0, -0.12, 0), 1.0, 1.0, 0.11, 6, Color(0.9, 0.9, 0.9), HEX_TURN) \
+			.prism(Vector3(0, -0.01, 0), 1.0, 0.985, 0.01, 6, Color(0.95, 0.95, 0.95), HEX_TURN,
 					Color.WHITE).build()
 
 
@@ -33,10 +33,19 @@ static func earth() -> ArrayMesh:
 			.prism(Vector3(0, -1.05, 0), 0.8, 0.93, 0.25, 6, Color("5d4e44"), HEX_TURN).build()
 
 
-## Reaches a little further than the hex, so rivers have no seams.
+## Reaches a little further than the hex, so rivers have no seams. Its material needs
+## to know where the shores are, see [method MapLayer.get_shore_mask].
 static func water() -> ArrayMesh:
+	return _water(preload("res://map/models/water_material.tres"))
+
+
+static func ice() -> ArrayMesh:
+	return _water(LowPoly.MATERIAL)
+
+
+static func _water(material: Material) -> ArrayMesh:
 	return LowPoly.new().prism(
-			Vector3(0, -0.3, 0), 1.0, 1.0, 0.14, 6, Color.WHITE, HEX_TURN).build()
+			Vector3(0, -0.3, 0), 1.0, 1.0, 0.14, 6, Color.WHITE, HEX_TURN).build(material)
 
 
 static func fog() -> ArrayMesh:
@@ -80,14 +89,16 @@ static func mountain(variant: int) -> ArrayMesh:
 static func forest(variant: int, are_firs: bool) -> ArrayMesh:
 	var random := _random(variant)
 	var model := LowPoly.new()
-	for spot in TREE_SPOTS:
-		var at := Vector3(spot.x + random.randf_range(-0.08, 0.08), 0,
-				spot.y + random.randf_range(-0.08, 0.08))
-		var size := random.randf_range(0.9, 1.25)
-		if are_firs:
-			add_fir(model, at, size)
-		else:
-			add_tree(model, at, size, random.randf() * TAU)
+	for radius in RINGS_OF_TREES:
+		var count := RINGS_OF_TREES[radius]
+		for i in count:
+			var way := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + random.randf() * 0.5) / count)
+			var at := way * (radius + random.randf_range(-0.06, 0.06))
+			var size := random.randf_range(0.6, 0.95)
+			if are_firs:
+				add_fir(model, at, size)
+			else:
+				add_tree(model, at, size, random.randf() * TAU)
 	return model.build()
 
 
@@ -123,7 +134,7 @@ static func trail() -> ArrayMesh:
 	var model := LowPoly.new()
 	for i in DOTS_OF_TRAIL + 1:
 		var at := Vector3(0, 0, HEX_EDGE * i / DOTS_OF_TRAIL)
-		model.prism(at, 0.066, 0.066, 0.005, 10, Color(0.8, 0.72, 0.64))
+		model.prism(at, 0.066, 0.066, 0.005, 10, Color(0.6, 0.48, 0.37))
 		model.prism(at + Vector3(0, 0.006, 0), 0.05, 0.05, 0.005, 10, Color.WHITE)
 	return model.build(preload("res://map/models/trail_material.tres"))
 
