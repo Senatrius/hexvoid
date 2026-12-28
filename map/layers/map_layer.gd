@@ -65,6 +65,12 @@ static func get_center(hex: Vector2i) -> Vector3:
 	return Vector3(point.x, 0.0, point.y)
 
 
+## Turns the front of something on one hex towards another.
+static func get_turn(from: Vector2i, to: Vector2i) -> float:
+	var way := get_center(to) - get_center(from)
+	return atan2(way.x, way.z)
+
+
 ## Any number, but always the same one for a hex.
 static func vary(hex: Vector2i) -> int:
 	return absi(hash(hex))

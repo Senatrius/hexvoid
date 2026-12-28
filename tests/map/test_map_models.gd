@@ -140,6 +140,28 @@ func test_roads_are_dotted_through_fields() -> void:
 	layer.free()
 
 
+func test_the_town_gets_walls_as_it_grows() -> void:
+	var game := TestWorld.new().start()
+	var style: MapStyle = load("res://map/map_style.tres")
+	var layer: WallLayer = _show(WallLayer.new(), game)
+	var hexes := HexMath.nearest_hexes(TestWorld.CAMP, style.stone_wall_from)
+	for i in range(1, hexes.size()):
+		check_equal(_count(layer, WallModels.palisade) > 0, i >= style.palisade_from,
+				"logs with %d hexes" % i)
+		game.settlement.land.clear(hexes[i])
+		game.put(&"hut", hexes[i])
+		layer._process(0.0)
+	check_equal(_count(layer, WallModels.palisade), 0, "logs make way")
+	var walls := _count(layer, WallModels.stone_wall)
+	check(walls > 0, "for stone")
+	var side: Array = HexOutline.get_sides(game.settlement.buildings.get_town())[0]
+	_walk(game, [side[0], side[1], side[1] * 2 - side[0]])
+	layer._process(0.0)
+	check_equal(_count(layer, WallModels.stone_gate), 1, "a gate for the road")
+	check_equal(_count(layer, WallModels.stone_wall), walls - 1, "in place of a wall")
+	layer.free()
+
+
 func _walk(game: TestWorld, way: Array[Vector2i]) -> void:
 	var traffic := Traffic.new()
 	traffic.add_way(way, game.settlement.buildings, 100.0)

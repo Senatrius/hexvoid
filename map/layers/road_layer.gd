@@ -34,9 +34,9 @@ func _add_road(hex: Vector2i, towards: Vector2i, bridges: Dictionary[Vector2i, A
 		if _settlement.ways.has_bridges():
 			bridges.get_or_add(hex, []).append(towards)
 	elif _settlement.land.is_covered(hex):
-		add(_library.get_plain(LandModels.trail), at(hex, _get_turn(hex, towards)), _style.trail)
+		add(_library.get_plain(LandModels.trail), at(hex, get_turn(hex, towards)), _style.trail)
 	else:
-		add(_library.get_plain(LandModels.road), at(hex, _get_turn(hex, towards)), _style.road)
+		add(_library.get_plain(LandModels.road), at(hex, get_turn(hex, towards)), _style.road)
 
 
 # Straight across, or a landing in the middle with a bridge to every side that is
@@ -44,14 +44,9 @@ func _add_road(hex: Vector2i, towards: Vector2i, bridges: Dictionary[Vector2i, A
 func _add_bridge(hex: Vector2i, sides: Array) -> void:
 	if sides.size() == 2 and sides[0] + sides[1] == hex * 2:
 		for side: Vector2i in sides:
-			add(_library.get_plain(LandModels.bridge), at(hex, _get_turn(hex, side)))
+			add(_library.get_plain(LandModels.bridge), at(hex, get_turn(hex, side)))
 		return
 	add(_library.get_plain(LandModels.landing), at(hex))
 	for near in HexMath.neighbors(hex):
 		add(_library.get_plain(LandModels.bridge_from_landing if sides.has(near)
-				else LandModels.landing_railing), at(hex, _get_turn(hex, near)))
-
-
-static func _get_turn(from: Vector2i, to: Vector2i) -> float:
-	var way := get_center(to) - get_center(from)
-	return atan2(way.x, way.z)
+				else LandModels.landing_railing), at(hex, get_turn(hex, near)))

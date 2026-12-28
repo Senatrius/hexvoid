@@ -29,6 +29,12 @@ class_name MapStyle extends Resource
 @export var tilled := Color("8f7355")
 @export var sprouts := Color("8fa862")
 
+@export_group("Walls")
+## How many hexes a town needs, the camp included, before it gets a wall of logs.
+@export_range(1, 1000, 1, "or_greater") var palisade_from := 6
+## The same for a wall of stone.
+@export_range(1, 1000, 1, "or_greater") var stone_wall_from := 12
+
 @export_group("Markers")
 @export var hovered := Color("ffffff")
 @export var selected := Color("ffc673")

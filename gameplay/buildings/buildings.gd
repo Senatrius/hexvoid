@@ -50,6 +50,15 @@ func is_town(hex: Vector2i) -> bool:
 	return hex == center or (_by_hex.has(hex) and _by_hex[hex].is_in_town)
 
 
+## Set of all hexes that belong to the town.
+func get_town() -> Dictionary[Vector2i, bool]:
+	var town: Dictionary[Vector2i, bool] = {center: true}
+	for hex in _by_hex:
+		if _by_hex[hex].is_in_town:
+			town[hex] = true
+	return town
+
+
 func touches_town(hex: Vector2i) -> bool:
 	return HexMath.neighbors(hex).any(is_town)
 

@@ -25,19 +25,18 @@ func _add_all() -> void:
 			continue
 		_add_shade(building.position)
 		add(_library.get_building(building.definition), at(building.position,
-				_get_turn(building)))
+				_get_building_turn(building)))
 	_project_progress = _get_project_progress()
 	for site in _world.projects.get_sites_in(_settlement.region):
 		_add_project(site)
 
 
 # What stands on a shore faces the water, everything else the player.
-func _get_turn(building: BuildingInstance) -> float:
+func _get_building_turn(building: BuildingInstance) -> float:
 	if building.definition.placement_rules.has(BuildingDef.Placement.SHORE):
 		for near in HexMath.neighbors(building.position):
 			if _map.terrain.water.has(near):
-				var way := get_center(near) - get_center(building.position)
-				return atan2(way.x, way.z)
+				return get_turn(building.position, near)
 	return 0.0
 
 
@@ -48,8 +47,7 @@ func _add_channel(hex: Vector2i) -> void:
 	add(_library.get_plain(LandModels.channel_middle_water), at(hex), color)
 	for near in HexMath.neighbors(hex):
 		if _map.is_open_water(near) or _map.is_channel(near):
-			var way := get_center(near) - get_center(hex)
-			var turn := atan2(way.x, way.z)
+			var turn := get_turn(hex, near)
 			add(_library.get_plain(LandModels.channel_arm), at(hex, turn))
 			add(_library.get_plain(LandModels.channel_arm_water), at(hex, turn), color)
 

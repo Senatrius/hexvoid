@@ -62,9 +62,8 @@ func _add_roads() -> void:
 				if drawn.has(step) or _world.map.get_region(step[0]).kind.is_sea():
 					continue
 				drawn[step] = true
-				var ahead := get_center(step[1]) - get_center(step[0])
-				add(_library.get_plain(LandModels.road), at(step[0], atan2(ahead.x, ahead.z)),
-						_style.road)
+				add(_library.get_plain(LandModels.road),
+						at(step[0], get_turn(step[0], step[1])), _style.road)
 
 
 func _add_settlement(region: WorldRegion) -> void:
