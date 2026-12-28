@@ -1,7 +1,8 @@
 class_name RoadLayer extends MapLayer
 ## Paving under the town, roads and bridges. Through fields, trees and stones a road
 ## is only dotted, so they stay whole. Ways nobody has worn yet aren't
-## drawn: they are just people walking across the land.
+## drawn: they are just people walking across the land. Without bridges, stones show
+## where carriers wade through water.
 
 func _watch() -> void:
 	_connections.add(_map.sight_grew, forget)
@@ -33,6 +34,8 @@ func _add_road(hex: Vector2i, towards: Vector2i, bridges: Dictionary[Vector2i, A
 	if _map.is_open_water(hex):
 		if _settlement.ways.has_bridges():
 			bridges.get_or_add(hex, []).append(towards)
+		else:
+			add(_library.get_plain(LandModels.ford), at(hex, get_turn(hex, towards)), _style.rock)
 	elif _settlement.land.is_covered(hex):
 		add(_library.get_plain(LandModels.trail), at(hex, get_turn(hex, towards)), _style.trail)
 	else:

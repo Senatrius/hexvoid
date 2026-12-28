@@ -141,6 +141,16 @@ static func trail() -> ArrayMesh:
 	return model.build(preload("res://map/models/trail_material.tres"))
 
 
+## The same way through water, as flat stones to step on. Shared like the dots of a
+## [method trail].
+static func ford() -> ArrayMesh:
+	var model := LowPoly.new()
+	for i in DOTS_OF_TRAIL + 1:
+		var at := Vector3(0, -0.2, HEX_EDGE * i / DOTS_OF_TRAIL)
+		model.prism(at, 0.12, 0.1, 0.09, 7, Color(0.9, 0.9, 0.9), 0.0, Color.WHITE)
+	return model.build()
+
+
 ## From the middle of a hex of water to the edge towards the player.
 static func bridge() -> ArrayMesh:
 	return _bridge(0.0, 6)

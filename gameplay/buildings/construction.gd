@@ -47,15 +47,17 @@ func _init(map: RegionMap, buildings: Buildings, land: Land, storage: CampStorag
 
 # --- New buildings ---
 
-## Whether the player can see that a kind of building exists: discovered, what has
-## to stand first does, and everything it costs has been seen before.
+## Whether the player can see that a kind of building exists: discovered, and what has
+## to stand first does. One that no discovery told about only shows once everything it
+## costs has been seen before.
 func is_known(definition: BuildingDef) -> bool:
 	return _discoveries.allow(definition) and not definition.placement_rules.is_empty() \
 			and (definition.needs_project == null
 					or _projects.is_finished(definition.needs_project)) \
 			and (definition.built_after == null or _buildings.count(definition.built_after) > 0) \
-			and _storage.is_known(definition.cost if definition.first_cost.is_empty()
-					else definition.first_cost)
+			and (_is_told_about(definition)
+					or _storage.is_known(definition.cost if definition.first_cost.is_empty()
+							else definition.first_cost))
 
 
 ## Better versions are only reached by rebuilding.
@@ -86,7 +88,14 @@ func get_next_tier(hex: Vector2i) -> BuildingDef:
 	if building == null or building.definition.tier_upgrade == null:
 		return null
 	var next := building.definition.tier_upgrade
-	return next if _discoveries.allow(next) and _storage.is_known(next.cost) else null
+	return next if _discoveries.allow(next) \
+			and (_is_told_about(next) or _storage.is_known(next.cost)) else null
+
+
+## What a better version costs that the settlement never had so far.
+func get_unseen_costs(definition: BuildingDef) -> Array[ResourceDef]:
+	return definition.cost.keys().filter(func(resource: ResourceDef) -> bool:
+		return not _storage.is_known({resource: 1.0}))
 
 
 func can_rebuild(hex: Vector2i) -> bool:
@@ -110,6 +119,12 @@ func rebuild(hex: Vector2i) -> bool:
 	_buildings.rebuild(hex, next)
 	_sight.look_from(_buildings.get_at(hex))
 	return true
+
+
+# Whether the player made a discovery for it, and so will look for it.
+func _is_told_about(definition: BuildingDef) -> bool:
+	return definition.discovery_req.any(func(discovery: DiscoveryDef) -> bool:
+		return not discovery.is_given)
 
 
 # --- Planting ---

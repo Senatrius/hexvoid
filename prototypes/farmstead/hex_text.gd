@@ -41,7 +41,7 @@ func describe(hex: Vector2i, placing: DataDef = null) -> String:
 				hex)
 	if _settlement.map.is_open_water(hex):
 		return _with_wild("Water: %s" % ("carriers cross it on bridges, as fast as on road"
-				if _settlement.ways.has_bridges() else "carriers can wade through, slowly"), hex)
+				if _settlement.ways.has_bridges() else "carriers wade through slowly until there are bridges"), hex)
 	if _settlement.map.terrain.mountains.has(hex):
 		return _describe_mountain(hex)
 	return _describe_land(hex, placing)
@@ -93,6 +93,11 @@ func describe_next_tier(hex: Vector2i) -> String:
 	else:
 		lines.append(next.description)
 	lines.append(CostText.cost(_settlement.construction.prices.get_building_cost(next, hex)))
+	var unseen := PackedStringArray()
+	for resource in _settlement.construction.get_unseen_costs(next):
+		unseen.append(CostText.resource_name(resource))
+	if not unseen.is_empty():
+		lines.append("Not made here yet: %s" % ", ".join(unseen))
 	return "\n".join(lines)
 
 

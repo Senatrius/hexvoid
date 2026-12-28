@@ -57,6 +57,23 @@ func test_rebuilding_keeps_what_belongs_to_the_building() -> void:
 	check(construction.get_next_tier(SITE) == null, "nothing better")
 
 
+func test_what_a_discovery_promises_is_shown_at_once() -> void:
+	_start({&"wood": 60})
+	game.put(&"hut", SITE)
+	var house := game.data.building(&"house")
+	var bar := game.data.resource(&"bar")
+	house.cost[bar] = 5.0
+	check(construction.get_next_tier(SITE) == null, "nobody told about it, and bars are unknown")
+	var metal: DiscoveryDef = game.data.catalog.discoveries[&"metal"]
+	house.discovery_req = [metal]
+	check(construction.get_next_tier(SITE) == null, "not discovered yet")
+	game.give({&"knowledge": 10})
+	game.world.discoveries.make(metal, game.settlement.storage)
+	check_equal(construction.get_next_tier(SITE), house, "shown right after")
+	check_equal(construction.get_unseen_costs(house), [bar] as Array[ResourceDef], "says why not")
+	check(not construction.can_rebuild(SITE), "bars are still needed")
+
+
 func test_planting() -> void:
 	_start({&"grain": 100})
 	var field := game.data.tile(&"field")
