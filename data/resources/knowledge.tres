@@ -9,4 +9,5 @@ gain_method = 1
 storage_scale = 2.0
 id = &"knowledge"
 display_name = "Knowledge"
+description = "What people know and write down. Pays for discoveries"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

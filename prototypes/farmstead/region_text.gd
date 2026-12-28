@@ -40,6 +40,18 @@ static func describe(region: WorldRegion, is_settled := false) -> String:
 	return "\n".join(lines)
 
 
+## What people there live from, or could live from once somebody settles.
+static func describe_callings(world: World, region: WorldRegion) -> String:
+	if not region.is_scouted or not world.expeditions.is_known():
+		return ""
+	var calling := world.callings.get_calling(region.hex)
+	if calling != null:
+		return "\nCalling: %s" % calling.display_name.to_lower()
+	var names := world.callings.get_choices(region.hex).map(
+			func(choice: CallingDef) -> String: return choice.display_name.to_lower())
+	return "" if names.is_empty() else "\nGood land for %s" % " or ".join(names)
+
+
 static func _describe_place(region: WorldRegion) -> String:
 	if not region.has_finds():
 		return region.place.display_name + ". Nothing is left there."

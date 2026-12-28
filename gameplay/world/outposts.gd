@@ -25,17 +25,19 @@ var _rules: OutpostRules
 var _discoveries: Discoveries
 var _scouting: Scouting
 var _modifiers: Modifiers
+var _callings: Callings
 # What can be built where. No kind of region has two.
 var _kinds: Dictionary[RegionDef, OutpostDef] = {}
 
 
 func _init(map: WorldMap, rules: OutpostRules, discoveries: Discoveries, scouting: Scouting,
-		modifiers: Modifiers, kinds: Array) -> void:
+		modifiers: Modifiers, callings: Callings, kinds: Array) -> void:
 	_map = map
 	_rules = rules
 	_discoveries = discoveries
 	_scouting = scouting
 	_modifiers = modifiers
+	_callings = callings
 	for kind: OutpostDef in kinds:
 		for region in kind.regions:
 			_kinds[region] = kind
@@ -130,14 +132,31 @@ func improve(outpost: Outpost, storage: CampStorage) -> bool:
 	return true
 
 
+## Whether an outpost could send everything to [param region] instead.
+func can_redirect(outpost: Outpost, region: Vector2i) -> bool:
+	return outpost.is_built and outpost.home != region and _has_way(outpost.hex, region)
+
+
+## From now on everything goes there. A wagon that is on its way home turns around.
+func redirect(outpost: Outpost, region: Vector2i) -> bool:
+	if not can_redirect(outpost, region):
+		return false
+	outpost.home = region
+	if outpost.is_homeward:
+		outpost.journey = _make_journey(outpost.hex, region)
+	changed.emit()
+	return true
+
+
 # --- What it comes to ---
 
 func get_gathered_per_minute(outpost: Outpost) -> float:
-	return outpost.definition.per_minute * _rules.get_improvement(outpost.level)
+	return outpost.definition.per_minute * _rules.get_improvement(outpost.level) \
+			* _callings.get_outpost_factor(outpost.home, outpost.definition)
 
 
 func get_load(outpost: Outpost) -> float:
-	return _get_load(outpost.definition, outpost.level)
+	return _get_load(outpost.definition, outpost.level, outpost.home)
 
 
 ## What arrives at home in the long run. A long way limits it to what the wagon takes.
@@ -149,8 +168,8 @@ func get_delivered_per_minute(outpost: Outpost) -> float:
 ## The same for one that isn't built yet.
 func get_expected_per_minute(region: WorldRegion, from: Vector2i) -> float:
 	var definition := get_kind(region)
-	return minf(definition.per_minute,
-			_get_load(definition, 0) / _get_round_trip_minutes(from, region.hex))
+	return minf(definition.per_minute * _callings.get_outpost_factor(from, definition),
+			_get_load(definition, 0, from) / _get_round_trip_minutes(from, region.hex))
 
 
 ## Also for time away.
@@ -218,9 +237,10 @@ func _arrive(outpost: Outpost, world: World) -> void:
 		outpost.journey = _make_journey(outpost.home, outpost.hex)
 
 
-func _get_load(definition: OutpostDef, level: int) -> float:
+func _get_load(definition: OutpostDef, level: int, home: Vector2i) -> float:
 	return _rules.wagon_load * definition.gathers.storage_scale * _rules.get_improvement(level) \
-			* _modifiers.get_factor(ModifierDef.Stat.WAGON_LOAD)
+			* _modifiers.get_factor(ModifierDef.Stat.WAGON_LOAD) \
+			* _callings.get_outpost_factor(home, definition)
 
 
 func _has_way(from: Vector2i, to: Vector2i) -> bool:

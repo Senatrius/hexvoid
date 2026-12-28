@@ -8,4 +8,5 @@ gain_method = 1
 storage_scale = 1.0
 id = &"tools"
 display_name = "Tools"
+description = "For workers, for new buildings and for whoever leaves home"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

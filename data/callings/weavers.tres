@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CallingDef" format=3 uid="uid://cm8hxlo2sb1j"]
+
+[ext_resource type="Script" uid="uid://bv3cwfh7cequj" path="res://data/_definitions/calling_def.gd" id="1_calling_"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="3_hot"]
+[ext_resource type="Resource" uid="uid://bh8sphmwlldu5" path="res://data/regions/desert.tres" id="4_desert"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
+[ext_resource type="Resource" uid="uid://caek7m6l5x66v" path="res://data/outposts/cotton_farm.tres" id="6_cotton_f"]
+[ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="7_outpost_"]
+[ext_resource type="Resource" uid="uid://bku1es0032mgs" path="res://data/production/weaver.tres" id="new_weaver"]
+
+[sub_resource type="Resource" id="Resource_speed"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = 1.0
+targets = Array[StringName]([&"weaver"])
+
+[sub_resource type="Resource" id="Resource_price"]
+script = ExtResource("2_modifier")
+stat = 13
+amount = -0.9
+targets = Array[StringName]([&"weaver"])
+
+[resource]
+script = ExtResource("1_calling_")
+regions = Array[ExtResource("5_region_d")]([ExtResource("3_hot"), ExtResource("4_desert")])
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price")])
+outposts = Array[ExtResource("7_outpost_")]([ExtResource("6_cotton_f")])
+workshop = ExtResource("new_weaver")
+id = &"weavers"
+display_name = "Weavers"
+description = "Cotton farms bring twice as much here. Weaver's workshops cost a tenth and work twice as fast"
+map_color = Color(0.5, 0.5, 0.72, 1)

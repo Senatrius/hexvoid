@@ -21,6 +21,7 @@ var specialities: Dictionary[StringName, SpecialityDef] = {}
 var places: Dictionary[StringName, PlaceDef] = {}
 var guards: Dictionary[StringName, GuardDef] = {}
 var outposts: Dictionary[StringName, OutpostDef] = {}
+var callings: Dictionary[StringName, CallingDef] = {}
 
 
 static func load_all() -> Catalog:
@@ -74,7 +75,7 @@ func add(def: DataDef) -> void:
 			[LandmarkDef, landmarks], [TravellerDef, travellers],
 			[SkyEventDef, sky_events], [ProjectDef, projects], [RegionDef, regions],
 			[SpecialityDef, specialities], [PlaceDef, places],
-			[GuardDef, guards], [OutpostDef, outposts]]:
+			[GuardDef, guards], [OutpostDef, outposts], [CallingDef, callings]]:
 		if is_instance_of(def, kind[0]):
 			kind[1][def.id] = def
 

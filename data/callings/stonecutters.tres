@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CallingDef" format=3 uid="uid://bafat0nl4i1og"]
+
+[ext_resource type="Script" uid="uid://bv3cwfh7cequj" path="res://data/_definitions/calling_def.gd" id="1_calling_"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Resource" uid="uid://bpso7hyl040fa" path="res://data/regions/mountains.tres" id="3_mountain"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="4_region_d"]
+[ext_resource type="Resource" uid="uid://b71uxtgxnn01e" path="res://data/outposts/marble_quarry.tres" id="5_marble_q"]
+[ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="6_outpost_"]
+[ext_resource type="Resource" uid="uid://c3syfr7sjdplk" path="res://data/production/stonecutter.tres" id="new_stonecutter"]
+
+[sub_resource type="Resource" id="Resource_speed"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = 1.0
+targets = Array[StringName]([&"stonecutter", &"brickworks", &"kiln"])
+
+[sub_resource type="Resource" id="Resource_price"]
+script = ExtResource("2_modifier")
+stat = 13
+amount = -0.9
+targets = Array[StringName]([&"stonecutter", &"brickworks", &"kiln"])
+
+[resource]
+script = ExtResource("1_calling_")
+regions = Array[ExtResource("4_region_d")]([ExtResource("3_mountain")])
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price")])
+outposts = Array[ExtResource("6_outpost_")]([ExtResource("5_marble_q")])
+workshop = ExtResource("new_stonecutter")
+id = &"stonecutters"
+display_name = "Stonecutters"
+description = "Marble quarries bring twice as much here. Stonecutter's yards and brick kilns cost a tenth and work twice as fast"
+map_color = Color(0.7, 0.72, 0.8, 1)

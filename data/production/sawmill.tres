@@ -48,6 +48,7 @@ level_price = 10.0
 production = SubResource("Resource_s3qqf")
 id = &"sawmill"
 display_name = "Sawmill"
+description = "Saws wood into planks"
 map_color = Color(0.52535546, 0.52572757, 0.46167892, 1)
 map_symbol = "Sm"
 discovery_req = Array[ExtResource("4_4u53m")]([ExtResource("5_o80c8")])

@@ -11,7 +11,9 @@ static func get_hint(world: World, placing: DataDef) -> String:
 				"Orange marks what its workers can reach. " if placing is BuildingDef
 				and placing.gathering != null else ""]
 	var opening := _get_opening_hint(world) if world.current.region == World.HOME \
-			else _get_settler_hint(world.current)
+			else _get_settler_hint(world)
+	if opening.is_empty():
+		opening = _get_calling_hint(world)
 	return _get_later_hint(world) if opening.is_empty() else opening
 
 
@@ -36,10 +38,27 @@ static func _get_opening_hint(world: World) -> String:
 
 
 # Settlers know what to do, but not what this land allows.
-static func _get_settler_hint(settlement: Settlement) -> String:
+static func _get_settler_hint(world: World) -> String:
+	var settlement := world.current
+	if world.callings.get_calling(settlement.region) == null \
+			and not world.callings.get_choices(settlement.region).is_empty():
+		return "What will people here live from? Click the camp and pick a calling on the right."
 	return "" if not settlement.buildings.get_workplaces().is_empty() \
 			else "Your settlers have arrived. Give them work: a farmstead, a lumber yard, hunters " \
 			+ "or fishers, whatever this land allows. The World button leads back home."
+
+
+# A calling is nothing without its workshop, and settlers may lack what that takes.
+static func _get_calling_hint(world: World) -> String:
+	var settlement := world.current
+	var calling := world.callings.get_calling(settlement.region)
+	if calling == null or not settlement.construction.is_known(calling.workshop) \
+			or settlement.buildings.get_all().any(func(building: BuildingInstance) -> bool:
+				return calling.workshop.leads_to(building.definition)):
+		return ""
+	return "%s need a %s: %s. Wagons from home can bring what is missing." % [
+			calling.display_name, calling.workshop.display_name.to_lower(),
+			CostText.cost(settlement.construction.prices.get_building_cost(calling.workshop))]
 
 
 static func _get_later_hint(world: World) -> String:
@@ -61,4 +80,41 @@ static func _get_later_hint(world: World) -> String:
 		return "With tools, someone could explore the caves in the mountains. Build outward to find some."
 	if not settlement.construction.get_rebuildable_hexes().is_empty():
 		return "You can rebuild one of your buildings into something better."
-	return "The land is yours. Click fields and bright trees to speed them up."
+	return _get_goal_hint(world)
+
+
+# The discovery that is closest, and what it still takes.
+static func _get_goal_hint(world: World) -> String:
+	var storage := world.current.storage
+	var goal: DiscoveryDef
+	var most := -1.0
+	for discovery in world.discoveries.get_all():
+		if not world.discoveries.is_revealed(discovery) \
+				or not world.discoveries.is_available(discovery):
+			continue
+		var share := _get_share(world.discoveries.get_cost(discovery), storage)
+		if share > most:
+			goal = discovery
+			most = share
+	if goal == null:
+		return "The land is yours. Research and better buildings have no end%s." % (
+				", and the World button shows what is still out there"
+				if world.scouting.is_gate_open() else "")
+	var cost := world.discoveries.get_cost(goal)
+	var missing: Dictionary[ResourceDef, float] = {}
+	var is_too_much := false
+	for resource in cost:
+		var lack := cost[resource] - storage.get_amount(resource.id)
+		if lack > 0.0:
+			missing[resource] = lack
+		is_too_much = is_too_much or cost[resource] > storage.get_capacity(resource)
+	return "Next discovery: %s. Still missing: %s.%s" % [goal.display_name,
+			CostText.cost(missing), " That takes bigger stores." if is_too_much else ""]
+
+
+# How much of the scarcest part is there.
+static func _get_share(cost: Dictionary[ResourceDef, float], storage: CampStorage) -> float:
+	var share := 1.0
+	for resource in cost:
+		share = minf(share, storage.get_amount(resource.id) / cost[resource])
+	return share

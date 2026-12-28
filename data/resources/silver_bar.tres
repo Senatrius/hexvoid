@@ -8,5 +8,5 @@ gain_method = 1
 storage_scale = 1.0
 tags = Array[int]([3])
 id = &"silver_bar"
-display_name = "Silver Bar"
+display_name = "Silver bar"
 description = "Shines like nothing else"

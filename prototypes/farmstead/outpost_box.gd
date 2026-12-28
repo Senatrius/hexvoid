@@ -3,6 +3,8 @@ class_name OutpostBox extends VBoxContainer
 
 signal built(region: WorldRegion)
 signal improved(outpost: Outpost)
+## Everything it gathers should come to the settlement on screen.
+signal redirected(outpost: Outpost)
 
 const OBSTACLE_TEXTS: Dictionary[Outposts.Obstacle, String] = {
 	Outposts.Obstacle.UNKNOWN_LAND: "Nobody has been there yet. Scouts have to go first.",
@@ -15,6 +17,7 @@ const OBSTACLE_TEXTS: Dictionary[Outposts.Obstacle, String] = {
 }
 
 var action_button := Button.new()
+var redirect_button := Button.new()
 
 var _region: WorldRegion
 var _outpost: Outpost
@@ -27,14 +30,16 @@ func _init() -> void:
 	for label: Label in [_about, _overview]:
 		label.add_theme_font_size_override("font_size", 14)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	action_button.focus_mode = Control.FOCUS_NONE
-	action_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for button: Button in [action_button, redirect_button]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	redirect_button.pressed.connect(func() -> void: redirected.emit(_outpost))
 	action_button.pressed.connect(func() -> void:
 		if _outpost == null:
 			built.emit(_region)
 		else:
 			improved.emit(_outpost))
-	for control: Control in [_about, action_button, _overview]:
+	for control: Control in [_about, action_button, redirect_button, _overview]:
 		add_child(control)
 
 
@@ -50,6 +55,8 @@ func refresh(world: World, region: WorldRegion) -> void:
 		_refresh_outpost(world)
 	else:
 		_refresh_plan(world)
+	redirect_button.visible = _outpost != null \
+			and world.outposts.can_redirect(_outpost, world.current.region)
 	_overview.text = _describe_all(world)
 
 
@@ -83,7 +90,11 @@ func _refresh_outpost(world: World) -> void:
 			% [_outpost.definition.display_name, _outpost.level + 1,
 			CostText.amount(outposts.get_gathered_per_minute(_outpost)), goods,
 			CostText.amount(outposts.get_delivered_per_minute(_outpost))] \
-			+ "home.\n\nWaiting there: %s. %s" % [CostText.amount(_outpost.waiting), _describe_wagon()]
+			+ "%s.\n\nWaiting there: %s. %s" % [
+			world.get_settlement_name(world.get_settlement(_outpost.home)),
+			CostText.amount(_outpost.waiting), _describe_wagon()]
+	redirect_button.text = "Send everything to %s from now on" \
+			% world.get_settlement_name(world.current)
 	var rules := world.catalog.rules.outposts
 	action_button.text = "Improve it: %s%% more, for %s\nLevel %d: another %s%%" % [
 			CostText.percent(rules.improve_share), CostText.cost(outposts.get_improve_cost(_outpost)),

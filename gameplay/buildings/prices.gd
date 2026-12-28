@@ -28,7 +28,7 @@ func get_building_cost(definition: BuildingDef,
 			cost[resource] /= 1.0 + _modifiers.get_sum(ModifierDef.Stat.BUILDING_WOOD)
 	for later in definition.later_costs:
 		Amounts.add(cost, later.resource, later.get_amount(owned))
-	return _discounted(cost, hex)
+	return _discounted(cost, definition, hex)
 
 
 ## The price follows the average number of tiles per building that gathers them, so
@@ -38,10 +38,10 @@ func get_tile_cost(tile: TileDef, hex := RegionMap.NOWHERE) -> Dictionary[Resour
 	# The first one was there from the start.
 	var tiles_per_gatherer := maxf(_land.get_hexes(tile).size() - 1.0, 0.0) / gatherers
 	return _discounted(Amounts.times(tile.cost, pow(tile.cost_growth, tiles_per_gatherer)
-			* pow(tile.cost_growth_per_gatherer, gatherers - 1)), hex)
+			* pow(tile.cost_growth_per_gatherer, gatherers - 1)), tile, hex)
 
 
-func _discounted(cost: Dictionary[ResourceDef, float],
+func _discounted(cost: Dictionary[ResourceDef, float], definition: DataDef,
 		hex: Vector2i) -> Dictionary[ResourceDef, float]:
 	return Amounts.rounded_up(Amounts.times(cost,
-			_modifiers.get_factor(ModifierDef.Stat.BUILD_PRICE, null, hex)))
+			_modifiers.get_factor(ModifierDef.Stat.BUILD_PRICE, definition, hex)))

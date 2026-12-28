@@ -8,5 +8,5 @@ gain_method = 1
 storage_scale = 1.0
 tags = Array[int]([3])
 id = &"lens"
-display_name = "Lens"
+display_name = "Lenses"
 description = "Glass ground to a curve, backed with silver"

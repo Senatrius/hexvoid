@@ -14,12 +14,14 @@ signal demolish_confirmed
 signal recipe_picked(recipe: RecipeDef)
 signal offer_accepted(visit: Visit)
 signal traveller_sent_away(visit: Visit)
+signal calling_picked(calling: CallingDef)
 signal project_delivered(share: float)
 signal project_given_up
 
 var _description := Label.new()
 var _project := ProjectSection.new()
 var _market := MarketSection.new()
+var _calling := CallingSection.new()
 var _staff_row := StepperRow.new()
 var _recipe_choice := OptionButton.new()
 var _improve_button := Button.new()
@@ -42,6 +44,8 @@ func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 	_market.accepted.connect(offer_accepted.emit)
 	_market.sent_away.connect(traveller_sent_away.emit)
 	add_child(_market)
+	_calling.picked.connect(calling_picked.emit)
+	add_child(_calling)
 
 	_staff_row.added.connect(worker_added.emit)
 	_staff_row.removed.connect(worker_removed.emit)
@@ -86,6 +90,10 @@ func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> v
 	_market.visible = building != null and building.definition.stalls > 0
 	if _market.visible:
 		_market.refresh(world)
+	_calling.visible = building != null and hex == settlement.buildings.center \
+			and not world.callings.get_choices(settlement.region).is_empty()
+	if _calling.visible:
+		_calling.refresh(world)
 	_refresh_workers(settlement, building)
 	_refresh_recipes(settlement, building)
 	_refresh_route(world, building)

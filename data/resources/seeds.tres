@@ -9,4 +9,5 @@ storage_scale = 1.0
 tags = Array[int]([3])
 id = &"seeds"
 display_name = "Seeds"
+description = "Picked from the best grain. They make fields better"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

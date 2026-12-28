@@ -8,6 +8,6 @@ gain_method = 1
 storage_scale = 1.0
 tags = Array[int]([2])
 id = &"brick"
-display_name = "Brick"
+display_name = "Bricks"
 description = "Solid, sturdy material for advanced building construction"
 metadata/_custom_type_script = "uid://byabai1exl6mu"

@@ -34,6 +34,9 @@ ExtResource("new_planks"): 500.0
 travel_food = Dictionary[ExtResource("5_resource"), float]({
 ExtResource("6_bread"): 100.0
 })
+calling_change_cost = Dictionary[ExtResource("5_resource"), float]({
+ExtResource("8_knowledg"): 20000.0
+})
 founding_cost = Dictionary[ExtResource("5_resource"), float]({
 ExtResource("new_planks"): 25000.0,
 ExtResource("new_brick"): 25000.0,

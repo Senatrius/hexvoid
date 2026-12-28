@@ -27,6 +27,7 @@ cost_growth = 1.5
 id = &"watchtower"
 discovery_req = Array[ExtResource("6_fxp3w")]([ExtResource("new_prospecting")])
 display_name = "Watchtower"
+description = "Shows more of the land around it"
 map_color = Color(0.4084535, 0.74191254, 0.6425885, 1)
 map_symbol = "Wt"
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

@@ -49,6 +49,7 @@ level_price = 10.0
 production = SubResource("Resource_s3qqf")
 id = &"workshop"
 display_name = "Workshop"
+description = "Makes tools"
 map_color = Color(0.6979369, 0.45275927, 0.33823562, 1)
 map_symbol = "Ws"
 metadata/_custom_type_script = "uid://cf3ue7dv5ea7u"

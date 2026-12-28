@@ -8,5 +8,5 @@ gain_method = 1
 storage_scale = 1.0
 tags = Array[int]([3])
 id = &"iron_bar"
-display_name = "Iron Bar"
+display_name = "Iron bar"
 description = "Strong metal for tools and buildings"

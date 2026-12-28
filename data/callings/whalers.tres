@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CallingDef" format=3 uid="uid://c5x5hv1obr7w"]
+
+[ext_resource type="Script" uid="uid://bv3cwfh7cequj" path="res://data/_definitions/calling_def.gd" id="1_calling_"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="3_temperat"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="4_region_d"]
+[ext_resource type="Resource" uid="uid://c7viyp7jnospb" path="res://data/outposts/whaling_station.tres" id="5_whaling_"]
+[ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="6_outpost_"]
+[ext_resource type="Resource" uid="uid://c5hbjofvi6t8k" path="res://data/production/glassworks.tres" id="new_glassworks"]
+
+[sub_resource type="Resource" id="Resource_speed"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = 1.0
+targets = Array[StringName]([&"glassworks", &"workshop", &"manufactory", &"factory"])
+
+[sub_resource type="Resource" id="Resource_price"]
+script = ExtResource("2_modifier")
+stat = 13
+amount = -0.9
+targets = Array[StringName]([&"glassworks", &"workshop", &"manufactory", &"factory"])
+
+[resource]
+script = ExtResource("1_calling_")
+regions = Array[ExtResource("4_region_d")]([ExtResource("3_temperat")])
+only_by_sea = true
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price")])
+outposts = Array[ExtResource("6_outpost_")]([ExtResource("5_whaling_")])
+workshop = ExtResource("new_glassworks")
+id = &"whalers"
+display_name = "Whalers"
+description = "Whaling stations bring twice as much here. Glassworks and workshops of every kind cost a tenth and work twice as fast"
+map_color = Color(0.45, 0.6, 0.72, 1)

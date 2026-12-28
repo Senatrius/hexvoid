@@ -157,6 +157,8 @@ func _connect_world_map() -> void:
 		_after(_world.outposts.build(region, _world)))
 	_world_screen.outpost_improved.connect(func(outpost: Outpost) -> void:
 		_after(_world.outposts.improve(outpost, _settlement.storage)))
+	_world_screen.outpost_redirected.connect(func(outpost: Outpost) -> void:
+		_after(_world.outposts.redirect(outpost, _settlement.region)))
 	_world_screen.wagon_built.connect(func() -> void:
 		_after(_world.wagons.build(_settlement.storage)))
 	_world_screen.route_opened.connect(
@@ -206,6 +208,8 @@ func _connect_right_panel() -> void:
 	_building_section.traveller_sent_away.connect(func(visit: Visit) -> void:
 		_world.visits.send_away(visit)
 		_refresh())
+	_building_section.calling_picked.connect(func(calling: CallingDef) -> void:
+		_after(_world.callings.take_up(calling, _settlement)))
 	_building_section.project_delivered.connect(func(share: float) -> void:
 		_after(_world.projects.deliver_from(_settlement.storage, share)))
 	_building_section.project_given_up.connect(func() -> void:

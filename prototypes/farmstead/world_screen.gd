@@ -15,6 +15,7 @@ signal explorers_called_home
 signal attack_ordered
 signal outpost_built(region: WorldRegion)
 signal outpost_improved(outpost: Outpost)
+signal outpost_redirected(outpost: Outpost)
 signal closed
 
 const PANEL_WIDTH := 320.0
@@ -88,6 +89,7 @@ func setup(view: WorldMapView) -> void:
 	add_child(_fight_box)
 	_outpost_box.built.connect(outpost_built.emit)
 	_outpost_box.improved.connect(outpost_improved.emit)
+	_outpost_box.redirected.connect(outpost_redirected.emit)
 	_explorer_box.sent.connect(explorers_sent.emit)
 	_explorer_box.redirected.connect(explorers_redirected.emit)
 	_explorer_box.called_home.connect(explorers_called_home.emit)
@@ -148,7 +150,8 @@ func refresh(world: World) -> void:
 	_details_label.text = "Click a region to see what is known about it.\n\n" \
 			+ "Move: WASD or middle mouse\nZoom: mouse wheel" if _selected == null \
 			else RegionText.describe(
-					_selected, _world.get_settlement(_selected.hex) != null)
+					_selected, _world.get_settlement(_selected.hex) != null) \
+					+ RegionText.describe_callings(_world, _selected)
 	# Buttons are shown in one go: hiding one for a moment would cancel a click on it.
 	_visit_button.visible = _selected != null and _world.current.region != _selected.hex \
 			and _world.get_settlement(_selected.hex) != null

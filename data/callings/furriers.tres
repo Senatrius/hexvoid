@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CallingDef" format=3 uid="uid://qsgy1lvtd648"]
+
+[ext_resource type="Script" uid="uid://bv3cwfh7cequj" path="res://data/_definitions/calling_def.gd" id="1_calling_"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="3_cold"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="4_frozen"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
+[ext_resource type="Resource" uid="uid://bj61ayqcjej8i" path="res://data/outposts/trapper_camp.tres" id="6_trapper_"]
+[ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="7_outpost_"]
+[ext_resource type="Resource" uid="uid://t7ge1a4rmnug" path="res://data/production/tannery.tres" id="new_tannery"]
+
+[sub_resource type="Resource" id="Resource_speed"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = 1.0
+targets = Array[StringName]([&"tannery", &"armoury"])
+
+[sub_resource type="Resource" id="Resource_price"]
+script = ExtResource("2_modifier")
+stat = 13
+amount = -0.9
+targets = Array[StringName]([&"tannery", &"armoury"])
+
+[resource]
+script = ExtResource("1_calling_")
+regions = Array[ExtResource("5_region_d")]([ExtResource("3_cold"), ExtResource("4_frozen")])
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price")])
+outposts = Array[ExtResource("7_outpost_")]([ExtResource("6_trapper_")])
+workshop = ExtResource("new_tannery")
+id = &"furriers"
+display_name = "Furriers"
+description = "Trapper camps bring twice as much here. Tanneries and armouries cost a tenth and work twice as fast"
+map_color = Color(0.55, 0.42, 0.32, 1)

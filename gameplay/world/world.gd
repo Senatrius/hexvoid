@@ -26,6 +26,7 @@ var scouting: Scouting
 var expeditions: Expeditions
 var wagons: Wagons
 var trade: TradeRoutes
+var callings: Callings
 var outposts: Outposts
 var explorers: Explorers
 ## Those that have been brought home.
@@ -54,8 +55,9 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
 			wagons)
 	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons)
+	callings = Callings.new(map, catalog.rules.world, discoveries, catalog.callings.values())
 	outposts = Outposts.new(map, catalog.rules.outposts, discoveries, scouting, _modifiers,
-			catalog.outposts.values())
+			callings, catalog.outposts.values())
 	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
 			scouting, outposts, bonuses, _modifiers, [catalog.get_weapons(), catalog.get_armour()])
 
@@ -141,6 +143,7 @@ func to_save_data() -> Dictionary:
 		"expeditions": expeditions.to_save_data(),
 		"wagons": wagons.to_save_data(),
 		"trade": trade.to_save_data(),
+		"callings": callings.to_save_data(),
 		"outposts": outposts.to_save_data(),
 		"explorers": explorers.to_save_data(),
 		"relics": relics.map(func(relic: PlaceDef) -> String: return String(relic.id)),
@@ -174,6 +177,7 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 		world._add_settlement(saved.region, TerrainMap.from_save_data(saved.terrain),
 				StartingLayout.from_save_data(saved.layout, all_data)) \
 				.load_save_data(saved, all_data)
+	world.callings.load_save_data(data.get("callings", {}), world.settlements, all_data)
 	var looked_at := world.get_settlement(data.get("current", HOME))
 	if looked_at != null:
 		world.current = looked_at

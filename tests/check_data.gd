@@ -9,6 +9,10 @@ extends SceneTree
 const DATA_FOLDER := "res://data"
 ## What bonuses can be for besides ids, see BuildingDef.get_groups.
 const GROUPS: Array[StringName] = [&"home", &"gathering", &"production"]
+## Kinds that players meet in lists, so each has to say what it is for.
+const DESCRIBED: Array[StringName] = [&"ResourceDef", &"BuildingDef", &"DiscoveryDef",
+		&"ResearchDef", &"ProjectDef", &"RegionDef", &"SpecialityDef", &"OutpostDef",
+		&"CallingDef", &"PlaceDef", &"LandmarkDef"]
 
 var _problems := 0
 # By kind and id, the file that has it.
@@ -55,6 +59,8 @@ func _check_file(path: String) -> void:
 		_check_names(path, resource)
 	if &"modifiers" in resource:
 		_check_modifiers(path, resource)
+	if _get_kind(resource) in DESCRIBED:
+		_check_description(path, resource)
 	match _get_kind(resource):
 		&"RecipeDef":
 			_check_recipe(path, resource)
@@ -110,6 +116,11 @@ func _check_names(path: String, def: Resource) -> void:
 		_report(path, "has the same id as %s" % _ids[key])
 	else:
 		_ids[key] = path
+
+
+func _check_description(path: String, def: Resource) -> void:
+	if (def.get(&"description") as String).strip_edges().is_empty():
+		_report(path, "has no description")
 
 
 func _check_recipe(path: String, recipe: Resource) -> void:

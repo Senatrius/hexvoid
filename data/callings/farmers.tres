@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="CallingDef" format=3 uid="uid://dqxhy82348cu4"]
+
+[ext_resource type="Script" uid="uid://bv3cwfh7cequj" path="res://data/_definitions/calling_def.gd" id="1_calling_"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="3_temperat"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="4_hot"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
+[ext_resource type="Resource" uid="uid://dlqudq3dsbewu" path="res://data/production/mill.tres" id="new_mill"]
+
+[sub_resource type="Resource" id="Resource_speed"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = 1.0
+targets = Array[StringName]([&"farmstead", &"estate", &"mill", &"windmill", &"seed_house", &"nursery"])
+
+[sub_resource type="Resource" id="Resource_price"]
+script = ExtResource("2_modifier")
+stat = 13
+amount = -0.9
+targets = Array[StringName]([&"farmstead", &"estate", &"mill", &"windmill", &"seed_house", &"nursery"])
+
+[sub_resource type="Resource" id="Resource_growth"]
+script = ExtResource("2_modifier")
+stat = 0
+amount = 1.0
+targets = Array[StringName]([&"grain_field"])
+
+[resource]
+script = ExtResource("1_calling_")
+regions = Array[ExtResource("5_region_d")]([ExtResource("3_temperat"), ExtResource("4_hot")])
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price"), SubResource("Resource_growth")])
+workshop = ExtResource("new_mill")
+id = &"farmers"
+display_name = "Farmers"
+description = "Fields grow twice as fast. Farms, mills and seed houses cost a tenth and work twice as fast. Enough to feed other settlements"
+map_color = Color(0.8, 0.7, 0.35, 1)
