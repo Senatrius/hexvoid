@@ -25,6 +25,38 @@ func test_models_fit_on_a_hex() -> void:
 				"%s stays on its hex" % definition.id)
 
 
+func test_yards_fit_on_a_hex_and_differ() -> void:
+	for definition: BuildingDef in Catalog.load_all().buildings.values():
+		var looks: Dictionary[PackedVector3Array, bool] = {}
+		for variant in ModelLibrary.VARIANTS:
+			var yard := library.get_yard(definition, variant)
+			if yard == null:
+				continue
+			var points: PackedVector3Array = \
+					yard.parts[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			looks[points] = true
+			for near in HexMath.NEIGHBOR_OFFSETS:
+				var way := MapLayer.get_center(near).normalized()
+				check(Array(points).all(func(point: Vector3) -> bool:
+					return point.dot(way) < LandModels.HEX_EDGE), "%s keeps within" % definition.id)
+		check(looks.size() != 1, "%s doesn't always look the same" % definition.id)
+
+
+func test_a_model_of_its_own_has_no_yard() -> void:
+	var definition := BuildingDef.new()
+	definition.id = &"hut"
+	check(library.get_yard(definition, 0) != null, "the simple shape has one")
+	definition.map_model = PackedScene.new()
+	check(library.get_yard(definition, 0) == null, "a model brings its own")
+
+
+func test_models_can_be_moved_and_resized() -> void:
+	var model := LowPoly.new()
+	model.place = Transform3D(Basis.from_scale(Vector3(2, 1, 1)), Vector3(3, 0, 0))
+	var box := model.box(Vector3.ZERO, Vector3.ONE, Color.WHITE).build().get_aabb()
+	check(box.is_equal_approx(AABB(Vector3(2, 0, -0.5), Vector3(2, 1, 1))), "twice as wide, aside")
+
+
 func test_faces_look_outwards() -> void:
 	var mesh := LowPoly.new().box(Vector3.ZERO, Vector3.ONE, Color.WHITE).build()
 	var arrays := mesh.surface_get_arrays(0)

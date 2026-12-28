@@ -3,6 +3,8 @@ class_name BuildingLayer extends MapLayer
 
 ## How much of a project has to be done before it is drawn again.
 const PROJECT_STEP := 0.01
+## Buildings in the town are turned up to twice this far to either side.
+const CROOKED := 0.05
 
 var _project_progress := 0.0
 
@@ -24,11 +26,21 @@ func _add_all() -> void:
 			_add_channel(building.position)
 			continue
 		_add_shade(building.position)
-		add(_library.get_building(building.definition), at(building.position,
-				_get_building_turn(building)))
+		_add_building(building)
 	_project_progress = _get_project_progress()
 	for site in _world.projects.get_sites_in(_settlement.region):
 		_add_project(site)
+
+
+func _add_building(building: BuildingInstance) -> void:
+	var number := vary(building.position)
+	var place := at(building.position, _get_building_turn(building))
+	var yard := _library.get_yard(building.definition, number)
+	if yard != null:
+		# Nobody builds perfectly straight.
+		place = place.rotated_local(Vector3.UP, (number / 11 % 5 - 2) * CROOKED)
+		add(yard, place)
+	add(_library.get_building(building.definition), place)
 
 
 # What stands on a shore faces the water, everything else the player.

@@ -18,6 +18,16 @@ func get_building(definition: DataDef) -> MapModel:
 	return _find(definition, definition.map_model, BuildingModels.build.bind(definition))
 
 
+## What stands around a building, or null if nothing does. A model somebody made
+## brings its own. [param variant] can be any number.
+func get_yard(definition: DataDef, variant: int) -> MapModel:
+	if definition.map_model != null or not YardModels.has(definition.id):
+		return null
+	var number := variant % VARIANTS
+	return _find("yard %s %d" % [definition.id, number], null,
+			YardModels.build.bind(definition.id, number))
+
+
 func get_landmark(definition: LandmarkDef) -> MapModel:
 	return _find(definition, definition.map_model, PlaceModels.landmark.bind(definition))
 

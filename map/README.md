@@ -23,6 +23,7 @@ Nothing else is needed, and everything without a model keeps its simple shape.
 - A great project is drawn once, around the hex the player picked.
 
 **What happens to it**
+- The small things around a building (`models/yard_models.gd`) only go with the simple shapes. Your own model brings its own.
 - All meshes in the scene are used, with their materials. Animations, lights and scripts are not.
 - Fields and forests are stretched upwards as they grow, so model them fully grown.
 - Forests and mountains are turned a little from hex to hex. Mountains get up to 1.8 times taller within a range.

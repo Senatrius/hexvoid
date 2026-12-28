@@ -5,6 +5,9 @@ class_name LowPoly extends RefCounted
 
 const MATERIAL := preload("res://map/models/low_poly_material.tres")
 
+## Moves, turns or resizes everything added from now on.
+var place := Transform3D.IDENTITY
+
 var _surface := SurfaceTool.new()
 # A point inside the shape being made. Faces look away from it.
 var _inside := Vector3.ZERO
@@ -115,12 +118,12 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void
 
 func _triangle(a: Vector3, b: Vector3, c: Vector3, color: Color) -> void:
 	# Godot shows the side from which the corners run clockwise.
-	var normal := (c - a).cross(b - a).normalized()
-	var corners := [a, b, c]
-	if normal.dot((a + b + c) / 3.0 - _inside) < 0.0:
+	var corners: Array[Vector3] = [place * a, place * b, place * c]
+	var normal := (corners[2] - corners[0]).cross(corners[1] - corners[0]).normalized()
+	if normal.dot((corners[0] + corners[1] + corners[2]) / 3.0 - place * _inside) < 0.0:
 		normal = -normal
-		corners = [a, c, b]
-	for corner: Vector3 in corners:
+		corners = [corners[0], corners[2], corners[1]]
+	for corner in corners:
 		_surface.set_color(color)
 		_surface.set_normal(normal)
 		_surface.add_vertex(corner)

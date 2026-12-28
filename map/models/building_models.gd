@@ -8,6 +8,8 @@ const P := preload("res://map/models/map_palette.gd")
 ## The shape for a building, or a plain house in its colour if it has none yet.
 static func build(definition: DataDef) -> ArrayMesh:
 	var model := LowPoly.new()
+	if YardModels.has(definition.id):
+		model.place = YardModels.BUILDING
 	match definition.id:
 		&"center", &"camp", &"camp_tools", &"camp_fire", &"camp_shelters":
 			_camp(model, definition.id)

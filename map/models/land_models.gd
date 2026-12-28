@@ -53,10 +53,12 @@ static func fog() -> ArrayMesh:
 			Vector3(0, -0.3, 0), 0.985, 0.95, 0.2, 6, Color.WHITE, HEX_TURN).build()
 
 
-## Lies on the ground and covers the whole hex.
+## Lies on the ground and covers the whole hex, so a town or farmland next to more of
+## it becomes one. Has the same faint line around it as the ground.
 static func paving() -> ArrayMesh:
 	return LowPoly.new().prism(
-			Vector3.ZERO, 0.95, 0.94, 0.012, 6, Color.WHITE, HEX_TURN).build()
+			Vector3.ZERO, 1.0, 0.985, 0.012, 6, Color(0.95, 0.95, 0.95), HEX_TURN,
+			Color.WHITE).build()
 
 
 ## The soft darkness around the foot of things, which makes them sit on the ground.
