@@ -110,6 +110,12 @@ func get_output_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef
 			* _speed.get_speed(building) / get_recipe(building).seconds)
 
 
+## What that uses up.
+func get_input_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef, float]:
+	return Amounts.times(get_recipe(building).input, building.worker_count * 60.0
+			* _speed.get_speed(building) / get_recipe(building).seconds)
+
+
 # --- Saving ---
 
 func to_save_data() -> Dictionary:

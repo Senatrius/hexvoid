@@ -118,6 +118,13 @@ func get_share(definition: BuildingDef) -> float:
 	return total / definition.upkeep.size()
 
 
+## What can fill in for a resource.
+func get_stand_ins(resource: ResourceDef) -> Array[ResourceDef]:
+	var result: Array[ResourceDef] = []
+	result.assign(_stand_ins.get(resource, []))
+	return result
+
+
 ## What has been short lately.
 func get_missing() -> Array[ResourceDef]:
 	return _shares.keys().filter(

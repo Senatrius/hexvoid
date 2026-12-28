@@ -18,6 +18,7 @@ var buildings: Buildings
 var storage: CampStorage
 var land: Land
 var workforce: Workforce
+var trends: StockTrends
 var heating: Heating
 var land_works: LandWorks
 var sight: Sight
@@ -55,6 +56,7 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	storage = CampStorage.new(buildings, map, projects, modifiers, region, rules.storage)
 	land = Land.new(catalog.tiles.values(), map, buildings, modifiers)
 	workforce = Workforce.new(buildings, storage, modifiers, rules.workers)
+	trends = StockTrends.new(storage, workforce)
 	heating = Heating.new(map, buildings, modifiers, rules.homes)
 	upkeep = Upkeep.new(buildings, storage, workforce, heating, modifiers, catalog)
 	land_works = LandWorks.new(map, buildings, upkeep, projects, region)
@@ -65,7 +67,7 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	production = Production.new(
 			buildings, storage, stores, upkeep, work_speed, modifiers, discoveries)
 	steady_income = SteadyIncome.new(buildings, storage)
-	goods = BuildingGoods.new(mining, production)
+	goods = BuildingGoods.new(gathering, mining, production)
 	roads = Roads.new(map.lasting_roads, rules.transport)
 	ways = Ways.new(map, buildings, land, roads, modifiers, goods, rules.transport)
 	production.recipe_changed.connect(ways.forget)
@@ -107,6 +109,7 @@ func tick(delta: float) -> void:
 	carriers.tick(delta)
 	production.tick(delta)
 	steady_income.tick(delta)
+	trends.tick(delta)
 
 
 ## One click on a hex: grows a field or forest, or works in a building.
@@ -131,6 +134,7 @@ func to_save_data() -> Dictionary:
 		"storage": storage.to_save_data(),
 		"land": land.to_save_data(),
 		"workforce": workforce.to_save_data(),
+		"trends": trends.to_save_data(),
 		"upkeep": upkeep.to_save_data(),
 		"land_works": land_works.to_save_data(),
 		"stores": stores.to_save_data(),
@@ -155,6 +159,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	storage.load_save_data(data.storage)
 	land.load_save_data(data.land)
 	workforce.load_save_data(data.workforce)
+	trends.load_save_data(data.get("trends", {}))
 	upkeep.load_save_data(data.upkeep, catalog)
 	land_works.load_save_data(data.get("land_works", {}), catalog)
 	stores.load_save_data(data.stores, catalog)

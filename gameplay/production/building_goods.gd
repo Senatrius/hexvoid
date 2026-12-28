@@ -1,11 +1,13 @@
 class_name BuildingGoods extends RefCounted
 ## What goes into a building and what comes out of it, whatever kind it is.
 
+var _gathering: Gathering
 var _mining: Mining
 var _production: Production
 
 
-func _init(mining: Mining, production: Production) -> void:
+func _init(gathering: Gathering, mining: Mining, production: Production) -> void:
+	_gathering = gathering
 	_mining = mining
 	_production = production
 
@@ -22,6 +24,15 @@ func get_products(building: BuildingInstance) -> Array[ResourceDef]:
 		for tile in definition.gathering.resource_tiles:
 			products.append_array(tile.yields.keys())
 	return products
+
+
+## As long as it lacks nothing and its carrier keeps up.
+func get_output_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef, float]:
+	if building.definition.production != null:
+		return _production.get_output_per_minute(building)
+	if building.definition.is_mine():
+		return _mining.get_output_per_minute(building)
+	return _gathering.get_output_per_minute(building)
 
 
 func get_ingredients(building: BuildingInstance) -> Array[ResourceDef]:

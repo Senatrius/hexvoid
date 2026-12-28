@@ -2,6 +2,9 @@ class_name Workforce extends RefCounted
 ## The workers of a settlement: how many there are, where they live and which
 ## building they are assigned to.
 
+## Someone started or stopped working somewhere.
+signal assigned
+
 ## All workers, whether they are assigned somewhere or not.
 var count := 0
 
@@ -88,6 +91,7 @@ func assign(building: BuildingInstance) -> bool:
 	if building == null or not building.definition.has_workers() or get_idle_count() <= 0:
 		return false
 	building.add_worker()
+	assigned.emit()
 	return true
 
 
@@ -95,6 +99,7 @@ func unassign(building: BuildingInstance) -> bool:
 	if building == null or building.worker_count == 0:
 		return false
 	building.remove_worker()
+	assigned.emit()
 	return true
 
 

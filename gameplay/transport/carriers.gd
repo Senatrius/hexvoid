@@ -52,6 +52,15 @@ func get_carried_per_minute(hex: Vector2i) -> float:
 			if way.exists() else 0.0
 
 
+## The part of what a building makes per minute that gets to the camp.
+func get_delivered_per_minute(building: BuildingInstance,
+		made: Dictionary[ResourceDef, float]) -> Dictionary[ResourceDef, float]:
+	if not building.needs_carrier():
+		return made
+	return Amounts.times(made, minf(1.0, get_carried_per_minute(building.position)
+			/ maxf(Amounts.total(made), 0.000001)))
+
+
 ## The way a carrier is on now.
 func get_way(hex: Vector2i) -> Ways.Way:
 	return _ways.get_way_to_target(hex) if get_carrier(hex).is_to_target \

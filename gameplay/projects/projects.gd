@@ -99,7 +99,7 @@ func deliver_from(storage: CampStorage, share := 1.0) -> bool:
 		if current == null or current.stage != stage:
 			break
 		var taken := deliver(resource, storage.get_amount(resource.id) * share)
-		storage.add(resource.id, -taken)
+		storage.pay({resource: taken})
 		did_deliver = did_deliver or taken > 0.0
 	return did_deliver
 

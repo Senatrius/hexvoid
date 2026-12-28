@@ -50,6 +50,7 @@ func _run(seconds: float, max_steps: int) -> void:
 	_settlement.land.tick(seconds)
 	_settlement.land_works.tick(seconds)
 	_settlement.roads.settle(traffic, seconds)
+	_settlement.trends.start_again()
 
 
 # --- Roads ---
@@ -78,12 +79,7 @@ func _get_carried_per_second(building: BuildingInstance) -> float:
 
 
 func _get_made_per_second(building: BuildingInstance) -> float:
-	var definition := building.definition
-	if definition.production != null:
-		return Amounts.total(_settlement.production.get_output_per_minute(building)) / 60.0
-	if definition.is_mine():
-		return Amounts.total(_settlement.mining.get_output_per_minute(building)) / 60.0
-	return Amounts.total(_settlement.gathering.get_output_per_minute(building)) / 60.0
+	return Amounts.total(_settlement.goods.get_output_per_minute(building)) / 60.0
 
 
 # --- Gathering ---

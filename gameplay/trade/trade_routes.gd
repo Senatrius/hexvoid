@@ -71,7 +71,7 @@ func close(route: TradeRoute, world: World) -> void:
 	if not routes.has(route):
 		return
 	routes.erase(route)
-	world.get_settlement(route.from).storage.store(route.resource, route.cargo)
+	world.get_settlement(route.from).storage.unload(route.resource, route.cargo)
 	changed.emit()
 
 
@@ -165,7 +165,7 @@ func _leave(route: TradeRoute, world: World) -> bool:
 	var way := _get_way(route.from, route.to)
 	if way.is_empty():
 		return false
-	world.get_settlement(route.from).storage.take(route.resource.id, amount)
+	world.get_settlement(route.from).storage.pay({route.resource: amount})
 	route.cargo = amount
 	route.wagons_out = route.wagons
 	route.is_returning = false
@@ -176,7 +176,7 @@ func _leave(route: TradeRoute, world: World) -> bool:
 # What the target has no room for any more comes back.
 func _arrive(route: TradeRoute, world: World) -> void:
 	var here := world.get_settlement(route.from if route.is_returning else route.to)
-	route.cargo -= here.storage.store(route.resource, route.cargo)
+	route.cargo -= here.storage.unload(route.resource, route.cargo)
 	if route.is_returning:
 		route.journey = null
 		route.is_returning = false

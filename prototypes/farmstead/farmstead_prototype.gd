@@ -32,6 +32,7 @@ var _world_screen := WorldScreen.new()
 var _notice_box := NoticeBox.new()
 var _traveller_badge := TravellerBadge.new()
 var _sky_view := SkyView.new()
+var _needs_list := NeedsList.new()
 var _test_speed := TestSpeed.new()
 # To whatever is on screen now.
 var _connections := Connections.new()
@@ -222,6 +223,11 @@ func _connect_right_panel() -> void:
 	_building_section.project_given_up.connect(func() -> void:
 		_world.projects.abandon(_settlement.storage)
 		_refresh())
+	_needs_list.place_picked.connect(_go_to)
+	_needs_list.work_given.connect(func() -> void:
+		_after(_needs_list.give_work() > 0)
+		_needs_list.refresh())
+	$Hud.add_child(_needs_list)
 	_traveller_badge.pressed.connect(_go_to_market)
 	$Hud.add_child(_traveller_badge)
 	_sky_view.star_clicked.connect(func() -> void: _after(_world.sky.catch_star(_world)))
@@ -313,6 +319,7 @@ func _look_at(settlement: Settlement) -> void:
 	_connections.add(settlement.landmark_found, _notice_box.show_landmark)
 	_known_hex_count = 0
 	_selected_hex = null
+	_needs_list.show_world(_world, _catalog.rules.workers)
 	_notice_box.hide()
 	_world_screen.close()
 	_map_view.show_world(_world)
@@ -660,6 +667,7 @@ func _refresh_panels() -> void:
 	var left := _panel.custom_minimum_size.x if _panel.visible else 0.0
 	var right := view_size.x - (
 			_craft_panel.custom_minimum_size.x if _craft_panel.visible else 0.0)
+	_needs_list.position = Vector2(left + 12.0, 48.0)
 	_traveller_badge.place(Vector2(right, view_size.y))
 	_sky_view.set_free_area(Rect2(left, 0.0, right - left, view_size.y))
 
@@ -769,10 +777,14 @@ func _describe_settlement() -> String:
 func _go_to_market() -> void:
 	for building in _settlement.buildings.get_all():
 		if building.definition.stalls > 0:
-			_stop_choosing()
-			_select(building.position)
-			_center_on(building.position)
+			_go_to(building.position)
 			return
+
+
+func _go_to(hex: Vector2i) -> void:
+	_stop_choosing()
+	_select(hex)
+	_center_on(hex)
 
 
 func _center_on_settlement() -> void:

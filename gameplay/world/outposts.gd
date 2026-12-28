@@ -230,7 +230,7 @@ func _arrive(outpost: Outpost, world: World) -> void:
 		outpost.is_built = true
 		changed.emit()
 	elif outpost.is_homeward:
-		world.get_settlement(outpost.home).storage.store(
+		world.get_settlement(outpost.home).storage.unload(
 				outpost.definition.gathers, outpost.cargo)
 		outpost.cargo = 0.0
 		outpost.is_homeward = false

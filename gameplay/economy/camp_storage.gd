@@ -8,6 +8,9 @@ var region: Vector2i
 var known: Dictionary[StringName, bool] = {}
 ## Those it has had at least once. Settlers know more from where they came from.
 var stocked: Dictionary[StringName, bool] = {}
+## What the player spent, as less than 0.0, and what wagons brought or took, all
+## added up. Not saved: only how it changes matters, see [StockTrends].
+var left_out: Dictionary[StringName, float] = {}
 
 var _buildings: Buildings
 var _projects: Projects
@@ -63,6 +66,23 @@ func store(resource: ResourceDef, amount: float) -> float:
 	return added
 
 
+## The same for a wagon load, which only comes now and then.
+func unload(resource: ResourceDef, amount: float) -> float:
+	var before := get_amount(resource.id)
+	var stored := store(resource, amount)
+	_leave_out(resource, get_amount(resource.id) - before)
+	return stored
+
+
+## For everything the player decides to spend, and for loading wagons.
+func pay(cost: Dictionary[ResourceDef, float]) -> bool:
+	if not super(cost):
+		return false
+	for resource in cost:
+		_leave_out(resource, -cost[resource])
+	return true
+
+
 func store_all(amounts: Dictionary[ResourceDef, float]) -> void:
 	for resource in amounts:
 		store(resource, amounts[resource])
@@ -80,6 +100,10 @@ func load_save_data(data: Dictionary) -> void:
 	# In older saves both are the same.
 	for id: StringName in data.get("stocked", data.known):
 		stocked[id] = true
+
+
+func _leave_out(resource: ResourceDef, amount: float) -> void:
+	left_out[resource.id] = left_out.get(resource.id, 0.0) + amount
 
 
 func _get_free_space(resource: ResourceDef) -> float:
