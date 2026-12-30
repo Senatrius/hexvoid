@@ -15,7 +15,7 @@ class Memory:
 	var goodwill := 0
 
 ## How far around a guide's hex is shown.
-const GUIDE_SIGHT := 2
+const GUIDE_SIGHT := 5
 ## Each point of goodwill makes prices this share better, or worse below zero.
 const GOODWILL_PRICE_STEP := 0.06
 const MAX_GOODWILL := 5

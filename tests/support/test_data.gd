@@ -294,6 +294,7 @@ func _add_rules() -> void:
 	rules.transport = TransportRules.new()
 	rules.transport.carrier_load = 10
 	rules.transport.carrier_speed = 1.0
+	rules.transport.store_loads = 4
 	rules.transport.road_wear = 5.0
 	rules.exploration = ExplorationRules.new()
 	rules.exploration.camp_sight = 6

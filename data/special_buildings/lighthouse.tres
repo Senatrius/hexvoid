@@ -14,7 +14,7 @@
 [resource]
 script = ExtResource("2_u4jd2")
 tier = 2
-reveal_radius = 5
+reveal_radius = 12
 placement_rules = Array[int]([4, 1])
 cost = Dictionary[ExtResource("1_4fkl8"), float]({
 ExtResource("2_nm63k"): 350000.0,

@@ -204,10 +204,17 @@ func _describe_carrier(hex: Vector2i) -> String:
 	var way := _settlement.ways.get_way_to_camp(hex)
 	if not way.exists():
 		return "No way to the camp: goods pile up, then work stops"
-	return "Carrier: %.1f s to the camp, up to %s per minute\nWaiting: %s of %s" % [
-			way.seconds, CostText.amount(_settlement.carriers.get_carried_per_minute(hex)),
+	var carried := _settlement.carriers.get_carried_per_minute(hex)
+	var text := "Carrier: %.1f s to the camp, up to %s per minute\nWaiting: %s of %s" % [
+			way.seconds, CostText.amount(carried),
 			CostText.amount(_settlement.stores.get_total(hex)),
 			CostText.amount(_settlement.stores.get_capacity())]
+	var made := Amounts.total(
+			_settlement.goods.get_output_per_minute(_settlement.buildings.get_at(hex)))
+	if made > carried:
+		text += "\nThe carrier can't keep up. Better roads, faster carriers or bigger " \
+				+ "loads bring more"
+	return text
 
 
 # --- Land ---

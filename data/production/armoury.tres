@@ -22,7 +22,7 @@ recipes = Array[ExtResource("10_recipe_d")]([ExtResource("7_bronze_a"), ExtResou
 [resource]
 script = ExtResource("1_building")
 tier = 1
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([0])
 cost = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_grain"): 120000.0,

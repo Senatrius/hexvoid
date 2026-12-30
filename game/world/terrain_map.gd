@@ -11,10 +11,9 @@ const CLIMATE_ORDER: Array[Climate] = [
 	Climate.FREEZING, Climate.COLD, Climate.TEMPERATE, Climate.HOT, Climate.SCORCHING,
 ]
 
-const NOISE_FREQUENCY := 0.1
-## Cold mountains use finer noise, so they break the land into small pieces
-## instead of a few large ranges.
-const COLD_MOUNTAIN_FREQUENCY := 0.35
+## The lower, the larger forests, mountain ranges and plains get. At 0.05 there is room
+## between them for a town or a place of work with everything around it.
+const NOISE_FREQUENCY := 0.05
 ## How strongly forests prefer good soil. 0.0 ignores soil completely.
 const FOREST_SOIL_PULL := 0.6
 ## Shares of each band's hexes, so every map has the same amount of each.
@@ -69,7 +68,6 @@ static func generate(all_hexes: Array[Vector2i], map_seed: int,
 	var map := TerrainMap.new()
 	map.climates = bands_of_climate
 	var height := _sample_noise(all_hexes, map_seed + 2)
-	var fine_height := _sample_noise(all_hexes, map_seed + 3, COLD_MOUNTAIN_FREQUENCY)
 	var fertility := _sample_noise(all_hexes, map_seed)
 	var tree_cover := _sample_noise(all_hexes, map_seed + 1)
 	for hex in all_hexes:
@@ -81,8 +79,7 @@ static func generate(all_hexes: Array[Vector2i], map_seed: int,
 	# Place every mountain before classifying adjacent ground, including across
 	# temperature-band borders. This avoids order-dependent rocky edges.
 	for climate in map.climates:
-		var mountain_noise := fine_height if climate == Climate.COLD else height
-		map._fill_mountains(bands[climate], shares[climate], mountain_noise)
+		map._fill_mountains(bands[climate], shares[climate], height)
 	if has_water:
 		map._add_water(all_hexes, height)
 	for climate in map.climates:
@@ -226,11 +223,11 @@ static func _split_into_bands(hexes: Array[Vector2i],
 	return bands
 
 
-static func _sample_noise(hexes: Array[Vector2i], noise_seed: int,
-		frequency := NOISE_FREQUENCY) -> Dictionary[Vector2i, float]:
+static func _sample_noise(hexes: Array[Vector2i],
+		noise_seed: int) -> Dictionary[Vector2i, float]:
 	var noise := FastNoiseLite.new()
 	noise.seed = noise_seed
-	noise.frequency = frequency
+	noise.frequency = NOISE_FREQUENCY
 	var values: Dictionary[Vector2i, float] = {}
 	for hex in hexes:
 		values[hex] = noise.get_noise_2dv(HexMath.to_pixel(hex, 1.0))

@@ -7,6 +7,8 @@ class_name Roads extends RefCounted
 
 ## Hexes or steps became road or stopped being road.
 signal changed
+## The same for hexes only, so carriers may walk differently now.
+signal hexes_changed
 
 ## How often roads nobody uses are checked for fading.
 const FADING_SECONDS := 5.0
@@ -57,16 +59,14 @@ func get_wear(hex: Vector2i) -> float:
 func wear(traffic: Traffic) -> void:
 	var has_new_hexes := _wear_down(traffic.hexes, _hex_wear, roads)
 	var has_new_steps := _wear_down(traffic.steps, _step_wear, steps)
-	if has_new_hexes or has_new_steps:
-		changed.emit()
+	_tell(has_new_hexes, has_new_steps)
 
 
 ## Turns roads nobody walks any more back into land. Cheap enough to call often.
 func fade_unused_roads() -> void:
 	var has_lost_hexes := _fade(roads, _hex_wear, lasting_roads)
 	var has_lost_steps := _fade(steps, _step_wear, _lasting_steps)
-	if has_lost_hexes or has_lost_steps:
-		changed.emit()
+	_tell(has_lost_hexes, has_lost_steps)
 
 
 ## For time away: adds the roads that this traffic would have worn by the end.
@@ -74,7 +74,7 @@ func fade_unused_roads() -> void:
 func pave(per_second: Traffic, seconds: float) -> void:
 	_add_worn(_hex_wear.get_settled(per_second.hexes, seconds, clock), roads)
 	_add_worn(_step_wear.get_settled(per_second.steps, seconds, clock), steps)
-	changed.emit()
+	_tell(true, true)
 
 
 ## For time away: wear moves towards where this traffic would keep it.
@@ -90,7 +90,7 @@ func settle(per_second: Traffic, seconds: float) -> void:
 	steps.clear()
 	steps.merge(_lasting_steps)
 	_add_worn(walked, steps)
-	changed.emit()
+	_tell(true, true)
 
 
 func to_save_data() -> Dictionary:
@@ -107,6 +107,13 @@ func load_save_data(data: Dictionary) -> void:
 		roads[hex] = true
 	for step: Vector4i in data.get("steps", []):
 		steps[step] = true
+
+
+func _tell(have_hexes_changed: bool, have_steps_changed: bool) -> void:
+	if have_hexes_changed:
+		hexes_changed.emit()
+	if have_hexes_changed or have_steps_changed:
+		changed.emit()
 
 
 # --- The same for hexes and steps ---

@@ -19,7 +19,7 @@ second_deposit_share = 0.25
 [resource]
 script = ExtResource("10_7w1ex")
 tier = 2
-reveal_radius = 2
+reveal_radius = 4
 placement_rules = Array[int]([2])
 cost = Dictionary[ExtResource("1_c0x84"), float]({
 ExtResource("2_0fwr7"): 63000.0,

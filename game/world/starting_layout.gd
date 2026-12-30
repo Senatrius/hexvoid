@@ -7,22 +7,30 @@ const FIELD_MIN_DISTANCE := 2
 const FIELD_MAX_DISTANCE := 3
 ## How far the camp may be from the middle of the map, so there is something to
 ## discover in every direction.
-const SETTLEMENT_MAX_DISTANCE := 4
+const SETTLEMENT_MAX_DISTANCE := 10
 ## Trees that must stand this close to the camp, for the first lumber camp.
-const TREE_MAX_DISTANCE := 3
+const TREE_MAX_DISTANCE := 4
 const MIN_TREES := 3
+## Open land that must be within reach of the camp without crossing water or mountains,
+## so a town has somewhere to grow: this many hexes of the 61 within this distance.
+const ROOM_DISTANCE := 4
+const MIN_ROOM := 40
 ## Water comes this close to the camp, if the land allows it.
 const WATER_MAX_DISTANCE := 5
 ## The first ruins can be seen from the camp, the others have to be found.
 const FIRST_RUIN_DISTANCE := 4
 const RUIN_COUNT := 5
-const RUIN_SPACING := 7
-const CAVE_COUNT := 10
+## They help at the start, so they aren't too far off.
+const RUIN_MAX_DISTANCE := 25
+const RUIN_SPACING := 10
+const CAVE_COUNT := 20
+## So they aren't all in one corner of the same mountains.
+const CAVE_SPACING := 3
 ## Caves have to be looked for, so none is in the first view.
-const CAVE_MIN_DISTANCE := 5
+const CAVE_MIN_DISTANCE := 7
 ## Landmarks are found by exploring, never in the first view of the camp.
-const LANDMARK_MIN_DISTANCE := 6
-const LANDMARK_SPACING := 5
+const LANDMARK_MIN_DISTANCE := 9
+const LANDMARK_SPACING := 8
 
 var settlement_hex: Vector2i
 ## NOWHERE on land where no field grows.
@@ -68,27 +76,32 @@ static func _make(terrain: TerrainMap, layout_seed: int, catalog: Catalog,
 	for hex in _shuffled(open_hexes, rng):
 		if layout.ruins.size() >= RUIN_COUNT:
 			break
-		if HexMath.distance(hex, layout.settlement_hex) > FIRST_RUIN_DISTANCE \
+		var distance := HexMath.distance(hex, layout.settlement_hex)
+		if distance > FIRST_RUIN_DISTANCE and distance <= RUIN_MAX_DISTANCE \
 				and layout.ruins.keys().all(func(ruin: Vector2i) -> bool:
 					return HexMath.distance(hex, ruin) >= RUIN_SPACING):
 			layout.ruins[hex] = true
 
-	_fill_caves(layout, terrain, minerals, mandatory, rng)
-	_place_landmarks(layout, terrain, catalog.landmarks.values(), landmark_count, rng)
+	var reachable := _find_reachable(terrain, layout.settlement_hex)
+	_fill_caves(layout, terrain, reachable, minerals, mandatory, rng)
+	_place_landmarks(layout, terrain, reachable, catalog.landmarks.values(), landmark_count, rng)
 	return layout
 
 
-# Trying camps in random order finds one that has a usable field in range. Harsh land
-# may have none, or no trees, so it makes do with less until something fits.
+# Trying camps in random order finds one that has room to grow and a usable field in
+# range. Harsh land may lack that, or trees, so it makes do with less until something
+# fits.
 func _place_camp(terrain: TerrainMap, open_hexes: Array[Vector2i], field: TileDef,
 		rng: RandomNumberGenerator) -> void:
 	var hexes := _with_water_first(terrain, _shuffled(open_hexes, rng))
-	for wants: Array in [[true, true], [true, false], [false, true], [false, false]]:
+	for wants: Array in [[true, true, true], [true, true, false], [false, true, true],
+			[true, false, false], [false, false, false]]:
 		for hex in hexes:
 			if HexMath.distance(hex, Vector2i.ZERO) <= SETTLEMENT_MAX_DISTANCE \
 					and _count_open_neighbors(terrain, hex) >= 3 \
-					and (not wants[1] or _count_trees_near(terrain, hex) >= MIN_TREES) \
-					and _try_camp(terrain, hex, open_hexes, field, wants[0], rng):
+					and (not wants[2] or _count_trees_near(terrain, hex) >= MIN_TREES) \
+					and (not wants[0] or _count_room(terrain, hex) >= MIN_ROOM) \
+					and _try_camp(terrain, hex, open_hexes, field, wants[1], rng):
 				return
 	# Not even open ground near the middle: the closest there is.
 	hexes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
@@ -123,9 +136,11 @@ func _try_camp(terrain: TerrainMap, camp: Vector2i, open_hexes: Array[Vector2i],
 
 
 static func _place_landmarks(layout: StartingLayout, terrain: TerrainMap,
-		kinds: Array[LandmarkDef], count: int, rng: RandomNumberGenerator) -> void:
+		reachable: Dictionary[Vector2i, bool], kinds: Array[LandmarkDef],
+		count: int, rng: RandomNumberGenerator) -> void:
 	var left := kinds.filter(func(kind: LandmarkDef) -> bool: return kind.weight > 0.0)
-	var hexes := _shuffled(terrain.soil.keys(), rng)
+	var hexes := _shuffled(terrain.soil.keys().filter(func(hex: Vector2i) -> bool:
+		return reachable.has(hex)), rng)
 	while layout.landmarks.size() < count and not left.is_empty():
 		var weights := PackedFloat32Array(left.map(
 				func(kind: LandmarkDef) -> float: return kind.weight))
@@ -193,11 +208,13 @@ static func _find_old_road(layout: StartingLayout, terrain: TerrainMap, start: V
 # certain distance of the camp, so finding them never takes forever. Chance fills the
 # other caves with any of [param minerals].
 static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
-		minerals: Array[ResourceDef], mandatory: Array[ResourceDef],
-		rng: RandomNumberGenerator) -> void:
+		reachable: Dictionary[Vector2i, bool], minerals: Array[ResourceDef],
+		mandatory: Array[ResourceDef], rng: RandomNumberGenerator) -> void:
 	if minerals.is_empty():
 		return
-	var free := _shuffled(terrain.mountains.keys(), rng)
+	# Deep inside a mountain range, no carrier could ever get to them.
+	var free := _shuffled(terrain.mountains.keys().filter(func(hex: Vector2i) -> bool:
+		return _touches(reachable, hex)), rng)
 	var weights := PackedFloat32Array()
 	for mineral in minerals:
 		# Some are only found where something special put them, and there they are common.
@@ -217,15 +234,23 @@ static func _fill_caves(layout: StartingLayout, terrain: TerrainMap,
 		layout.deposits[hex] = contents[i]
 
 
-# The first one of [param free] outside the first view and within the limit. If there
-# is none, the nearest to the camp.
+# The first one of [param free] outside the first view, within the limit and away from
+# other caves. If there is none, one next to other caves will do, or the nearest to the
+# camp.
 static func _pick_cave(layout: StartingLayout, free: Array[Vector2i], limit: int) -> Vector2i:
+	var fitting := free.filter(func(hex: Vector2i) -> bool:
+		var distance := HexMath.distance(hex, layout.settlement_hex)
+		return distance >= CAVE_MIN_DISTANCE and (limit == 0 or distance <= limit))
+	for hex in fitting:
+		if layout.deposits.keys().all(func(other: Vector2i) -> bool:
+				return HexMath.distance(hex, other) >= CAVE_SPACING):
+			return hex
+	if not fitting.is_empty():
+		return fitting[0]
 	var nearest := free[0]
 	for hex in free:
-		var distance := HexMath.distance(hex, layout.settlement_hex)
-		if distance >= CAVE_MIN_DISTANCE and (limit == 0 or distance <= limit):
-			return hex
-		if distance < HexMath.distance(nearest, layout.settlement_hex):
+		if HexMath.distance(hex, layout.settlement_hex) \
+				< HexMath.distance(nearest, layout.settlement_hex):
 			nearest = hex
 	return nearest
 
@@ -274,6 +299,35 @@ static func _with_water_first(terrain: TerrainMap, hexes: Array[Vector2i]) -> Ar
 static func _count_trees_near(terrain: TerrainMap, center: Vector2i) -> int:
 	return HexMath.hexes_in_range(center, TREE_MAX_DISTANCE).filter(
 			func(hex: Vector2i) -> bool: return terrain.forests.has(hex)).size()
+
+
+static func _touches(hexes: Dictionary[Vector2i, bool], hex: Vector2i) -> bool:
+	return HexMath.neighbors(hex).any(func(near: Vector2i) -> bool: return hexes.has(near))
+
+
+# Set of all hexes someone can walk to from the camp, through water if need be.
+static func _find_reachable(terrain: TerrainMap, camp: Vector2i) -> Dictionary[Vector2i, bool]:
+	var reached: Dictionary[Vector2i, bool] = {camp: true}
+	var open: Array[Vector2i] = [camp]
+	while not open.is_empty():
+		for near in HexMath.neighbors(open.pop_back()):
+			if not reached.has(near) and (terrain.soil.has(near) or terrain.water.has(near)):
+				reached[near] = true
+				open.append(near)
+	return reached
+
+
+# Open hexes that can be reached from the camp without leaving open land.
+static func _count_room(terrain: TerrainMap, camp: Vector2i) -> int:
+	var reached: Dictionary[Vector2i, bool] = {camp: true}
+	var open: Array[Vector2i] = [camp]
+	while not open.is_empty():
+		for near in HexMath.neighbors(open.pop_back()):
+			if not reached.has(near) and HexMath.distance(camp, near) <= ROOM_DISTANCE \
+					and terrain.soil.has(near) and not terrain.forests.has(near):
+				reached[near] = true
+				open.append(near)
+	return reached.size()
 
 
 static func _count_open_neighbors(terrain: TerrainMap, hex: Vector2i) -> int:

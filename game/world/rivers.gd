@@ -2,18 +2,18 @@ class_name Rivers extends RefCounted
 ## Finds where water runs: from the mountains downhill, joining other rivers on the
 ## way, until it leaves the map. Where it gathers in a hollow, there is a lake.
 
-const COUNT := 4
+const COUNT := 5
 ## Water rises next to mountains, this far from any other water.
-const SPRING_DISTANCE := 6
+const SPRING_DISTANCE := 12
 ## Shorter ones aren't worth a river.
-const MIN_LENGTH := 7
+const MIN_LENGTH := 12
 ## The first river passes this close to the middle of the map, where camps are.
 const CENTER_DISTANCE := 4
 ## How much lower the land lies at the bottom of the map than at the top, so most
 ## rivers bring water from the cold to the hot land.
 const SOUTH_SLOPE := 1.2
 ## Small lakes only, or one could swallow the whole middle of the map.
-const MAX_LAKE_HEXES := 6
+const MAX_LAKE_HEXES := 14
 
 # Hexes water can run over, with how high they lie.
 var _heights: Dictionary[Vector2i, float] = {}

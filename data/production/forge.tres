@@ -52,7 +52,7 @@ metadata/_custom_type_script = "uid://cays5dv5rf5"
 [resource]
 script = ExtResource("7_8iim6")
 tier = 1
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([1])
 upkeep = Dictionary[ExtResource("1_2nijh"), float]({
 ExtResource("3_v8gc1"): 20.0

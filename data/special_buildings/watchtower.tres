@@ -14,7 +14,7 @@
 [resource]
 script = ExtResource("2_lxmcx")
 tier = 1
-reveal_radius = 4
+reveal_radius = 9
 placement_rules = Array[int]([4, 1])
 tier_upgrade = ExtResource("3_lxmcx")
 built_after = ExtResource("1_egsvw")

@@ -2,6 +2,8 @@ class_name ExplorationRules extends Resource
 
 ## What grows on the one field that is there from the start.
 @export var starting_tile: TileDef
+## Hexes of the first map.
+@export_range(61, 20000) var home_size := 8000
 ## Climates of the first map, from the top down, each in a band of the same width.
 @export var home_climates: Array[TerrainMap.Climate] = [
 	TerrainMap.Climate.FREEZING, TerrainMap.Climate.COLD, TerrainMap.Climate.TEMPERATE,
@@ -9,9 +11,9 @@ class_name ExplorationRules extends Resource
 ]
 
 @export_group("Sight")
-@export_range(1, 20) var camp_sight := 4
-@export_range(0, 20) var tile_sight := 1
-@export_range(0, 20) var ruins_sight := 2
+@export_range(1, 20) var camp_sight := 6
+@export_range(0, 20) var tile_sight := 2
+@export_range(0, 20) var ruins_sight := 5
 
 @export_group("Ruins")
 @export var ruins_reward: Dictionary[ResourceDef, float] = {}

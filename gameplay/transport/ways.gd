@@ -25,6 +25,8 @@ var _to_production: Dictionary[Vector2i, bool] = {}
 var _to_camp: Dictionary[Vector2i, Way] = {}
 var _to_target: Dictionary[Vector2i, Way] = {}
 var _targets: Dictionary[Vector2i, Vector2i] = {}
+# By where they lead to.
+var _searches: Dictionary[Vector2i, WaySearch] = {}
 var _are_old := true
 
 
@@ -40,7 +42,7 @@ func _init(map: RegionMap, buildings: Buildings, land: Land, roads: Roads,
 	buildings.changed.connect(forget)
 	buildings.removed.connect(_on_building_removed)
 	land.changed.connect(forget)
-	roads.changed.connect(forget)
+	roads.hexes_changed.connect(forget)
 	modifiers.changed.connect(forget)
 
 
@@ -122,6 +124,7 @@ func _find_all() -> void:
 	_to_camp.clear()
 	_to_target.clear()
 	_targets.clear()
+	_searches.clear()
 	for building in _buildings.get_all():
 		if building.needs_carrier():
 			var hex := building.position
@@ -150,44 +153,15 @@ func _can_supply(building: BuildingInstance, user: BuildingInstance) -> bool:
 			func(resource: ResourceDef) -> bool: return used.has(resource))
 
 
-# A* over the hexes. Empty if there is no way.
+# Empty if there is no way.
 func _find_way(from: Vector2i, to: Vector2i) -> Way:
+	if not _searches.has(to):
+		_searches[to] = WaySearch.new(to, _get_step_cost.bind(to))
 	var way := Way.new()
-	var open: Dictionary[Vector2i, float] = {from: 0.0}
-	var came_from: Dictionary[Vector2i, Vector2i] = {}
-	var costs: Dictionary[Vector2i, float] = {from: 0.0}
-	var cheapest_step := 1.0 / _get_road_speed()
-	while not open.is_empty():
-		var current := _get_cheapest(open)
-		open.erase(current)
-		if current == to:
-			way.hexes = _walk_back(came_from, from, to)
-			way.seconds = costs[to] / _get_hexes_per_second()
-			return way
-		for near in HexMath.neighbors(current):
-			var cost := costs[current] + _get_step_cost(near, to)
-			if cost < costs.get(near, INF):
-				costs[near] = cost
-				came_from[near] = current
-				open[near] = cost + HexMath.distance(near, to) * cheapest_step
+	way.hexes = _searches[to].find(from)
+	if way.exists():
+		way.seconds = _searches[to].get_cost(from) / _get_hexes_per_second()
 	return way
-
-
-static func _get_cheapest(open: Dictionary[Vector2i, float]) -> Vector2i:
-	var cheapest: Vector2i = open.keys()[0]
-	for hex in open:
-		if open[hex] < open[cheapest]:
-			cheapest = hex
-	return cheapest
-
-
-static func _walk_back(came_from: Dictionary[Vector2i, Vector2i], from: Vector2i,
-		to: Vector2i) -> Array[Vector2i]:
-	var hexes: Array[Vector2i] = [to]
-	while hexes.back() != from:
-		hexes.append(came_from[hexes.back()])
-	hexes.reverse()
-	return hexes
 
 
 func _get_road_speed() -> float:

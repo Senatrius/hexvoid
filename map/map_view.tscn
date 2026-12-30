@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://dlcfkg7lmsk6a" path="res://map/layers/place_layer.gd" id="7_places"]
 [ext_resource type="Script" uid="uid://pfrxom4m628q" path="res://map/layers/building_layer.gd" id="8_buildings"]
 [ext_resource type="Script" uid="uid://bysp16i0ibykp" path="res://map/layers/wall_layer.gd" id="12_walls"]
+[ext_resource type="Script" uid="uid://l3l4xt265hh1" path="res://map/layers/mountain_layer.gd" id="13_mountains"]
 [ext_resource type="Script" uid="uid://fcr0f4gvyt7i" path="res://map/layers/mover_layer.gd" id="9_movers"]
 [ext_resource type="Script" uid="uid://6y5qrjueeh66" path="res://map/layers/marker_layer.gd" id="10_markers"]
 [ext_resource type="Script" uid="uid://cvalg37yqc7ie" path="res://map/map_labels.gd" id="11_labels"]
@@ -75,6 +76,9 @@ script = ExtResource("7_places")
 
 [node name="Buildings" type="Node3D" parent="." unique_id=638665371]
 script = ExtResource("8_buildings")
+
+[node name="Mountains" type="Node3D" parent="."]
+script = ExtResource("13_mountains")
 
 [node name="Walls" type="Node3D" parent="."]
 script = ExtResource("12_walls")

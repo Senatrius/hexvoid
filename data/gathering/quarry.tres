@@ -28,7 +28,7 @@ resource_tiles = Array[ExtResource("9_tile_def")]([ExtResource("8_rocks")])
 [resource]
 script = ExtResource("1_building")
 tier = 1
-reveal_radius = 2
+reveal_radius = 4
 placement_rules = Array[int]([1])
 tier_upgrade = ExtResource("new_great_quarry")
 cost = Dictionary[ExtResource("2_resource"), float]({

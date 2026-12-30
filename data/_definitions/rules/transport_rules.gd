@@ -2,11 +2,11 @@ class_name TransportRules extends Resource
 
 @export_group("Carriers")
 ## Most that one carrier takes on a trip.
-@export_range(1, 10000, 1, "or_greater") var carrier_load := 30
+@export_range(1, 10000, 1, "or_greater") var carrier_load := 20
 ## Hexes per second on open land.
-@export_range(0.1, 100.0, 0.1, "or_greater") var carrier_speed := 1.2
+@export_range(0.1, 100.0, 0.1, "or_greater") var carrier_speed := 0.8
 ## Loads that fit in the store of a building. Work stops when it is full.
-@export_range(1, 100, 1, "or_greater") var store_loads := 4
+@export_range(1, 100, 1, "or_greater") var store_loads := 6
 
 @export_group("Roads")
 ## Times faster on road than on open land.

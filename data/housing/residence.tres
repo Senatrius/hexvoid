@@ -23,7 +23,7 @@ script = ExtResource("13_housing_")
 script = ExtResource("1_building")
 tier = 4
 pop_capacity = 10
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_grain"): 400.0,

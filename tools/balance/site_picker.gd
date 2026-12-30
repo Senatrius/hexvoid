@@ -3,7 +3,10 @@ class_name SitePicker extends RefCounted
 ## not on top of fields or trees that something else needs.
 
 ## Land up to this far from the camp is worth searching first.
-const NEARBY := 9
+const NEARBY := 16
+
+## What sees this far is built to look around.
+const LOOKOUT_SIGHT := 8
 
 var _world: World
 var _settlement: Settlement
@@ -56,7 +59,7 @@ func _score(hex: Vector2i, definition: BuildingDef) -> float:
 		return score + (_count_room_for_fields(hex)
 				if definition.gathering.resource_tiles.has(_field)
 				else float(_settlement.land.get_spots(definition, hex).size()))
-	if definition.reveal_radius >= 4:
+	if definition.reveal_radius >= LOOKOUT_SIGHT:
 		return score + _count_hidden(hex, definition.reveal_radius)
 	# In town, keep off trees and farmland, and leave the town room to grow.
 	if _settlement.land.has_forest(hex):

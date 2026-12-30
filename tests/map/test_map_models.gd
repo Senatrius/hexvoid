@@ -180,13 +180,13 @@ func test_mountains_stay_low_in_front_of_things() -> void:
 		game.terrain.soil.erase(hex)
 		game.terrain.mountains[hex] = true
 	game.start()
-	var layer: LandLayer = _show(LandLayer.new(), game)
-	check(layer._get_mountain_size(mountain).y > LandLayer.LOW_MOUNTAIN + 0.1, "taller in a range")
+	var layer: MountainLayer = _show(MountainLayer.new(), game)
+	check(layer._get_size(mountain).y > MountainLayer.LOWEST + 0.1, "taller in a range")
 	game.settlement.land.clear(behind)
 	game.put(&"hut", behind)
-	check_near(layer._get_mountain_size(mountain).y, LandLayer.LOW_MOUNTAIN, "a hut behind it")
+	check_near(layer._get_size(mountain).y, MountainLayer.LOWEST, "a hut behind it")
 	game.settlement.map.revealed.erase(behind)
-	check(layer._get_mountain_size(mountain).y > LandLayer.LOW_MOUNTAIN + 0.1, "nothing known there")
+	check(layer._get_size(mountain).y > MountainLayer.LOWEST + 0.1, "nothing known there")
 	layer.free()
 
 

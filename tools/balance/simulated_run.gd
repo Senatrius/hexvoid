@@ -5,7 +5,6 @@ class_name SimulatedRun extends RefCounted
 signal ticked
 
 const TICK := 0.2
-const MAP_SIZE := 2000
 const FIRST_SESSION := 2.0
 ## Hours away, then hours played, over and over.
 const DAY: Array[Vector2] = [Vector2(2.0, 0.75), Vector2(4.0, 1.0), Vector2(8.0, 0.75),
@@ -26,8 +25,8 @@ var _part := 0
 func _init(map_seed: int, saved := {}) -> void:
 	var catalog := Catalog.load_all()
 	if saved.is_empty():
-		var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, MAP_SIZE),
-				map_seed, catalog.rules.exploration.home_climates)
+		var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO,
+				catalog.rules.exploration.home_size), map_seed, catalog.rules.exploration.home_climates)
 		world = World.start_new(terrain, StartingLayout.generate(terrain, map_seed, catalog),
 				catalog, map_seed)
 	else:

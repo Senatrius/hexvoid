@@ -1,10 +1,13 @@
 extends TestCase
 
+## As large as the land of a region.
+const SIZE := 3000
+
 
 func test_climate_comes_in_bands_from_top_to_bottom() -> void:
 	var terrain := _generate(1)
 	var last := -1
-	for y in range(-17, 18):
+	for y in range(-31, 32):
 		if terrain.has_hex(Vector2i(-floori(y / 2.0), y)):
 			var band := TerrainMap.CLIMATE_ORDER.find(
 					terrain.get_climate(Vector2i(-floori(y / 2.0), y)))
@@ -17,7 +20,7 @@ func test_every_map_has_the_same_shares() -> void:
 	var first := _generate(1)
 	var second := _generate(2)
 	check_equal(first.mountains.size(), second.mountains.size(), "mountains")
-	check_equal(first.soil.size() + first.mountains.size() + first.water.size(), 1000,
+	check_equal(first.soil.size() + first.mountains.size() + first.water.size(), SIZE,
 			"every hex is one of the three")
 	for hex in first.forests:
 		check(first.soil.has(hex), "forests grow on land")
@@ -46,6 +49,15 @@ func test_every_camp_has_water_near() -> void:
 				"map %d: near water" % map_seed)
 
 
+func test_every_camp_has_room_to_grow() -> void:
+	var catalog := Catalog.load_all()
+	for map_seed in 12:
+		var terrain := _generate(map_seed)
+		var camp := StartingLayout.generate(terrain, map_seed, catalog).settlement_hex
+		check(StartingLayout._count_room(terrain, camp) >= StartingLayout.MIN_ROOM,
+				"map %d: open land around it" % map_seed)
+
+
 func test_basic_minerals_are_near_but_not_in_view() -> void:
 	var catalog := Catalog.load_all()
 	for map_seed in 12:
@@ -59,6 +71,17 @@ func test_basic_minerals_are_near_but_not_in_view() -> void:
 			check(distances.min() <= resource.max_camp_distance, "map %d: %s is near"
 					% [map_seed, resource.id])
 			check(distances.min() >= StartingLayout.CAVE_MIN_DISTANCE, "but has to be found")
+
+
+func test_carriers_can_get_to_every_cave_and_landmark() -> void:
+	var catalog := Catalog.load_all()
+	for map_seed in 8:
+		var terrain := _generate(map_seed)
+		var layout := StartingLayout.generate(terrain, map_seed, catalog)
+		var reachable := StartingLayout._find_reachable(terrain, layout.settlement_hex)
+		for hex: Vector2i in layout.deposits.keys() + layout.landmarks.keys():
+			check(StartingLayout._touches(reachable, hex), "map %d: a way to %s"
+					% [map_seed, hex])
 
 
 func test_landmarks_find_fitting_spots_away_from_the_camp() -> void:
@@ -114,4 +137,4 @@ func _get_rivers(terrain: TerrainMap) -> Array[Array]:
 
 
 func _generate(map_seed: int) -> TerrainMap:
-	return TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, 1000), map_seed)
+	return TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, SIZE), map_seed)

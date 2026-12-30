@@ -34,7 +34,7 @@ growth = 2.0
 script = ExtResource("2_m22ec")
 tier = 1
 pop_capacity = 2
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([0])
 upkeep = Dictionary[ExtResource("1_og46y"), float]({
 ExtResource("3_laesn"): 26.0,

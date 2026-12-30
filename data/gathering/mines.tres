@@ -26,7 +26,7 @@ amount = 20.0
 [resource]
 script = ExtResource("3_i3s5n")
 tier = 1
-reveal_radius = 2
+reveal_radius = 4
 placement_rules = Array[int]([2])
 tier_upgrade = ExtResource("12_uehpn")
 cost = Dictionary[ExtResource("1_68uqy"), float]({

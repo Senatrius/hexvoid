@@ -10,7 +10,7 @@
 [resource]
 script = ExtResource("1_building")
 tier = 1
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([6])
 upkeep = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_coal"): 60.0

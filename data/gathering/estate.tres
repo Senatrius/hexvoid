@@ -22,7 +22,7 @@ tiles_per_trip = 3
 [resource]
 script = ExtResource("12_tdmmv")
 tier = 2
-reveal_radius = 2
+reveal_radius = 4
 placement_rules = Array[int]([1])
 cost = Dictionary[ExtResource("1_ycnm1"), float]({
 ExtResource("2_mbg4f"): 25000.0,

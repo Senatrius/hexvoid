@@ -33,7 +33,7 @@ recipes = Array[ExtResource("9_3tqgw")]([ExtResource("10_0y8yi")])
 [resource]
 script = ExtResource("12_saegt")
 tier = 1
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([0])
 built_after = ExtResource("1_8bx76")
 tier_upgrade = ExtResource("new_university")

@@ -29,7 +29,7 @@ ExtResource("11_knowledg"): 10000.0
 [resource]
 script = ExtResource("1_building")
 tier = 3
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([0])
 cost = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_grain"): 450000.0,

@@ -39,7 +39,7 @@ growth = 1.22
 [resource]
 script = ExtResource("7_thciu")
 tier = 1
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([0])
 built_after = ExtResource("1_kugjq")
 cost = Dictionary[ExtResource("2_ltw0p"), float]({

@@ -3,9 +3,9 @@ class_name WorldRules extends Resource
 
 @export_group("Land")
 ## How many hexes the land of one region has.
-@export_range(61, 2000) var region_size := 700
+@export_range(61, 20000) var region_size := 3000
 ## Landmarks on the land of one region.
-@export_range(0, 20) var landmarks_per_region := 3
+@export_range(0, 20) var landmarks_per_region := 5
 ## Regions from home to the edge of the world.
 @export_range(1, 40) var radius := 20
 @export_range(0.0, 0.8, 0.01) var sea_share := 0.35

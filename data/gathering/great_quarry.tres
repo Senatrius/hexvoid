@@ -21,7 +21,7 @@ growth_factor = 3.0
 [resource]
 script = ExtResource("1_building")
 tier = 2
-reveal_radius = 2
+reveal_radius = 4
 placement_rules = Array[int]([1])
 cost = Dictionary[ExtResource("2_resource"), float]({
 ExtResource("3_grain"): 44000.0,

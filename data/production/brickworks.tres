@@ -34,7 +34,7 @@ recipes = Array[ExtResource("11_recipe_d")]([ExtResource("10_bricks")])
 [resource]
 script = ExtResource("1_building")
 tier = 1
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([0])
 built_after = ExtResource("2_hut")
 tier_upgrade = ExtResource("new_kiln")

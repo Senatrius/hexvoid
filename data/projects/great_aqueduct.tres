@@ -38,7 +38,7 @@ ExtResource("7_iron_bar"): 25000.0
 script = ExtResource("1_project_")
 shape = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)])
 stages = Array[ExtResource("4_project_")]([SubResource("Resource_stage1"), SubResource("Resource_stage2"), SubResource("Resource_stage3")])
-reveal_radius = 4
+reveal_radius = 8
 carries_water = true
 id = &"great_aqueduct"
 display_name = "Great aqueduct"

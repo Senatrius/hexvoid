@@ -11,7 +11,6 @@ const MIN_AWAY_MESSAGE_SECONDS := 60.0
 const REFRESH_SECONDS := 0.2
 
 ## Number of hexes on a new map.
-@export_range(61, 2000) var map_size := 2000
 
 var _catalog: Catalog
 var _world: World
@@ -281,7 +280,8 @@ func _start_new_map() -> void:
 ## The same seed always gives the same map.
 func _start_map(map_seed: int) -> void:
 	_map_seed = map_seed
-	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO, map_size), map_seed,
+	var terrain := TerrainMap.generate(HexMath.nearest_hexes(Vector2i.ZERO,
+			_catalog.rules.exploration.home_size), map_seed,
 			_catalog.rules.exploration.home_climates)
 	_show_world(World.start_new(
 			terrain, StartingLayout.generate(terrain, map_seed, _catalog), _catalog, map_seed))

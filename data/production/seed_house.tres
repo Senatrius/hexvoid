@@ -33,7 +33,7 @@ metadata/_custom_type_script = "uid://lvuuce1c4q47"
 [resource]
 script = ExtResource("2_aq85r")
 tier = 1
-reveal_radius = 1
+reveal_radius = 2
 placement_rules = Array[int]([0])
 built_after = ExtResource("1_5d3om")
 tier_upgrade = ExtResource("new_nursery")
