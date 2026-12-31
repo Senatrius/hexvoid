@@ -17,8 +17,11 @@ class_name WorldRules extends Resource
 @export_group("Way out")
 ## Shows the map of the world.
 @export var map_discovery: DiscoveryDef
-## Has to stand before anyone can leave.
+## Has to stand before anyone can leave for good. Scouts leave earlier, see below.
 @export var gate: ProjectDef
+## How many regions far scouts can go after the first stage of the gate, after the
+## second and so on. With more stages than there are numbers, as far as they like.
+@export var scouting_distances: Array[int] = [3, 6]
 ## Lets scouts cross the sea and travel faster.
 @export var boat_discovery: DiscoveryDef
 

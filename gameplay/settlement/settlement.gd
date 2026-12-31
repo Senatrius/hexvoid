@@ -75,7 +75,8 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	sight = Sight.new(map, buildings, modifiers, projects, region, rules.exploration)
 	construction = Construction.new(map, buildings, land, storage, workforce, discoveries,
 			projects, modifiers, sight, rules)
-	upgrades = BuildingUpgrades.new(storage, construction.spending, goods, rules.buildings)
+	upgrades = BuildingUpgrades.new(buildings, construction.prices, storage,
+			construction.spending, goods, rules.buildings)
 
 
 ## Puts down what a new settlement begins with. A loaded one has it already.
@@ -153,6 +154,7 @@ func to_save_data() -> Dictionary:
 ## nothing in sight counts as found again, then buildings, because the others look
 ## things up there.
 func load_save_data(data: Dictionary, catalog: Catalog) -> void:
+	OldSaves.join_buildings(data, catalog)
 	map.load_save_data(data.map)
 	exploration.load_save_data(data.exploration)
 	buildings.load_save_data(data.buildings, catalog)

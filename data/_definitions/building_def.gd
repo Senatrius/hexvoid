@@ -45,6 +45,10 @@ enum Placement {
 ## This one has to be finished somewhere in the world first. Empty means none.
 @export var needs_project: ProjectDef
 
+## Only one can stand in a settlement, and levels take the place of more: each costs
+## what one more would and does as much.
+@export var grows_in_place := false
+
 @export_group("Cost")
 @export var cost: Dictionary[ResourceDef, float] = {}
 @export var cost_growth := 1.25

@@ -47,11 +47,12 @@ func _init(map: RegionMap, buildings: Buildings, land: Land, storage: CampStorag
 
 # --- New buildings ---
 
-## Whether the player can see that a kind of building exists: discovered, and what has
-## to stand first does. One that no discovery told about only shows once everything it
-## costs has been seen before.
+## Whether the player can see that a kind of building exists: discovered, what has to
+## stand first does, and it isn't the only one there can be. One that no discovery told
+## about only shows once everything it costs has been seen before.
 func is_known(definition: BuildingDef) -> bool:
 	return _discoveries.allow(definition) and not definition.placement_rules.is_empty() \
+			and not (definition.grows_in_place and _buildings.count(definition) > 0) \
 			and (definition.needs_project == null
 					or _projects.is_finished(definition.needs_project)) \
 			and (definition.built_after == null or _buildings.count(definition.built_after) > 0) \

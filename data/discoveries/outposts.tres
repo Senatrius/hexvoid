@@ -5,17 +5,20 @@
 [ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
 [ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
 [ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="5_tools"]
-[ext_resource type="Resource" uid="uid://bap3voeem8bor" path="res://data/discoveries/navigation.tres" id="6_navigati"]
+[ext_resource type="Resource" uid="uid://d1ftroipwsngd" path="res://data/discoveries/geography.tres" id="6_geograph"]
+[ext_resource type="Resource" uid="uid://ck30jx1r6dajh" path="res://data/projects/great_gate.tres" id="7_great_ga"]
 
 [resource]
 script = ExtResource("1_discover")
 hex = Vector2i(-1, -4)
 cost = Dictionary[ExtResource("2_resource"), float]({
-ExtResource("3_knowledg"): 135000.0,
-ExtResource("4_planks"): 55000.0,
-ExtResource("5_tools"): 40000.0
+ExtResource("3_knowledg"): 118000.0,
+ExtResource("4_planks"): 45000.0,
+ExtResource("5_tools"): 32000.0
 })
+needs_project = ExtResource("7_great_ga")
+needs_stages = 2
 id = &"outposts"
 display_name = "Outposts"
 description = "Small camps in other regions send home what nobody can make here: at first furs, from cold land. Explorers rest there and fill up their rations"
-discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_navigati")])
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_geograph")])

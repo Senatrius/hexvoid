@@ -5,6 +5,8 @@ class_name Buildings extends RefCounted
 ## Something was built, rebuilt or taken down.
 signal changed
 signal removed(hex: Vector2i)
+## One of those that grow in place got larger.
+signal grown
 
 ## The camp's hex.
 var center: Vector2i
@@ -77,6 +79,12 @@ func build(definition: BuildingDef, hex: Vector2i) -> BuildingInstance:
 func rebuild(hex: Vector2i, definition: BuildingDef) -> void:
 	_by_hex[hex].definition = definition
 	changed.emit()
+
+
+func add_levels(building: BuildingInstance, levels: int) -> void:
+	building.level += levels
+	if building.definition.grows_in_place:
+		grown.emit()
 
 
 func remove(hex: Vector2i) -> void:

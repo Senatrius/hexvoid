@@ -44,8 +44,7 @@ func _init(map: WorldMap, rules: OutpostRules, discoveries: Discoveries, scoutin
 
 
 func is_known() -> bool:
-	return _rules.discovery != null and _discoveries.is_made(_rules.discovery) \
-			and _scouting.is_gate_open()
+	return _rules.discovery != null and _discoveries.is_made(_rules.discovery)
 
 
 ## The one in a region, finished or not, or null.

@@ -53,6 +53,13 @@ func test_every_project_changes_something_everywhere() -> void:
 				or project == catalog.rules.world.gate, "%s" % project.id)
 
 
+func test_discoveries_wait_for_stages_that_exist() -> void:
+	for discovery: DiscoveryDef in catalog.discoveries.values():
+		if discovery.needs_project != null:
+			check(discovery.needs_stages <= discovery.needs_project.stages.size(),
+					"%s" % discovery.id)
+
+
 ## Otherwise neither of them could ever be had.
 func test_no_project_waits_for_a_discovery_that_waits_for_it() -> void:
 	for discovery: DiscoveryDef in catalog.discoveries.values():
@@ -351,11 +358,16 @@ func test_relics_are_guarded_and_the_first_place_is_not() -> void:
 
 func _build_storehouse(settlement: Settlement) -> bool:
 	var storehouse := catalog.buildings[&"storehouse"]
-	if not _fits(settlement.construction.prices.get_building_cost(storehouse),
-			settlement.storage):
+	var prices := settlement.construction.prices
+	var built := settlement.buildings.get_of_kind(storehouse)
+	var cost := prices.get_building_cost(storehouse) if built.is_empty() \
+			else prices.get_growth_cost(built[0], built[0].level)
+	if not _fits(cost, settlement.storage):
 		return false
-	settlement.buildings.build(storehouse,
-			Vector2i(100 + settlement.buildings.get_all().size(), 0))
+	if built.is_empty():
+		settlement.buildings.build(storehouse, Vector2i(100, 0))
+	else:
+		settlement.buildings.add_levels(built[0], 1)
 	return true
 
 

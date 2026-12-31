@@ -32,6 +32,26 @@ func test_nobody_leaves_before_the_map_and_the_gate() -> void:
 	check(scouting.send(_region(EAST), game.settlement), "there is now")
 
 
+func test_every_stage_of_the_gate_lets_scouts_go_further() -> void:
+	var rules := game.data.catalog.rules.world
+	rules.gate = game.data.add_project()
+	rules.scouting_distances = [1]
+	_start()
+	var projects := game.world.projects
+	projects.start(rules.gate, Vector2i(-3, 0), game.settlement)
+	check(not scouting.can_send(_region(EAST), game.settlement), "nothing is done yet")
+	check(scouting.get_targets(World.HOME).is_empty(), "nowhere to go")
+	projects.deliver(game.data.resource(&"wood"), 10.0)
+	check(scouting.can_send(_region(EAST), game.settlement), "next to home")
+	check(not scouting.can_send(_region(FAR_EAST), game.settlement), "but no further")
+	check(not scouting.get_targets(World.HOME).has(FAR_EAST), "that is no target")
+	check(not scouting.is_gate_open(), "nobody else can leave")
+	for cost: Dictionary in [{&"grain": 20.0}, {&"ore": 5.0}]:
+		for id: StringName in cost:
+			projects.deliver(game.data.resource(id), cost[id])
+	check(scouting.can_send(_region(FAR_EAST), game.settlement), "anywhere once it stands")
+
+
 func test_scouts_take_food_and_come_back_with_news() -> void:
 	_start()
 	var news: Array[WorldRegion] = []

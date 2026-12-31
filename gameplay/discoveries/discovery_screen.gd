@@ -171,9 +171,20 @@ func _describe(discovery: DiscoveryDef) -> String:
 		text += "\n\nNeeds %s on the map%s." % [PLACE_TEXTS[discovery.needs_place],
 				"" if not _world.discoveries.has_place(discovery) else " (you have one)"]
 	if discovery.needs_project != null:
-		text += "\n\nNeeds the %s%s." % [discovery.needs_project.display_name,
-				" (it stands)" if _world.projects.is_finished(discovery.needs_project) else ""]
+		text += "\n\nNeeds %s%s." % [_name_project(discovery),
+				" (it stands)" if _world.projects.has_stages(
+						discovery.needs_project, discovery.needs_stages) else ""]
 	return text
+
+
+# The whole project, or the part of it that is enough.
+static func _name_project(discovery: DiscoveryDef) -> String:
+	var project := discovery.needs_project
+	if discovery.needs_stages == 0:
+		return "the %s" % project.display_name
+	return "the %s of the %s" % [
+			project.stages[discovery.needs_stages - 1].display_name.to_lower(),
+			project.display_name]
 
 
 func _input(event: InputEvent) -> void:

@@ -16,4 +16,6 @@ enum Place { ANYWHERE, HOME_IN_COLD, FIELD_IN_HOT, FIELD_BY_MOUNTAIN, MINE_ON_LA
 @export var landmark_id: StringName
 ## A great project that has to be finished first.
 @export var needs_project: ProjectDef
+## How many stages of it are enough. 0 means all of them.
+@export_range(0, 20) var needs_stages := 0
 @export var modifiers: Array[ModifierDef] = []

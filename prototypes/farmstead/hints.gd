@@ -99,7 +99,7 @@ static func _get_goal_hint(world: World) -> String:
 	if goal == null:
 		return "The land is yours. Research and better buildings have no end%s." % (
 				", and the World button shows what is still out there"
-				if world.scouting.is_gate_open() else "")
+				if world.scouting.get_reach() > 0 else "")
 	var cost := world.discoveries.get_cost(goal)
 	var missing: Dictionary[ResourceDef, float] = {}
 	var is_too_much := false

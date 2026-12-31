@@ -194,6 +194,7 @@ func _connect_right_panel() -> void:
 		_after(_settlement.upgrades.buy_all(
 				_settlement.buildings.get_all(), _buy_amount_picker.get_amount()) > 0))
 	_levels_section.group_bought.connect(_on_group_bought)
+	_levels_section.growth_bought.connect(_buy_levels)
 	_side_tabs.tab_changed.connect(func(_tab: int) -> void: _refresh.call_deferred())
 	_narrow_tabs()
 	_building_section.setup(_catalog.research.values(), _on_research_bought)
@@ -204,7 +205,7 @@ func _connect_right_panel() -> void:
 	_building_section.improve_pressed.connect(func() -> void:
 		_after(_settlement.construction.rebuild(_selected_hex)))
 	_building_section.upgrade_pressed.connect(func() -> void:
-		_after(_settlement.upgrades.buy(_get_selected(), _buy_amount_picker.get_amount()) > 0))
+		_buy_levels(_get_selected()))
 	_building_section.demolish_confirmed.connect(func() -> void:
 		_after(_settlement.construction.demolish(_selected_hex)))
 	_building_section.recipe_picked.connect(func(recipe: RecipeDef) -> void:
@@ -472,6 +473,10 @@ func _stop_choosing() -> void:
 	_refresh()
 
 
+func _buy_levels(building: BuildingInstance) -> void:
+	_after(_settlement.upgrades.buy(building, _buy_amount_picker.get_amount()) > 0)
+
+
 func _on_group_bought(resource: ResourceDef) -> void:
 	for group in _settlement.upgrades.get_groups(_settlement.buildings.get_all()):
 		if group.resource == resource:
@@ -610,13 +615,14 @@ func _refresh_right_panel() -> void:
 	_set_tab(_research_tab, "Research" if affordable == 0 else "Research %d" % affordable,
 			not known.is_empty())
 	var groups := _settlement.upgrades.get_groups(_settlement.buildings.get_all())
-	_set_tab(_levels_tab, "Levels", not groups.is_empty())
+	_set_tab(_levels_tab, "Levels",
+			not groups.is_empty() or not _settlement.upgrades.get_growing().is_empty())
 	_set_tab(_building_tab, "Building", _selected_hex != null)
 	# Only matters where something has levels.
 	_buy_amount_picker.visible = not known.is_empty() or not groups.is_empty()
 	# Working out a whole settlement takes a moment, so only for someone to see.
 	if _levels_tab.is_visible_in_tree():
-		_levels_section.refresh(_settlement, groups, amount)
+		_levels_section.refresh(_settlement, _text, groups, amount)
 	_research_overview.refresh(_world, amount)
 	if _selected_hex != null:
 		_building_section.refresh(_world, _text, _selected_hex, amount)

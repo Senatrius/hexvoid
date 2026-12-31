@@ -14,8 +14,12 @@ func _init(style: MapStyle) -> void:
 	_style = style
 
 
-func get_building(definition: DataDef) -> MapModel:
-	return _find(definition, definition.map_model, BuildingModels.build.bind(definition))
+## [param size] is only for buildings that grow in place.
+func get_building(definition: DataDef, size := 0) -> MapModel:
+	if definition.map_model != null or size == 0:
+		return _find(definition, definition.map_model, BuildingModels.build.bind(definition))
+	return _find("%s %d" % [definition.id, size], null,
+			BuildingModels.build.bind(definition, size))
 
 
 ## What stands around a building, or null if nothing does. A model somebody made

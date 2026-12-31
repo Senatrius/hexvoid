@@ -3,10 +3,13 @@ class_name BuildingModels
 ## building its own [member DataDef.map_model] to replace the one here.
 
 const P := preload("res://map/models/map_palette.gd")
+## The last size of a building that grows in place, counted from 0.
+const LARGEST := 3
 
 
 ## The shape for a building, or a plain house in its colour if it has none yet.
-static func build(definition: DataDef) -> ArrayMesh:
+## [param size] is for those that grow in place.
+static func build(definition: DataDef, size := 0) -> ArrayMesh:
 	var model := LowPoly.new()
 	if YardModels.has(definition.id):
 		model.place = YardModels.BUILDING
@@ -69,7 +72,7 @@ static func build(definition: DataDef) -> ArrayMesh:
 		&"academy":
 			_academy(model)
 		&"storehouse":
-			model.house(Vector3.ZERO, Vector3(1.0, 0.4, 0.62), P.WOOD.lightened(0.25), P.STORE_ROOF)
+			_storehouse(model, size)
 		&"market":
 			_market(model)
 		&"seed_house", &"nursery":
@@ -104,6 +107,19 @@ static func project_block() -> ArrayMesh:
 			.prism(Vector3(0, 0.5, 0), 0.75, 0.7, 0.3, 6, Color(0.92, 0.92, 0.92), LandModels.HEX_TURN) \
 			.prism(Vector3(0, 0.8, 0), 0.45, 0.0, 0.35, 6, Color(0.85, 0.85, 0.85), LandModels.HEX_TURN) \
 			.build()
+
+
+# One hall at first, then halls beside it, and at last a tall one in the middle.
+static func _storehouse(model: LowPoly, size: int) -> void:
+	var wall := P.WOOD.lightened(0.25)
+	if size == 0:
+		model.house(Vector3.ZERO, Vector3(1.0, 0.4, 0.62), wall, P.STORE_ROOF)
+		return
+	model.house(Vector3(0, 0, -0.22), Vector3(1.15, 0.8 if size == LARGEST else 0.5, 0.55),
+			P.STONE.lightened(0.15) if size == LARGEST else wall, P.STORE_ROOF)
+	for x: float in ([-0.42] if size == 1 else [-0.42, 0.42]):
+		model.house(Vector3(x, 0, 0.26), Vector3(0.62, 0.36, 0.42), wall, P.STORE_ROOF, PI / 2)
+
 
 
 static func _camp(model: LowPoly, id: StringName) -> void:

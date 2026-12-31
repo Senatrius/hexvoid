@@ -62,6 +62,8 @@ static func describe(site: ProjectSite) -> String:
 			lines.append("%s: %s of %s" % [resource.display_name,
 					CostText.amount(site.delivered.get(resource, 0.0)),
 					CostText.amount(site.get_cost()[resource])])
+		if not definition.stages[site.stage].opens.is_empty():
+			lines.append("After this stage: %s" % definition.stages[site.stage].opens)
 	return "\n".join(lines)
 
 

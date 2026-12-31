@@ -16,7 +16,18 @@ func _init(buildings: Buildings, land: Land, modifiers: Modifiers) -> void:
 ## so it can be left out.
 func get_building_cost(definition: BuildingDef,
 		hex := RegionMap.NOWHERE) -> Dictionary[ResourceDef, float]:
-	var owned := _buildings.count(definition)
+	return _get_cost(definition, _buildings.count(definition), hex)
+
+
+## For one that grows in place: what the level after [param level] costs, which is what
+## one more building of its kind would.
+func get_growth_cost(building: BuildingInstance, level: int) -> Dictionary[ResourceDef, float]:
+	return _get_cost(building.definition, level + 1, building.position)
+
+
+# With [param owned] of them there already.
+func _get_cost(definition: BuildingDef, owned: int,
+		hex: Vector2i) -> Dictionary[ResourceDef, float]:
 	var cost := definition.cost
 	var steps := owned
 	if not definition.first_cost.is_empty():

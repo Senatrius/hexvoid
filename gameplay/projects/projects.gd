@@ -51,6 +51,19 @@ func is_finished(definition: ProjectDef) -> bool:
 	return _finished.any(func(site: ProjectSite) -> bool: return site.definition == definition)
 
 
+## How many stages of it are done, also while it is still being built.
+func get_finished_stages(definition: ProjectDef) -> int:
+	if is_finished(definition):
+		return definition.stages.size()
+	return current.stage if current != null and current.definition == definition else 0
+
+
+## Whether enough of it stands. 0 [param stages] means all of them.
+func has_stages(definition: ProjectDef, stages: int) -> bool:
+	return is_finished(definition) \
+			or (stages > 0 and get_finished_stages(definition) >= stages)
+
+
 ## Whether the player can start it now.
 func is_available(definition: ProjectDef) -> bool:
 	return current == null and _discoveries.allow(definition) and not is_finished(definition)

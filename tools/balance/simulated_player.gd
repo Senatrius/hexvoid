@@ -130,7 +130,7 @@ func _do_free_things() -> void:
 
 # Not too far, but far enough to see something new, once there is food to spare.
 func _send_scouts() -> void:
-	if not _world.scouting.is_gate_open() or _world.scouting.target != null:
+	if _world.scouting.target != null:
 		return
 	var targets := _world.scouting.get_targets(_settlement.region)
 	var best := RegionMap.NOWHERE
@@ -370,8 +370,6 @@ func _get_building_value(building: BuildingDef) -> float:
 		return NEW
 	if building.housing != null:
 		return 4.0 if not _settlement.workforce.has_room() and not _is_short_of_food() else 0.0
-	if building.storage != null and building.production == null:
-		return NEW if _is_kept_from_something_new else (4.0 if _is_storage_too_small() else 0.0)
 	if building.reveal_radius >= 4:
 		return 4.0 if _needs_to_explore() else 0.0
 	if building.gathering != null:
@@ -424,12 +422,26 @@ func _wish_for_better_buildings(wishes: Array[Wish]) -> void:
 					_settlement.construction.prices.get_building_cost(next, hex),
 					NEW if _settlement.buildings.count(next) == 0 else 3.0,
 					_settlement.construction.rebuild.bind(hex)))
-		if _settlement.upgrades.can_have_levels(building):
+		if building.definition.grows_in_place:
+			var value := _get_growth_value()
+			if value > 0.0:
+				wishes.append(Wish.new(building.definition.id,
+						_settlement.upgrades.get_cost(building.level, building), value,
+						_buy_level.bind(building)))
+		elif _settlement.upgrades.can_have_levels(building):
 			wishes.append(Wish.new("upgrade " + building.definition.id,
 					_settlement.upgrades.get_cost(building.level, building),
 					_get_level_value(building.level),
-					func() -> bool:
-						return _settlement.upgrades.buy(building, BuyAmount.levels(1)) > 0))
+					_buy_level.bind(building)))
+
+
+func _buy_level(building: BuildingInstance) -> bool:
+	return _settlement.upgrades.buy(building, BuyAmount.levels(1)) > 0
+
+
+# More room for everything only helps once something needs it.
+func _get_growth_value() -> float:
+	return NEW if _is_kept_from_something_new else (4.0 if _is_storage_too_small() else 0.0)
 
 
 # One of each kind, where it brings the most, and better versions of those it has.

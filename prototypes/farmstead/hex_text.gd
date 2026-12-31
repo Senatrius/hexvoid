@@ -53,6 +53,8 @@ func describe_building(hex: Vector2i) -> String:
 	var building := _settlement.buildings.get_at(hex)
 	var definition := building.definition
 	var lines := PackedStringArray([definition.display_name])
+	if definition.grows_in_place:
+		lines[0] += ", size %d" % (building.level + 1)
 	if definition.housing != null:
 		lines.append_array(_describe_home(building))
 	elif definition.production != null:
@@ -109,6 +111,11 @@ func describe_upgrade(hex: Vector2i, amount: BuyAmount) -> String:
 	var cost := plan.cost if plan.levels > 0 \
 			else _settlement.upgrades.get_cost(building.level, building)
 	var levels := maxi(plan.levels, 1)
+	if building.definition.grows_in_place:
+		return "Enlarge to size %d: %s%% more room for everything (%s)" % [
+				building.level + 1 + levels,
+				CostText.percent(_settlement.storage.get_growth(building, levels)),
+				CostText.cost(cost)]
 	var rules := _world.catalog.rules.buildings
 	return ("Upgrade to level %d: workers here +%s%% faster (%s)\n"
 			+ "Now: +%s%% speed, +%s%% output\nLevel %d: +%s%% output") % [

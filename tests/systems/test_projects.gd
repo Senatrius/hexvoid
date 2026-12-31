@@ -54,6 +54,21 @@ func test_a_project_opens_a_discovery() -> void:
 	check(discoveries.make(metal, game.settlement.storage), "now")
 
 
+func test_a_single_stage_can_be_enough_for_a_discovery() -> void:
+	var metal := game.data.catalog.discoveries[&"metal"]
+	metal.needs_project = wonder
+	metal.needs_stages = 1
+	_start()
+	var discoveries := game.world.discoveries
+	projects.start(wonder, SITE, game.settlement)
+	check(not discoveries.is_available(metal), "nothing is done yet")
+	projects.deliver(game.data.resource(&"wood"), 10.0)
+	check_equal(projects.get_finished_stages(wonder), 1, "the first stage is")
+	check(discoveries.is_available(metal), "now")
+	_finish()
+	check(discoveries.is_available(metal), "and once it stands")
+
+
 func test_an_aqueduct_starts_at_water_and_brings_it_along() -> void:
 	wonder.carries_water = true
 	game.with_water([SITE + Vector2i(-1, 0)])

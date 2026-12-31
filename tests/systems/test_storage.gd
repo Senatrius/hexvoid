@@ -56,3 +56,48 @@ func test_a_discovery_can_raise_the_caps() -> void:
 	game.give({&"knowledge": 10})
 	check(game.world.discoveries.make(metal, storage), "made")
 	check_equal(storage.get_capacity(game.data.resource(&"grain")), 1500.0, "after")
+
+
+func test_one_that_grows_costs_and_holds_as_much_as_many() -> void:
+	var barn := game.data.building(&"barn")
+	barn.cost = game.data.amounts({&"wood": 100})
+	barn.cost_growth = 2.0
+	game.start()
+	var storage := game.settlement.storage
+	var construction := game.settlement.construction
+	var grain := game.data.resource(&"grain")
+	var one := game.put(&"barn", Vector2i(1, 0))
+	game.put(&"barn", Vector2i(0, 1))
+	var next := construction.prices.get_building_cost(barn)
+	check_equal(storage.get_capacity(grain), 3000.0, "two of them")
+	game.settlement.buildings.remove(Vector2i(0, 1))
+
+	barn.grows_in_place = true
+	game.give({&"wood": 700})
+	var upgrades := game.settlement.upgrades
+	check_equal(upgrades.buy(one, BuyAmount.levels(1)), 1, "grows")
+	check_equal(game.get_amount(&"wood"), 500.0, "for the price of a second one")
+	check_equal(storage.get_capacity(grain), 3000.0, "and holds as much as two")
+	check_equal(upgrades.get_cost(one.level, one), next, "then for that of a third")
+	check_near(storage.get_growth(one, 1), 1.0 / 3.0, "a third more")
+	check(not construction.is_known(barn), "there is only one")
+	check(upgrades.get_groups([one] as Array[BuildingInstance]).is_empty(),
+			"never improved together with others")
+
+
+func test_older_saves_with_several_get_one_large_one() -> void:
+	var barn := game.data.building(&"barn")
+	game.start()
+	for hex: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+		game.put(&"barn", hex)
+		game.settlement.construction.spending.remember(hex, game.data.amounts({&"wood": 50}))
+	var data := game.world.to_save_data()
+	barn.grows_in_place = true
+	var settlement := World.from_save_data(data, game.data.catalog).current
+	var barns := settlement.buildings.get_of_kind(barn)
+	check_equal(barns.size(), 1, "one is left")
+	check_equal(barns[0].level, 2, "as large as three")
+	check_equal(settlement.storage.get_capacity(game.data.resource(&"grain")), 4000.0,
+			"holds as much")
+	check_equal(settlement.construction.spending.get_refund(barns[0].position),
+			game.data.amounts({&"wood": 30}), "and gives as much back")

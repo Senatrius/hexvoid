@@ -3,6 +3,9 @@ class_name BuildingUpgrades extends RefCounted
 ## and then one is a milestone and adds to what they make. Paid with what the
 ## building itself makes, so buildings that are paid with the same goods form a group
 ## and can be improved together.
+##
+## Buildings that grow in place are different: a level is as good as one more of them,
+## costs as much, and is always bought on its own.
 
 ## Buildings whose next level is paid with the same goods.
 class Group:
@@ -19,14 +22,18 @@ class GroupPlan:
 
 # Goods that improving everything at once leaves alone.
 var _kept: Dictionary[StringName, bool] = {}
+var _buildings: Buildings
+var _prices: Prices
 var _storage: CampStorage
 var _spending: Spending
 var _goods: BuildingGoods
 var _rules: BuildingRules
 
 
-func _init(storage: CampStorage, spending: Spending, goods: BuildingGoods,
-		rules: BuildingRules) -> void:
+func _init(buildings: Buildings, prices: Prices, storage: CampStorage, spending: Spending,
+		goods: BuildingGoods, rules: BuildingRules) -> void:
+	_buildings = buildings
+	_prices = prices
 	_storage = storage
 	_spending = spending
 	_goods = goods
@@ -36,12 +43,14 @@ func _init(storage: CampStorage, spending: Spending, goods: BuildingGoods,
 
 
 func can_have_levels(building: BuildingInstance) -> bool:
-	return building.definition.level_price > 0.0 and building.definition.has_workers()
+	return building.definition.grows_in_place or _pays_for_itself(building)
 
 
 ## The price of the level after [param level].
 func get_cost(level: int, building: BuildingInstance) -> Dictionary[ResourceDef, float]:
-	if not can_have_levels(building):
+	if building.definition.grows_in_place:
+		return _prices.get_growth_cost(building, level)
+	if not _pays_for_itself(building):
 		return {}
 	return Amounts.rounded_up({_goods.get_products(building)[0]:
 			building.definition.level_price * pow(_rules.level_cost_growth, level)})
@@ -58,8 +67,14 @@ func buy(building: BuildingInstance, amount: BuyAmount) -> int:
 	if bought.levels > 0:
 		_storage.pay(bought.cost)
 		_spending.remember(building.position, bought.cost)
-		building.level += bought.levels
+		_buildings.add_levels(building, bought.levels)
 	return bought.levels
+
+
+## Those that grow in place.
+func get_growing() -> Array[BuildingInstance]:
+	return _buildings.get_all().filter(func(building: BuildingInstance) -> bool:
+		return building.definition.grows_in_place)
 
 
 # --- Many at once ---
@@ -68,7 +83,7 @@ func buy(building: BuildingInstance, amount: BuyAmount) -> int:
 func get_groups(buildings: Array[BuildingInstance]) -> Array[Group]:
 	var by_resource: Dictionary[ResourceDef, Group] = {}
 	for building in buildings:
-		if not can_have_levels(building):
+		if not _pays_for_itself(building):
 			continue
 		var resource := _goods.get_products(building)[0]
 		if not by_resource.has(resource):
@@ -135,6 +150,11 @@ func set_kept(resource: ResourceDef, should_keep: bool) -> void:
 		_kept[resource.id] = true
 	else:
 		_kept.erase(resource.id)
+
+
+# Whether its levels are paid with what it makes.
+func _pays_for_itself(building: BuildingInstance) -> bool:
+	return building.definition.level_price > 0.0 and building.definition.has_workers()
 
 
 func to_save_data() -> Dictionary:

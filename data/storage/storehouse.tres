@@ -49,8 +49,9 @@ ExtResource("4_iw40u"): 900.0
 cost_growth = 1.22
 later_costs = Array[ExtResource("6_jclsf")]([SubResource("Resource_planks"), SubResource("Resource_tools"), SubResource("Resource_brick")])
 storage = SubResource("Resource_s2vd8")
+grows_in_place = true
 id = &"storehouse"
 display_name = "Storehouse"
-description = "The camp holds more of everything: as much again as it could at the start"
+description = "The camp holds more of everything: with every size as much again as it could at the start. One is enough, and it grows where it stands"
 map_color = Color(0.5411765, 0.49803922, 0.43137255, 1)
 map_symbol = "St"

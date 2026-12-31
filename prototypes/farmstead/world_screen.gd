@@ -172,7 +172,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _refresh_scouts() -> void:
 	var scouting := _world.scouting
-	var can_go := scouting.is_gate_open() and scouting.target == null and _selected != null \
+	var can_go := scouting.get_reach() > 0 and scouting.target == null and _selected != null \
 			and not _selected.is_scouted and not _selected.kind.is_sea()
 	var way: Array[Vector2i] = []
 	if can_go:
@@ -180,7 +180,8 @@ func _refresh_scouts() -> void:
 	elif _selected != null and _world.expeditions.is_known():
 		way = _world.expeditions.get_way(_world.current.region, _selected)
 	_view.way = way
-	var steps := way.size() - 1 if can_go else 0
+	var distance := way.size() - 1 if can_go else 0
+	var steps := distance if distance <= scouting.get_reach() else 0
 	_send_button.visible = steps > 0
 	if steps > 0:
 		_send_button.text = "Send scouts for %s" % CostText.cost(scouting.get_cost(steps))
@@ -188,7 +189,7 @@ func _refresh_scouts() -> void:
 		_status_label.text = "They are back in %s, also while the game is closed." \
 				% RegionText.duration(scouting.get_seconds(steps))
 	else:
-		_status_label.text = _get_hint(can_go)
+		_status_label.text = _get_hint(can_go, distance)
 	_status_label.visible = not _status_label.text.is_empty()
 
 
@@ -222,8 +223,9 @@ func _refresh_tabs() -> void:
 		_outpost_box.refresh(_world, _selected)
 
 
-# What to say when no scouts can be sent. [param is_too_far] means only the way is missing.
-func _get_hint(is_too_far: bool) -> String:
+# What to say when no scouts can be sent. [param has_target] means they could leave for
+# there, but not on this way.
+func _get_hint(has_target: bool, distance: int) -> String:
 	var scouting := _world.scouting
 	var lines := PackedStringArray()
 	if _world.expeditions.journey != null:
@@ -232,10 +234,15 @@ func _get_hint(is_too_far: bool) -> String:
 		lines.append(_describe_journey("Your scouts", scouting.journey, "Back"))
 	if not lines.is_empty():
 		return "\n\n".join(lines)
-	if not scouting.is_gate_open():
-		return "Nobody can leave yet. That takes the %s, which can be built in your settlement." \
-				% _world.catalog.rules.world.gate.display_name
-	if is_too_far:
+	var gate := _world.catalog.rules.world.gate
+	if scouting.get_reach() == 0:
+		return ("Nobody can leave yet. That takes the %s, which can be built in your "
+				+ "settlement. Scouts can go as soon as its first stage is done.") \
+				% gate.display_name
+	if distance > scouting.get_reach():
+		return "Too far for now: %s regions. Scouts can go %s until more of the %s stands." \
+				% [distance, scouting.get_reach(), gate.display_name]
+	if has_target:
 		return "There is no way there" \
 				+ (" yet." if scouting.has_boats() else " without boats.")
 	return "" if _selected != null \

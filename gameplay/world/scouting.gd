@@ -9,6 +9,8 @@ signal left
 ## [param count] is how much land they scouted.
 signal returned(region: WorldRegion, count: int)
 
+const ANYWHERE := 1000000
+
 ## Where they are going, or null while nobody is out.
 var target: WorldRegion
 ## There and back.
@@ -33,8 +35,20 @@ func is_map_known() -> bool:
 	return not _map.regions.is_empty() and _discoveries.is_made(_rules.map_discovery)
 
 
+## Whether anyone but scouts can leave.
 func is_gate_open() -> bool:
 	return is_map_known() and (_rules.gate == null or _projects.is_finished(_rules.gate))
+
+
+## How many regions far scouts can go now. The gate lets them out before it is finished.
+func get_reach() -> int:
+	if is_gate_open():
+		return ANYWHERE
+	var stages := _projects.get_finished_stages(_rules.gate) if is_map_known() else 0
+	if stages == 0:
+		return 0
+	return ANYWHERE if stages > _rules.scouting_distances.size() \
+			else _rules.scouting_distances[stages - 1]
 
 
 func has_boats() -> bool:
@@ -53,7 +67,8 @@ func get_targets(from: Vector2i) -> Dictionary[Vector2i, int]:
 	var distances := _map.get_distances(from, has_boats(), true)
 	for hex: Vector2i in distances.keys():
 		var region := _map.get_region(hex)
-		if region.is_scouted or not region.is_seen or region.kind.is_sea():
+		if region.is_scouted or not region.is_seen or region.kind.is_sea() \
+				or distances[hex] > get_reach():
 			distances.erase(hex)
 	return distances
 
@@ -73,10 +88,10 @@ func get_speed() -> float:
 
 
 func can_send(region: WorldRegion, settlement: Settlement) -> bool:
-	if not is_gate_open() or target != null:
+	if target != null:
 		return false
 	var steps := get_way(region, settlement.region).size() - 1
-	return steps > 0 \
+	return steps > 0 and steps <= get_reach() \
 			and settlement.storage.can_pay(get_cost(steps))
 
 

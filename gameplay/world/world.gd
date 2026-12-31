@@ -214,7 +214,8 @@ func _get_away_piece_seconds() -> float:
 
 
 func _has_place(discovery: DiscoveryDef) -> bool:
-	if discovery.needs_project != null and not projects.is_finished(discovery.needs_project):
+	if discovery.needs_project != null and not projects.has_stages(
+			discovery.needs_project, discovery.needs_stages):
 		return false
 	return settlements.any(func(settlement: Settlement) -> bool:
 		return DiscoveryPlaces.has_place(discovery, settlement))

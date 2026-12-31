@@ -29,6 +29,7 @@ func _init(buildings: Buildings, map: RegionMap, projects: Projects, modifiers: 
 	_modifiers = modifiers
 	_rules = rules
 	buildings.changed.connect(_forget_capacities)
+	buildings.grown.connect(_forget_capacities)
 	modifiers.changed.connect(_forget_capacities)
 
 
@@ -47,6 +48,15 @@ func get_capacity(resource: ResourceDef) -> float:
 	if not _capacities.has(resource):
 		_capacities[resource] = _work_out_capacity(resource)
 	return _capacities[resource]
+
+
+## Share more that everything but food has room for with [param levels] more of a
+## building that grows in place.
+func get_growth(building: BuildingInstance, levels: int) -> float:
+	var share := 1.0
+	for other in _buildings.get_all():
+		share += _get_share(other)
+	return levels * building.definition.storage.share / share
 
 
 ## How much more of it has a use: in the camp or for the great project.
@@ -114,6 +124,14 @@ func _forget_capacities() -> void:
 	_capacities.clear()
 
 
+# What a building adds to everything, as a share of what the camp holds by itself.
+static func _get_share(building: BuildingInstance) -> float:
+	var definition := building.definition
+	if definition.storage == null:
+		return 0.0
+	return definition.storage.share * (1 + building.level if definition.grows_in_place else 1)
+
+
 func _work_out_capacity(resource: ResourceDef) -> float:
 	var by_itself := _rules.base_capacity * resource.storage_scale
 	var capacity := by_itself
@@ -127,6 +145,6 @@ func _work_out_capacity(resource: ResourceDef) -> float:
 			# Natural cold storage makes nearby storehouses count for more.
 			strength += _map.get_landmark_strength(
 					building.position, LandmarkDef.Effect.FOOD_STORE)
-		capacity += by_itself * spec.share * strength
+		capacity += by_itself * _get_share(building) * strength
 	capacity *= _modifiers.get_factor(ModifierDef.Stat.STORAGE, resource)
 	return minf(roundf(capacity), Amounts.MOST)

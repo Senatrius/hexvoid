@@ -5,6 +5,8 @@ class_name BuildingLayer extends MapLayer
 const PROJECT_STEP := 0.01
 ## Buildings in the town are turned up to twice this far to either side.
 const CROOKED := 0.05
+## One that grows in place looks larger after this many levels.
+const LEVELS_PER_SIZE := 4
 
 var _project_progress := 0.0
 
@@ -17,6 +19,7 @@ func _process(delta: float) -> void:
 
 func _watch() -> void:
 	_connections.add(_settlement.buildings.changed, forget)
+	_connections.add(_settlement.buildings.grown, forget)
 	_connections.add(_map.land_changed, forget)
 
 
@@ -40,7 +43,14 @@ func _add_building(building: BuildingInstance) -> void:
 		# Nobody builds perfectly straight.
 		place = place.rotated_local(Vector3.UP, (number / 11 % 5 - 2) * CROOKED)
 		add(yard, place)
-	add(_library.get_building(building.definition), place)
+	add(_library.get_building(building.definition, _get_size(building)), place)
+
+
+# Which of its looks a building has.
+func _get_size(building: BuildingInstance) -> int:
+	if not building.definition.grows_in_place:
+		return 0
+	return mini(building.level / LEVELS_PER_SIZE, BuildingModels.LARGEST)
 
 
 # What stands on a shore faces the water, everything else the player.
