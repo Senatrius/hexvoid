@@ -27,6 +27,7 @@ var _known_hex_count := 0
 var _map_seed := 0
 var _refresh_timer := Timer.new()
 var _discovery_screen := DiscoveryScreen.new()
+var _overview_screen := OverviewScreen.new()
 var _world_screen := WorldScreen.new()
 var _notice_box := NoticeBox.new()
 var _traveller_badge := TravellerBadge.new()
@@ -53,6 +54,7 @@ var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 @onready var _workers_section: WorkersSection = %WorkersSection
 @onready var _building_tab: Control = %Building
 @onready var _discoveries_button: Button = %DiscoveriesButton
+@onready var _overview_button: Button = %OverviewButton
 @onready var _world_button: Button = %WorldButton
 @onready var _settlement_picker: SettlementPicker = %SettlementPicker
 @onready var _research_overview: ResearchOverview = %ResearchOverview
@@ -88,6 +90,8 @@ func _ready() -> void:
 	_discovery_screen.chosen.connect(func(discovery: DiscoveryDef) -> void:
 		_after(_world.discoveries.make(discovery, _settlement.storage)))
 	$Hud.add_child(_discovery_screen)
+	_overview_screen.closed.connect(_set_map_controls.bind(true))
+	$Hud.add_child(_overview_screen)
 	_connect_world_map()
 	_autosave_timer.timeout.connect(_save)
 	_refresh_timer.wait_time = REFRESH_SECONDS
@@ -191,6 +195,7 @@ func _connect_right_panel() -> void:
 			_add_craft_section(definition)
 	_research_overview.setup(_catalog, _on_research_bought)
 	_discoveries_button.pressed.connect(_open_discoveries)
+	_overview_button.pressed.connect(_open_overview)
 	_buy_amount_picker.changed.connect(_refresh)
 	_levels_section.all_bought.connect(func() -> void:
 		_after(_settlement.upgrades.buy_all(
@@ -538,6 +543,13 @@ func _open_discoveries() -> void:
 	_discovery_screen.open(_world)
 
 
+func _open_overview() -> void:
+	_stop_choosing()
+	_map_view.clear_hover()
+	_set_map_controls(false)
+	_overview_screen.open(_world)
+
+
 # The settlement goes on, but the map of the world takes the whole screen.
 func _open_world_map() -> void:
 	_stop_choosing()
@@ -662,6 +674,7 @@ func _refresh_right_panel() -> void:
 	_discoveries_button.visible = _is_seen(_catalog.rules.travellers.knowledge)
 	_discoveries_button.text = "Discoveries" if discoverable == 0 \
 			else "Discoveries (%d ready)" % discoverable
+	_overview_button.visible = _world.work_manager.is_known(_world)
 	_world_button.visible = _world.scouting.is_map_known()
 	_world_button.text = "World (!)" if _world.explorers.is_waiting else "World"
 	_settlement_picker.refresh(_world)

@@ -215,7 +215,7 @@ func _add_settlement(region: Vector2i, terrain: TerrainMap,
 func _get_away_piece_seconds() -> float:
 	if trade.is_running() or expeditions.journey != null \
 			or settlements.any(func(settlement: Settlement) -> bool:
-				return settlement.work_orders.is_any_managed()):
+				return work_manager.is_managing(self, settlement)):
 		return AWAY_PIECE_SECONDS
 	return INF if outposts.all.is_empty() else AWAY_PIECE_SECONDS_WITH_OUTPOSTS
 

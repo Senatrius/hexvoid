@@ -46,8 +46,10 @@ func refresh(world: World) -> void:
 	var idle := settlement.workforce.get_idle_count()
 	_title.text = "%d people, %s" % [settlement.workforce.count,
 			"all at work" if idle <= 0 else "%d without work" % idle]
+	var can_manage := world.work_manager.is_known(world)
+	_all_tick.visible = can_manage
 	_all_tick.set_pressed_no_signal(orders.is_everything_managed())
-	_free_row.visible = orders.is_any_managed() \
+	_free_row.visible = can_manage and orders.is_any_managed() \
 			and (world.explorers.is_known() or world.expeditions.is_known())
 	_free_row.show_state("Keep free for journeys", orders.free_count > 0,
 			orders.free_count < settlement.workforce.count, str(orders.free_count))
@@ -58,8 +60,9 @@ func refresh(world: World) -> void:
 	for group in groups:
 		if not _rows.has(group):
 			_add_row(group)
+		_rows[group].tick.visible = can_manage
 		_show_group(_rows[group], groups[group], settlement,
-				orders.is_group_managed(group), idle > 0, idlers.get(group, 0))
+				can_manage and orders.is_group_managed(group), idle > 0, idlers.get(group, 0))
 
 
 func _show_group(row: Row, buildings: Array, settlement: Settlement, is_managed: bool,

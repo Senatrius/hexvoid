@@ -46,6 +46,7 @@ func _run(seconds: float, max_steps: int) -> void:
 		_settlement.upkeep.consume(delta)
 		_produce(delta)
 		_settlement.steady_income.tick(delta)
+		_settlement.history.tick(delta)
 	_settlement.map.tick(seconds)
 	_settlement.land.tick(seconds)
 	_settlement.land_works.tick(seconds)

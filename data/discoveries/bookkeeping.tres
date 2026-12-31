@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DiscoveryDef" format=3]
+
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="1_discover"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="3_knowledg"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="4_planks"]
+[ext_resource type="Resource" uid="uid://dv0eu5mbjaph7" path="res://data/discoveries/housing.tres" id="5_housing"]
+
+[resource]
+script = ExtResource("1_discover")
+hex = Vector2i(2, -3)
+cost = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_knowledg"): 600.0,
+ExtResource("4_planks"): 120.0
+})
+id = &"bookkeeping"
+display_name = "Bookkeeping"
+description = "Someone writes down who makes what. People can find work by themselves (Workers tab), and the Overview shows how much of everything comes in and is used, with charts"
+discovery_req = Array[ExtResource("1_discover")]([ExtResource("5_housing")])

@@ -20,6 +20,7 @@ var land: Land
 var workforce: Workforce
 var work_orders: WorkOrders
 var trends: StockTrends
+var history: StockHistory
 var heating: Heating
 var land_works: LandWorks
 var sight: Sight
@@ -59,6 +60,7 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	land = Land.new(catalog.tiles.values(), map, buildings, modifiers)
 	workforce = Workforce.new(buildings, storage, modifiers, rules.workers)
 	trends = StockTrends.new(storage, workforce)
+	history = StockHistory.new(storage)
 	heating = Heating.new(map, buildings, modifiers, rules.homes)
 	upkeep = Upkeep.new(buildings, storage, workforce, heating, modifiers, catalog)
 	reserves = Reserves.new(storage, upkeep)
@@ -115,6 +117,7 @@ func tick(delta: float) -> void:
 	production.tick(delta)
 	steady_income.tick(delta)
 	trends.tick(delta)
+	history.tick(delta)
 
 
 ## One click on a hex: grows a field or forest, or works in a building.
@@ -141,6 +144,7 @@ func to_save_data() -> Dictionary:
 		"workforce": workforce.to_save_data(),
 		"work_orders": work_orders.to_save_data(),
 		"trends": trends.to_save_data(),
+		"history": history.to_save_data(),
 		"upkeep": upkeep.to_save_data(),
 		"reserves": reserves.to_save_data(),
 		"land_works": land_works.to_save_data(),
@@ -169,7 +173,8 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	workforce.load_save_data(data.workforce)
 	trends.load_save_data(data.get("trends", {}))
 	upkeep.load_save_data(data.upkeep, catalog)
-	# Older saves have neither of these.
+	# Older saves have none of these.
+	history.load_save_data(data.get("history", {}))
 	work_orders.load_save_data(data.get("work_orders", {}))
 	reserves.load_save_data(data.get("reserves", {}), catalog)
 	land_works.load_save_data(data.get("land_works", {}), catalog)

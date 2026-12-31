@@ -17,9 +17,18 @@ func _init(rules: WorkerRules) -> void:
 	_rules = rules
 
 
+func is_known(world: World) -> bool:
+	return _rules.bookkeeping == null or world.discoveries.is_made(_rules.bookkeeping)
+
+
+## Whether anyone there finds their work by themselves.
+func is_managing(world: World, settlement: Settlement) -> bool:
+	return is_known(world) and settlement.work_orders.is_any_managed()
+
+
 func tick(world: World, delta: float) -> void:
 	for settlement in world.settlements:
-		if not settlement.work_orders.is_any_managed():
+		if not is_managing(world, settlement):
 			continue
 		var region := settlement.region
 		_waits[region] = _waits.get(region, 0.0) - delta
@@ -34,7 +43,7 @@ func tick(world: World, delta: float) -> void:
 ## For time away, after a piece of it. [param stocks] are the steady stocks before.
 func manage_after(world: World, settlement: Settlement, stocks: Dictionary,
 		seconds: float) -> void:
-	if settlement.work_orders.is_any_managed():
+	if is_managing(world, settlement):
 		settlement.trends.learn(stocks, seconds)
 		_manage(world, settlement, true)
 

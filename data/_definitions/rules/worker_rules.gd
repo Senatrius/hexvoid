@@ -12,6 +12,8 @@ class_name WorkerRules extends Resource
 @export_range(0.0, 1440.0, 1.0) var lasting_minutes := 180.0
 
 @export_group("Finding work by themselves")
+## Lets people find work by themselves and opens the overview of all goods.
+@export var bookkeeping: DiscoveryDef
 ## How often a settlement looks for something better to do.
 @export_range(1.0, 600.0, 1.0) var manage_seconds := 10.0
 ## Nobody moves again before this is over. Stocks have to show what a move did, which

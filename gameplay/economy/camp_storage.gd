@@ -11,6 +11,10 @@ var stocked: Dictionary[StringName, bool] = {}
 ## What the player spent, as less than 0.0, and what wagons brought or took, all
 ## added up. Not saved: only how it changes matters, see [StockTrends].
 var left_out: Dictionary[StringName, float] = {}
+## Everything that ever came in, whatever for.
+var came: Dictionary[StringName, float] = {}
+## What homes and workshops used up. Not saved, see [StockHistory].
+var used: Dictionary[StringName, float] = {}
 
 var _buildings: Buildings
 var _projects: Projects
@@ -38,6 +42,12 @@ func set_amount(resource_id: StringName, amount: float) -> void:
 	if amount > 0.0:
 		known[resource_id] = true
 		stocked[resource_id] = true
+
+
+func add(resource_id: StringName, amount: float) -> void:
+	super(resource_id, amount)
+	var total := came if amount > 0.0 else used
+	total[resource_id] = total.get(resource_id, 0.0) + absf(amount)
 
 
 func is_known(cost: Dictionary[ResourceDef, float]) -> bool:
@@ -90,6 +100,7 @@ func pay(cost: Dictionary[ResourceDef, float]) -> bool:
 		return false
 	for resource in cost:
 		_leave_out(resource, -cost[resource])
+		used[resource.id] -= cost[resource]
 	return true
 
 
@@ -100,7 +111,7 @@ func store_all(amounts: Dictionary[ResourceDef, float]) -> void:
 
 func to_save_data() -> Dictionary:
 	return {"amounts": Dictionary(resources), "known": known.keys(),
-			"stocked": stocked.keys()}
+			"stocked": stocked.keys(), "came": Dictionary(came)}
 
 
 func load_save_data(data: Dictionary) -> void:
@@ -110,6 +121,7 @@ func load_save_data(data: Dictionary) -> void:
 	# In older saves both are the same.
 	for id: StringName in data.get("stocked", data.known):
 		stocked[id] = true
+	came.assign(data.get("came", {}))
 
 
 func _leave_out(resource: ResourceDef, amount: float) -> void:
