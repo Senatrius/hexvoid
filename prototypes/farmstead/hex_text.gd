@@ -177,7 +177,7 @@ func _describe_production(building: BuildingInstance) -> PackedStringArray:
 		"Workers: %d, up to %s" % [building.worker_count,
 				CostText.per_minute(production.get_output_per_minute(building))],
 	])
-	var problem := WorkList.describe_problem(production, building, recipe)
+	var problem := WorkList.describe_problem(_settlement, building, recipe)
 	if not problem.is_empty():
 		lines.append("Stands still: " + problem)
 	if not building.definition.upkeep.is_empty():

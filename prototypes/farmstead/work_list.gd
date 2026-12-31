@@ -9,13 +9,11 @@ const UP_WIDTH := 44.0
 
 # One line, whatever recipe it shows at the moment.
 class Row extends HBoxContainer:
-	var tick := CheckBox.new()
+	var tick := TickBox.new()
 	var up_button := Button.new()
 
 	func _init() -> void:
 		tick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tick.focus_mode = Control.FOCUS_NONE
 		up_button.text = "Up"
 		up_button.tooltip_text = "Comes before the one above it"
 		up_button.focus_mode = Control.FOCUS_NONE
@@ -54,26 +52,32 @@ func refresh(settlement: Settlement, building: BuildingInstance) -> void:
 	for i in _rows.size():
 		_rows[i].visible = i < _shown.size()
 		if _rows[i].visible:
-			_show_recipe(_rows[i], i, settlement.production, building)
+			_show_recipe(_rows[i], i, settlement, building)
 
 
-static func describe_problem(production: Production, building: BuildingInstance,
+static func describe_problem(settlement: Settlement, building: BuildingInstance,
 		recipe: RecipeDef) -> String:
+	var production := settlement.production
 	if not production.has_room_for(building, recipe):
 		return "stores full"
 	var missing := production.get_lacking(building, recipe)
 	if missing.is_empty():
 		return ""
-	return "lacks %s" % ", ".join(missing.map(func(resource: ResourceDef) -> String:
-		return resource.display_name.to_lower()))
+	var parts := PackedStringArray()
+	for resource in missing:
+		var is_kept := settlement.reserves.get_kept(resource) > 0.0 \
+				and settlement.storage.get_amount(resource.id) >= recipe.input[resource]
+		parts.append("%s %s" % ["leaves you the" if is_kept else "lacks",
+				resource.display_name.to_lower()])
+	return ", ".join(parts)
 
 
-func _show_recipe(row: Row, index: int, production: Production,
+func _show_recipe(row: Row, index: int, settlement: Settlement,
 		building: BuildingInstance) -> void:
 	var recipe := _shown[index]
 	var is_made := index < _made.size()
-	var state := describe_problem(production, building, recipe)
-	if state.is_empty() and is_made and recipe == production.get_recipe(building):
+	var state := describe_problem(settlement, building, recipe)
+	if state.is_empty() and is_made and recipe == settlement.production.get_recipe(building):
 		state = "now" if building.worker_count > 0 else "next"
 	row.tick.text = recipe.display_name + ("" if state.is_empty() else " (%s)" % state)
 	row.tick.set_pressed_no_signal(is_made)

@@ -1,6 +1,6 @@
 class_name Production extends RefCounted
 ## Buildings that turn resources into others by a [RecipeDef]. In town they use the
-## camp's stock and leave alone what upkeep needs soon. Outside of it they only use
+## camp's stock, except for the [Reserves]. Outside of it they only use
 ## what was brought to them, and what they make waits for a carrier.
 ##
 ## A building can have several recipes to work on, its work list. It makes the first of
@@ -14,7 +14,7 @@ const DONE := 1.0 - Stockpile.CLOSE_ENOUGH
 var _buildings: Buildings
 var _storage: CampStorage
 var _stores: Stores
-var _upkeep: Upkeep
+var _reserves: Reserves
 var _speed: WorkSpeed
 var _modifiers: Modifiers
 var _discoveries: Discoveries
@@ -28,12 +28,12 @@ var _current: Dictionary[Vector2i, RecipeDef] = {}
 var _queue: Array[Vector2i] = []
 
 
-func _init(buildings: Buildings, storage: CampStorage, stores: Stores, upkeep: Upkeep,
+func _init(buildings: Buildings, storage: CampStorage, stores: Stores, reserves: Reserves,
 		speed: WorkSpeed, modifiers: Modifiers, discoveries: Discoveries) -> void:
 	_buildings = buildings
 	_storage = storage
 	_stores = stores
-	_upkeep = upkeep
+	_reserves = reserves
 	_speed = speed
 	_modifiers = modifiers
 	_discoveries = discoveries
@@ -45,7 +45,7 @@ func _init(buildings: Buildings, storage: CampStorage, stores: Stores, upkeep: U
 ## longest is short of is kept for it. Otherwise those that need little at a time
 ## would always take it before the others have enough.
 func tick(delta: float) -> void:
-	var reserved := _upkeep.get_reserve()
+	var reserved := _reserves.get_all()
 	for hex: Vector2i in _queue.duplicate():
 		var building := _buildings.get_at(hex)
 		_choose_recipe(building, reserved)
@@ -140,7 +140,7 @@ func has_room_for(building: BuildingInstance, recipe: RecipeDef) -> bool:
 
 ## What there isn't enough of for one batch, neither in the building nor at the camp.
 func get_lacking(building: BuildingInstance, recipe: RecipeDef) -> Array[ResourceDef]:
-	return _get_missing(building, recipe, _upkeep.get_reserve(), true)
+	return _get_missing(building, recipe, _reserves.get_all(), true)
 
 
 ## What one batch makes in this building.
@@ -160,17 +160,17 @@ func get_batch_of(building: BuildingInstance,
 ## Whether everything for the next batch is there, and room for what it makes.
 func can_make(building: BuildingInstance) -> bool:
 	var recipe := get_recipe(building)
-	return _get_missing(building, recipe, _upkeep.get_reserve()).is_empty() \
+	return _get_missing(building, recipe, _reserves.get_all()).is_empty() \
 			and has_room_for(building, recipe)
 
 
 ## One click does part of the next batch.
 func click(building: BuildingInstance) -> bool:
-	_choose_recipe(building, _upkeep.get_reserve())
+	_choose_recipe(building, _reserves.get_all())
 	if not can_make(building):
 		return false
 	_advance(building, _modifiers.get_factor(ModifierDef.Stat.CLICK_POWER, building.definition,
-			building.position) / get_recipe(building).clicks, _upkeep.get_reserve())
+			building.position) / get_recipe(building).clicks, _reserves.get_all())
 	return true
 
 

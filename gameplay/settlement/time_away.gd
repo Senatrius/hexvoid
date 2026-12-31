@@ -159,7 +159,7 @@ func _mine(delta: float) -> void:
 # --- Production ---
 
 # Buildings that need the same scarce ingredient each get a part of it that fits
-# what they would use, so none of them takes everything. What upkeep needs soon
+# what they would use, so none of them takes everything. What is kept in reserve
 # stays in stock. Whoever has time left goes on with the next recipe on the work list.
 func _produce(delta: float) -> void:
 	var producers := _settlement.production.get_producers().filter(
@@ -195,7 +195,7 @@ func _produce_choice(producers: Array[BuildingInstance], choice: int,
 
 
 func _get_shares(needed: Dictionary[ResourceDef, float]) -> Dictionary[ResourceDef, float]:
-	var reserve := _settlement.upkeep.get_reserve()
+	var reserve := _settlement.reserves.get_all()
 	var shares: Dictionary[ResourceDef, float] = {}
 	for resource in needed:
 		var there := maxf(

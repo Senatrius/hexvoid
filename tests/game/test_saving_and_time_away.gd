@@ -35,6 +35,7 @@ func test_nothing_is_forgotten_when_loading() -> void:
 	game.settlement.construction.build(game.data.building(&"barn"), Vector2i(1, 0))
 	game.settlement.production.set_recipe(game.settlement.buildings.get_at(Vector2i(0, 1)),
 			game.data.catalog.recipes[&"write"])
+	game.settlement.reserves.set_share(game.data.resource(&"coal"), 0.2)
 	TestWorld.advance(game.world, 47.0)
 	var data := game.world.to_save_data()
 	var again := World.from_save_data(data, game.data.catalog).to_save_data()

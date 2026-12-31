@@ -12,6 +12,7 @@ signal route_pressed
 signal upgrade_pressed
 signal demolish_confirmed
 signal work_list_changed(recipes: Array[RecipeDef])
+signal kept_changed(resource: ResourceDef, share: float)
 signal offer_accepted(visit: Visit)
 signal traveller_sent_away(visit: Visit)
 signal calling_picked(calling: CallingDef)
@@ -24,6 +25,7 @@ var _market := MarketSection.new()
 var _calling := CallingSection.new()
 var _staff_row := StepperRow.new()
 var _work_list := WorkList.new()
+var _keep_list := KeepList.new()
 var _improve_button := Button.new()
 var _route_button := Button.new()
 var _upgrade_button := Button.new()
@@ -52,6 +54,8 @@ func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 
 	_work_list.changed.connect(work_list_changed.emit)
 	add_child(_work_list)
+	_keep_list.changed.connect(kept_changed.emit)
+	add_child(_keep_list)
 
 	_route_button.pressed.connect(route_pressed.emit)
 	_upgrade_button.pressed.connect(upgrade_pressed.emit)
@@ -93,6 +97,7 @@ func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> v
 		_calling.refresh(world)
 	_refresh_workers(settlement, building)
 	_work_list.refresh(settlement, building)
+	_keep_list.refresh(settlement, building)
 	_refresh_route(world, building)
 
 	_upgrade_button.text = text.describe_upgrade(hex, amount)

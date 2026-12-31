@@ -18,11 +18,13 @@ var buildings: Buildings
 var storage: CampStorage
 var land: Land
 var workforce: Workforce
+var work_orders: WorkOrders
 var trends: StockTrends
 var heating: Heating
 var land_works: LandWorks
 var sight: Sight
 var upkeep: Upkeep
+var reserves: Reserves
 var work_speed: WorkSpeed
 var stores: Stores
 var gathering: Gathering
@@ -59,19 +61,21 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	trends = StockTrends.new(storage, workforce)
 	heating = Heating.new(map, buildings, modifiers, rules.homes)
 	upkeep = Upkeep.new(buildings, storage, workforce, heating, modifiers, catalog)
+	reserves = Reserves.new(storage, upkeep)
 	land_works = LandWorks.new(map, buildings, upkeep, projects, region)
 	work_speed = WorkSpeed.new(upkeep, modifiers, rules.buildings)
 	stores = Stores.new(buildings, modifiers, rules.transport)
 	gathering = Gathering.new(buildings, land, stores, work_speed)
 	mining = Mining.new(map, buildings, stores, work_speed, catalog.get_deposits())
 	production = Production.new(
-			buildings, storage, stores, upkeep, work_speed, modifiers, discoveries)
+			buildings, storage, stores, reserves, work_speed, modifiers, discoveries)
 	steady_income = SteadyIncome.new(buildings, storage)
 	goods = BuildingGoods.new(gathering, mining, production)
+	work_orders = WorkOrders.new(buildings, goods, catalog.buildings.values())
 	roads = Roads.new(map.lasting_roads, rules.transport)
 	ways = Ways.new(map, buildings, land, roads, modifiers, goods, rules.transport)
 	production.work_list_changed.connect(ways.forget)
-	carriers = Carriers.new(buildings, storage, stores, ways, roads, production, upkeep)
+	carriers = Carriers.new(buildings, storage, stores, ways, roads, production, reserves)
 	sight = Sight.new(map, buildings, modifiers, projects, region, rules.exploration)
 	construction = Construction.new(map, buildings, land, storage, workforce, discoveries,
 			projects, modifiers, sight, rules)
@@ -135,8 +139,10 @@ func to_save_data() -> Dictionary:
 		"storage": storage.to_save_data(),
 		"land": land.to_save_data(),
 		"workforce": workforce.to_save_data(),
+		"work_orders": work_orders.to_save_data(),
 		"trends": trends.to_save_data(),
 		"upkeep": upkeep.to_save_data(),
+		"reserves": reserves.to_save_data(),
 		"land_works": land_works.to_save_data(),
 		"stores": stores.to_save_data(),
 		"gathering": gathering.to_save_data(),
@@ -163,6 +169,9 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	workforce.load_save_data(data.workforce)
 	trends.load_save_data(data.get("trends", {}))
 	upkeep.load_save_data(data.upkeep, catalog)
+	# Older saves have neither of these.
+	work_orders.load_save_data(data.get("work_orders", {}))
+	reserves.load_save_data(data.get("reserves", {}), catalog)
 	land_works.load_save_data(data.get("land_works", {}), catalog)
 	stores.load_save_data(data.stores, catalog)
 	gathering.load_save_data(data.gathering)

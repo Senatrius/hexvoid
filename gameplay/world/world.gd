@@ -32,6 +32,7 @@ var explorers: Explorers
 ## Those that have been brought home.
 var relics: Array[PlaceDef] = []
 var settlements: Array[Settlement] = []
+var work_manager: WorkManager
 ## The one the player looks at. It pays for shared things and meets travellers.
 var current: Settlement
 
@@ -50,6 +51,7 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	visits = TravellerVisits.new(self)
 	sky = SkyWatch.new(catalog, bonuses)
 	projects = Projects.new(bonuses, discoveries, catalog)
+	work_manager = WorkManager.new(catalog.rules.workers)
 	scouting = Scouting.new(map, catalog.rules.world, discoveries, projects)
 	wagons = Wagons.new(catalog.rules.trade, _modifiers)
 	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
@@ -112,6 +114,7 @@ func tick(delta: float) -> void:
 	explorers.tick(self, delta)
 	for settlement in settlements:
 		settlement.tick(delta)
+	work_manager.tick(self, delta)
 
 
 ## Makes up for time the game was closed.
@@ -123,7 +126,9 @@ func pass_time(seconds: float) -> void:
 	var pieces := clampi(ceili(seconds / _get_away_piece_seconds()), 1, MAX_AWAY_PIECES)
 	for i in pieces:
 		for settlement in settlements:
+			var stocks := settlement.trends.get_steady_stocks()
 			TimeAway.apply(settlement, seconds / pieces, pieces)
+			work_manager.manage_after(self, settlement, stocks, seconds / pieces)
 		scouting.tick(self, seconds / pieces)
 		expeditions.tick(self, seconds / pieces)
 		trade.tick(self, seconds / pieces)
@@ -206,9 +211,11 @@ func _add_settlement(region: Vector2i, terrain: TerrainMap,
 	return settlement
 
 
-# INF while nobody depends on anybody else.
+# INF while nobody depends on anybody else, nor changes their work.
 func _get_away_piece_seconds() -> float:
-	if trade.is_running() or expeditions.journey != null:
+	if trade.is_running() or expeditions.journey != null \
+			or settlements.any(func(settlement: Settlement) -> bool:
+				return settlement.work_orders.is_any_managed()):
 		return AWAY_PIECE_SECONDS
 	return INF if outposts.all.is_empty() else AWAY_PIECE_SECONDS_WITH_OUTPOSTS
 

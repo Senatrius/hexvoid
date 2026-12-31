@@ -5,7 +5,7 @@ signal bought
 ## The player wants these goods left alone when everything is improved, or not any more.
 signal kept(is_kept: bool)
 
-var _tick := CheckBox.new()
+var _tick := TickBox.new()
 var _button := Button.new()
 
 
@@ -15,7 +15,6 @@ func _init() -> void:
 		control.focus_mode = Control.FOCUS_NONE
 		control.add_theme_font_size_override("font_size", 13)
 		add_child(control)
-	_tick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tick.tooltip_text = "Untick to leave these out of \"Improve all\" and save up"
 	_tick.toggled.connect(func(is_on: bool) -> void: kept.emit(not is_on))
 	_button.pressed.connect(bought.emit)

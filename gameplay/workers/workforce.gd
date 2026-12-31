@@ -112,13 +112,20 @@ func count_at(definition: BuildingDef) -> int:
 
 ## Sends an idle worker to the building of a kind that has the fewest.
 func assign_to_kind(definition: BuildingDef) -> bool:
-	var by_workers := _get_by_workers(definition)
-	return not by_workers.is_empty() and assign(by_workers.front())
+	return assign_to_any(_buildings.get_of_kind(definition))
 
 
 func unassign_from_kind(definition: BuildingDef) -> bool:
-	var by_workers := _get_by_workers(definition)
-	return not by_workers.is_empty() and unassign(by_workers.back())
+	return unassign_from_any(_buildings.get_of_kind(definition))
+
+
+## The same for any buildings.
+func assign_to_any(buildings: Array) -> bool:
+	return not buildings.is_empty() and assign(_sort_by_workers(buildings).front())
+
+
+func unassign_from_any(buildings: Array) -> bool:
+	return not buildings.is_empty() and unassign(_sort_by_workers(buildings).back())
 
 
 func to_save_data() -> Dictionary:
@@ -129,8 +136,8 @@ func load_save_data(data: Dictionary) -> void:
 	count = int(data.count)
 
 
-func _get_by_workers(definition: BuildingDef) -> Array[BuildingInstance]:
-	var buildings := _buildings.get_of_kind(definition)
-	buildings.sort_custom(func(a: BuildingInstance, b: BuildingInstance) -> bool:
+static func _sort_by_workers(buildings: Array) -> Array:
+	var sorted := buildings.duplicate()
+	sorted.sort_custom(func(a: BuildingInstance, b: BuildingInstance) -> bool:
 		return a.worker_count < b.worker_count)
-	return buildings
+	return sorted

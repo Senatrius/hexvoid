@@ -26,7 +26,7 @@ func tick(delta: float) -> void:
 	if _seconds_since_sample < SAMPLE_SECONDS - Stockpile.CLOSE_ENOUGH:
 		return
 	_seconds_since_sample = 0.0
-	_samples.append(_get_steady_stocks())
+	_samples.append(get_steady_stocks())
 	if _samples.size() > MOST_SAMPLES:
 		_samples.pop_front()
 	if _samples.size() >= FEWEST_SAMPLES:
@@ -51,19 +51,28 @@ func start_again() -> void:
 	_seconds_since_sample = 0.0
 
 
+## Goes by how the stocks changed over a longer time that was worked out at once.
+## [param before] is what [method get_steady_stocks] gave at its start.
+func learn(before: Dictionary, seconds: float) -> void:
+	var now := get_steady_stocks()
+	for id: StringName in now:
+		_per_minute[id] = (now[id] - before.get(id, 0.0)) * 60.0 / seconds
+
+
+## What each stock would be without anything that is left out.
+func get_steady_stocks() -> Dictionary:
+	var stocks := {}
+	for id in _storage.resources:
+		stocks[id] = _storage.resources[id] - _storage.left_out.get(id, 0.0)
+	return stocks
+
+
 func to_save_data() -> Dictionary:
 	return {"per_minute": Dictionary(_per_minute)}
 
 
 func load_save_data(data: Dictionary) -> void:
 	_per_minute.assign(data.get("per_minute", {}))
-
-
-func _get_steady_stocks() -> Dictionary:
-	var stocks := {}
-	for id in _storage.resources:
-		stocks[id] = _storage.resources[id] - _storage.left_out.get(id, 0.0)
-	return stocks
 
 
 func _measure() -> void:

@@ -38,10 +38,10 @@ var _rules: WorkerRules
 var _from_outposts: Dictionary[ResourceDef, float] = {}
 
 
-## Of the settlement the player looks at.
-func _init(world: World, rules: WorkerRules) -> void:
+## Of the settlement the player looks at, unless another one is given.
+func _init(world: World, rules: WorkerRules, settlement: Settlement = null) -> void:
 	_world = world
-	_settlement = world.current
+	_settlement = world.current if settlement == null else settlement
 	_rules = rules
 
 

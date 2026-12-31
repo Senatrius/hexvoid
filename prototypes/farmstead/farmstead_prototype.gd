@@ -49,6 +49,8 @@ var _craft_sections: Dictionary[BuildingDef, CraftSection] = {}
 @onready var _craft_tab: Control = %Crafts
 @onready var _research_tab: Control = %Research
 @onready var _levels_tab: Control = %Levels
+@onready var _workers_tab: Control = %Workers
+@onready var _workers_section: WorkersSection = %WorkersSection
 @onready var _building_tab: Control = %Building
 @onready var _discoveries_button: Button = %DiscoveriesButton
 @onready var _world_button: Button = %WorldButton
@@ -195,6 +197,7 @@ func _connect_right_panel() -> void:
 				_settlement.buildings.get_all(), _buy_amount_picker.get_amount()) > 0))
 	_levels_section.group_bought.connect(_on_group_bought)
 	_levels_section.growth_bought.connect(_buy_levels)
+	_connect_workers()
 	_side_tabs.tab_changed.connect(func(_tab: int) -> void: _refresh.call_deferred())
 	_narrow_tabs()
 	_building_section.setup(_catalog.research.values(), _on_research_bought)
@@ -210,6 +213,8 @@ func _connect_right_panel() -> void:
 		_after(_settlement.construction.demolish(_selected_hex)))
 	_building_section.work_list_changed.connect(func(recipes: Array[RecipeDef]) -> void:
 		_after(_settlement.production.set_work_list(_get_selected(), recipes)))
+	_building_section.kept_changed.connect(func(resource: ResourceDef, share: float) -> void:
+		_after(_settlement.reserves.set_share(resource, share)))
 	_building_section.route_pressed.connect(_on_route_pressed)
 	_building_section.offer_accepted.connect(func(visit: Visit) -> void:
 		_after(_world.visits.accept(visit, _world)))
@@ -266,6 +271,24 @@ func _make_top_column() -> void:
 
 
 # Tabs with counts only fit with less padding than the default theme's.
+func _connect_workers() -> void:
+	_workers_section.worker_added.connect(func(group: StringName) -> void:
+		_after(_settlement.workforce.assign_to_any(
+				_settlement.work_orders.get_groups()[group])))
+	_workers_section.worker_removed.connect(func(group: StringName) -> void:
+		_after(_settlement.workforce.unassign_from_any(
+				_settlement.work_orders.get_groups()[group])))
+	_workers_section.managed.connect(func(group: StringName, is_on: bool) -> void:
+		_settlement.work_orders.set_group_managed(group, is_on)
+		_refresh())
+	_workers_section.everything_managed.connect(func(is_on: bool) -> void:
+		_settlement.work_orders.set_everything_managed(is_on)
+		_refresh())
+	_workers_section.free_changed.connect(func(difference: int) -> void:
+		_settlement.work_orders.free_count += difference
+		_refresh())
+
+
 func _narrow_tabs() -> void:
 	for style_name: StringName in [&"tab_selected", &"tab_unselected", &"tab_hovered",
 			&"tab_disabled"]:
@@ -620,12 +643,15 @@ func _refresh_right_panel() -> void:
 	var groups := _settlement.upgrades.get_groups(_settlement.buildings.get_all())
 	_set_tab(_levels_tab, "Levels",
 			not groups.is_empty() or not _settlement.upgrades.get_growing().is_empty())
+	_set_tab(_workers_tab, "Workers", _settlement.workforce.is_hiring())
 	_set_tab(_building_tab, "Building", _selected_hex != null)
 	# Only matters where something has levels.
 	_buy_amount_picker.visible = not known.is_empty() or not groups.is_empty()
 	# Working out a whole settlement takes a moment, so only for someone to see.
 	if _levels_tab.is_visible_in_tree():
 		_levels_section.refresh(_settlement, _text, groups, amount)
+	if _workers_tab.is_visible_in_tree():
+		_workers_section.refresh(_world)
 	_research_overview.refresh(_world, amount)
 	if _selected_hex != null:
 		_building_section.refresh(_world, _text, _selected_hex, amount)

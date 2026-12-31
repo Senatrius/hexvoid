@@ -10,3 +10,13 @@ class_name WorkerRules extends Resource
 ## Idle people only get work whose ingredients last at least this many minutes. Longer
 ## than the above, or the work itself would cause a shortage.
 @export_range(0.0, 1440.0, 1.0) var lasting_minutes := 180.0
+
+@export_group("Finding work by themselves")
+## How often a settlement looks for something better to do.
+@export_range(1.0, 600.0, 1.0) var manage_seconds := 10.0
+## Nobody moves again before this is over. Stocks have to show what a move did, which
+## takes [StockTrends] two minutes.
+@export_range(0.0, 3600.0, 10.0) var rest_seconds := 180.0
+## The share of the stores that has to be empty for people to go and make something. Too
+## little, and they are back soon because it is full.
+@export_range(0.0, 1.0, 0.05) var worth_going := 0.25

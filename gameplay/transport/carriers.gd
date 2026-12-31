@@ -19,19 +19,19 @@ var _stores: Stores
 var _ways: Ways
 var _roads: Roads
 var _production: Production
-var _upkeep: Upkeep
+var _reserves: Reserves
 var _carriers: Dictionary[Vector2i, Carrier] = {}
 
 
 func _init(buildings: Buildings, storage: CampStorage, stores: Stores, ways: Ways,
-		roads: Roads, production: Production, upkeep: Upkeep) -> void:
+		roads: Roads, production: Production, reserves: Reserves) -> void:
 	_buildings = buildings
 	_storage = storage
 	_stores = stores
 	_ways = ways
 	_roads = roads
 	_production = production
-	_upkeep = upkeep
+	_reserves = reserves
 	buildings.removed.connect(_on_building_removed)
 
 
@@ -268,7 +268,7 @@ func _get_wanted(building: BuildingInstance, resource: ResourceDef) -> float:
 # Only worth a trip when it can't make one more batch anyway and the camp has some.
 func _lacks_supplies(building: BuildingInstance) -> bool:
 	var input := _production.get_recipe(building).input
-	var reserve := _upkeep.get_reserve()
+	var reserve := _reserves.get_all()
 	return input.keys().any(func(resource: ResourceDef) -> bool:
 		return _stores.get_amount(building.position, resource) < input[resource] \
 				and _storage.get_amount(resource.id) - reserve.get(resource, 0.0) >= 1.0)
@@ -278,7 +278,7 @@ func _lacks_supplies(building: BuildingInstance) -> bool:
 # load that fits how much of it a batch uses.
 func _take_supplies(building: BuildingInstance) -> Dictionary[ResourceDef, float]:
 	var input := _production.get_recipe(building).input
-	var reserve := _upkeep.get_reserve()
+	var reserve := _reserves.get_all()
 	var supplies: Dictionary[ResourceDef, float] = {}
 	for resource in input:
 		var share := _stores.get_carrier_load() * input[resource] / Amounts.total(input)
