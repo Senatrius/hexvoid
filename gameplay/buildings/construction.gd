@@ -166,6 +166,16 @@ func put_up_tile(tile: TileDef, hex: Vector2i) -> bool:
 	return true
 
 
+## For free, like [method put_up]. Returns false if nothing can be planted there.
+func put_up_tile(tile: TileDef, hex: Vector2i) -> bool:
+	if not sites.can_plant(tile, hex):
+		return false
+	_storage.store_all(_land.clear(hex))
+	_land.plant(tile, hex)
+	_sight.look_from_tile(hex)
+	return true
+
+
 # --- Taking down ---
 
 ## Why what is on a hex can't be taken down.
