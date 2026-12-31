@@ -120,12 +120,36 @@ func test_people_who_work_for_nothing() -> void:
 	var stall: Stalls.Stall = stalls.get_all()[0]
 	check_equal(stall.resource.id, &"ore", "of ore")
 	check_equal(stall.idle_count, 4, "all of them")
-	check_equal(stall.place, mine, "there")
+	check_equal(stall.places, [mine] as Array[BuildingInstance], "there")
 	var made: float = settlement.carriers.get_delivered_per_minute(mine,
 			settlement.goods.get_output_per_minute(mine)).values()[0]
 	game.put(&"smith", Vector2i(-1, 0), 1)
 	check_equal(stalls.get_all()[0].idle_count, floori(4 * (1.0 - 12.0 / made)),
 			"a smith uses some of it")
+
+
+func test_people_who_work_for_nothing_can_move() -> void:
+	_start()
+	# The small stores here don't last long.
+	game.data.catalog.rules.workers.lasting_minutes = 10.0
+	var stalls := Stalls.new(game.world)
+	var mine := game.put(&"mine", MINE, 3)
+	settlement.workforce.count = 3
+	game.give({&"ore": 1000, &"coal": 1000})
+	check(jobs.plan_moves(stalls.get_all()).is_empty(), "nowhere to go")
+	var smith := game.put(&"smith", Vector2i(-1, 0))
+	var moves := jobs.plan_moves(stalls.get_all())
+	check(not moves.is_empty(), "bars are of use")
+	check_equal(moves[0].from, mine, "out of the mine")
+	check_equal(moves[0].to, smith, "into the smithy")
+	check_equal([mine.worker_count, smith.worker_count], [3, 0], "a plan changes nothing")
+	check_equal(jobs.move(stalls.get_all()), moves.size(), "now they go")
+	check_equal(smith.worker_count, moves.size(), "at work")
+	check_equal(settlement.workforce.get_idle_count(), 0, "nobody is lost")
+	game.give({&"bar": 950})
+	mine.worker_count = 3
+	smith.worker_count = 0
+	check(jobs.plan_moves(stalls.get_all()).is_empty(), "not for a store that is nearly full")
 
 
 func _get_only() -> Shortages.Shortage:

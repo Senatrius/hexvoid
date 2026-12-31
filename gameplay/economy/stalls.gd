@@ -12,15 +12,15 @@ class Stall:
 	var resource: ResourceDef
 	## How many could do something else without the stock ever falling.
 	var idle_count := 0
-	## The building where most of them are.
-	var place: BuildingInstance
+	## Where they are, the building with the most workers first.
+	var places: Array[BuildingInstance] = []
 
 
 # Everyone who makes one kind of goods.
 class Makers:
 	var count := 0
 	var per_minute := 0.0
-	var place: BuildingInstance
+	var places: Array[BuildingInstance] = []
 
 
 var _world: World
@@ -41,7 +41,9 @@ func get_all() -> Array[Stall]:
 	for resource in makers:
 		var stall := Stall.new()
 		stall.resource = resource
-		stall.place = makers[resource].place
+		stall.places = makers[resource].places
+		stall.places.sort_custom(func(a: BuildingInstance, b: BuildingInstance) -> bool:
+			return a.worker_count > b.worker_count)
 		var needed: float = used.get(resource, 0.0) / maxf(makers[resource].per_minute, 0.001)
 		stall.idle_count = floori(makers[resource].count * (1.0 - minf(needed, 1.0)))
 		if stall.idle_count > 0:
@@ -61,8 +63,7 @@ func _get_makers() -> Dictionary[ResourceDef, Makers]:
 		makers.count += building.worker_count
 		makers.per_minute += _settlement.carriers.get_delivered_per_minute(building,
 				_settlement.goods.get_output_per_minute(building)).get(resource, 0.0)
-		if makers.place == null or building.worker_count > makers.place.worker_count:
-			makers.place = building
+		makers.places.append(building)
 	return result
 
 

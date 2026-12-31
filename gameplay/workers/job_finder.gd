@@ -1,20 +1,43 @@
 class_name JobFinder extends RefCounted
 ## Finds work for idle people: first where something runs short, then for whatever
-## the stores are emptiest of. Leaves everyone alone who already has work, never
-## fills a job that would use something up, and sends nobody to make what there is
-## enough of.
+## the stores are emptiest of. Never fills a job that would use something up, and sends
+## nobody to make what there is enough of.
+##
+## People who work for nothing can be moved the same way. Everyone else who has work is
+## left alone.
 
 ## How far ahead it looks when it compares stocks.
 const MINUTES_AHEAD := 60.0
 ## Anything that runs short comes before everything that doesn't.
 const URGENT := 1.0
 const NO_USE := -1.0
+## People who already work only move for goods with at least this share of the stores
+## empty, or they would soon have to move again.
+const WORTH_MOVING := 0.1
 
 
 ## What one more person in a building would change, per minute.
 class Job:
 	var made: Dictionary[ResourceDef, float] = {}
 	var used: Dictionary[ResourceDef, float] = {}
+	## How much good it would do, the higher the better.
+	var use := NO_USE
+
+	func shares_goods_with(other: Job) -> bool:
+		return made.keys().any(other.touches) or used.keys().any(other.touches)
+
+	func touches(resource: ResourceDef) -> bool:
+		return made.has(resource) or used.has(resource)
+
+
+## Someone who works for nothing, and where they would be of use.
+class Move:
+	var from: BuildingInstance
+	var to: BuildingInstance
+
+	func _init(old: BuildingInstance, new: BuildingInstance) -> void:
+		from = old
+		to = new
 
 
 var _settlement: Settlement
@@ -23,6 +46,8 @@ var _rules: WorkerRules
 # What the plan so far comes to.
 var _per_minute: Dictionary[ResourceDef, float] = {}
 var _missing: Dictionary[ResourceDef, float] = {}
+# How empty the stores have to be of something to make it.
+var _least_empty := 0.0
 
 
 func _init(settlement: Settlement, shortages: Shortages, rules: WorkerRules) -> void:
@@ -34,8 +59,62 @@ func _init(settlement: Settlement, shortages: Shortages, rules: WorkerRules) -> 
 ## A building for each idle person who is of use somewhere, one entry per person.
 ## Looks for shortages itself if they aren't given.
 func plan(known: Array[Shortages.Shortage] = _shortages.get_all()) -> Array[BuildingInstance]:
+	return _plan(known, _settlement.workforce.get_idle_count(), 0.0)
+
+
+## Only people from [param stalls] for whom there is something better to do.
+func plan_moves(stalls: Array[Stalls.Stall],
+		known: Array[Shortages.Shortage] = _shortages.get_all()) -> Array[Move]:
+	var leaving := _get_leaving(stalls)
+	# Only for as long as the plan is made: nobody stands in two places.
+	for building in leaving:
+		building.worker_count -= 1
+	var jobs := _plan(known, leaving.size(), WORTH_MOVING)
+	for building in leaving:
+		building.worker_count += 1
+	var moves: Array[Move] = []
+	for i in jobs.size():
+		moves.append(Move.new(leaving[i], jobs[i]))
+	return moves
+
+
+## Returns how many people changed their work.
+func move(stalls: Array[Stalls.Stall]) -> int:
+	var moves := plan_moves(stalls)
+	for each in moves:
+		_settlement.workforce.unassign(each.from)
+	for each in moves:
+		_settlement.workforce.assign(each.to)
+	return moves.size()
+
+
+# One entry for each person who works for nothing. Goods take turns, so that no kind is
+# left without anyone while others keep all their people.
+func _get_leaving(stalls: Array[Stalls.Stall]) -> Array[BuildingInstance]:
+	var by_stall: Array[Array] = []
+	for stall in stalls:
+		var people: Array[BuildingInstance] = []
+		for building in stall.places:
+			for i in building.worker_count:
+				people.append(building)
+		by_stall.append(people.slice(0, stall.idle_count))
+	var leaving: Array[BuildingInstance] = []
+	var is_done := false
+	var turn := 0
+	while not is_done:
+		is_done = true
+		for people in by_stall:
+			if turn < people.size():
+				leaving.append(people[turn])
+				is_done = false
+		turn += 1
+	return leaving
+
+
+func _plan(known: Array[Shortages.Shortage], idle: int,
+		least_empty: float) -> Array[BuildingInstance]:
 	var planned: Array[BuildingInstance] = []
-	var idle := _settlement.workforce.get_idle_count()
+	_least_empty = least_empty
 	if idle <= 0:
 		return planned
 	_per_minute.clear()
@@ -50,17 +129,21 @@ func plan(known: Array[Shortages.Shortage] = _shortages.get_all()) -> Array[Buil
 		var best: BuildingInstance = null
 		var best_use := 0.0
 		for building in jobs:
-			var use := _get_use(jobs[building])
-			if use > best_use:
+			if jobs[building].use > best_use:
 				best = building
-				best_use = use
+				best_use = jobs[building].use
 		if best == null:
 			break
-		_count(jobs[best])
+		var taken := jobs[best]
+		_count(taken)
 		planned.append(best)
 		# Only for as long as the plan is made, to see what the next one would add.
 		best.worker_count += 1
 		jobs[best] = _get_job(best)
+		# Everything else is worth as much as before, and there can be many jobs.
+		for building in jobs:
+			if building != best and jobs[building].shares_goods_with(taken):
+				jobs[building].use = _get_use(jobs[building])
 	for building in planned:
 		building.worker_count -= 1
 	return planned
@@ -82,6 +165,7 @@ func _get_job(building: BuildingInstance) -> Job:
 	job.made = _get_increase(made, _get_made(building))
 	job.used = _get_increase(used, _get_used(building))
 	building.worker_count -= 1
+	job.use = _get_use(job)
 	return job
 
 
@@ -128,14 +212,14 @@ func _get_use(job: Job) -> float:
 		var empty_share := _get_empty_share(resource)
 		if _is_missing(resource):
 			use = maxf(use, URGENT + empty_share)
-		elif empty_share > 0.0:
+		elif empty_share > _least_empty:
 			use = maxf(use, empty_share)
 	return use
 
 
 # Working out a job takes far longer than this.
 func _has_use(resource: ResourceDef) -> bool:
-	return _is_missing(resource) or _get_empty_share(resource) > 0.0
+	return _is_missing(resource) or _get_empty_share(resource) > _least_empty
 
 
 # Of the stores, in a while.

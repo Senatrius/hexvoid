@@ -227,6 +227,9 @@ func _connect_right_panel() -> void:
 	_needs_list.work_given.connect(func() -> void:
 		_after(_needs_list.give_work() > 0)
 		_needs_list.refresh())
+	_needs_list.move_pressed.connect(func() -> void:
+		_after(_needs_list.move_people() > 0)
+		_needs_list.refresh())
 	$Hud.add_child(_needs_list)
 	_traveller_badge.pressed.connect(_go_to_market)
 	$Hud.add_child(_traveller_badge)
