@@ -160,22 +160,38 @@ func _mine(delta: float) -> void:
 
 # Buildings that need the same scarce ingredient each get a part of it that fits
 # what they would use, so none of them takes everything. What upkeep needs soon
-# stays in stock.
+# stays in stock. Whoever has time left goes on with the next recipe on the work list.
 func _produce(delta: float) -> void:
-	var production := _settlement.production
-	var producers := production.get_producers()
+	var producers := _settlement.production.get_producers().filter(
+			func(building: BuildingInstance) -> bool: return building.worker_count > 0)
+	# Seconds of work each of them can still do.
+	var left := PackedFloat64Array()
+	var most_recipes := 0
+	for building: BuildingInstance in producers:
+		left.append(building.worker_count * delta * _settlement.work_speed.get_speed(building))
+		most_recipes = maxi(most_recipes,
+				_settlement.production.get_work_list(building).size())
+	for choice in most_recipes:
+		_produce_choice(producers, choice, left)
+
+
+# Everyone makes the recipe at [param choice] of their work list and uses up some of the
+# time in [param left].
+func _produce_choice(producers: Array[BuildingInstance], choice: int,
+		left: PackedFloat64Array) -> void:
 	var batches := PackedFloat64Array()
 	var needed: Dictionary[ResourceDef, float] = {}
-	for building in producers:
-		var wanted := building.worker_count * delta \
-				* _settlement.work_speed.get_speed(building) \
-				/ production.get_recipe(building).seconds
+	for i in producers.size():
+		var recipes := _settlement.production.get_work_list(producers[i])
+		var wanted := left[i] / recipes[choice].seconds if choice < recipes.size() else 0.0
 		batches.append(wanted)
-		Amounts.add_all(needed, Amounts.times(production.get_recipe(building).input, wanted))
+		if wanted > 0.0:
+			Amounts.add_all(needed, Amounts.times(recipes[choice].input, wanted))
 	var shares := _get_shares(needed)
 	for i in producers.size():
 		if batches[i] > 0.0:
-			_make(producers[i], batches[i], shares)
+			var recipe := _settlement.production.get_work_list(producers[i])[choice]
+			left[i] -= recipe.seconds * _make(producers[i], recipe, batches[i], shares)
 
 
 func _get_shares(needed: Dictionary[ResourceDef, float]) -> Dictionary[ResourceDef, float]:
@@ -188,10 +204,11 @@ func _get_shares(needed: Dictionary[ResourceDef, float]) -> Dictionary[ResourceD
 	return shares
 
 
-func _make(building: BuildingInstance, wanted: float,
-		shares: Dictionary[ResourceDef, float]) -> void:
-	var input := _settlement.production.get_recipe(building).input
-	var output := _settlement.production.get_batch(building)
+# Returns how many batches it made.
+func _make(building: BuildingInstance, recipe: RecipeDef, wanted: float,
+		shares: Dictionary[ResourceDef, float]) -> float:
+	var input := recipe.input
+	var output := _settlement.production.get_batch_of(building, recipe)
 	var batches := wanted
 	for resource in input:
 		batches = minf(batches, wanted * shares[resource])
@@ -201,3 +218,4 @@ func _make(building: BuildingInstance, wanted: float,
 	for resource in input:
 		_storage.add(resource.id, -input[resource] * batches)
 	_storage.store_all(Amounts.times(output, batches))
+	return batches

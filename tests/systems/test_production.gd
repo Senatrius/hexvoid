@@ -30,6 +30,64 @@ func test_the_player_picks_the_recipe() -> void:
 	check_equal(game.get_amount(&"bar"), 0.0, "and doesn't smelt")
 
 
+func test_a_work_list_makes_the_first_that_is_possible() -> void:
+	var recipes := game.data.catalog.recipes
+	_start({&"grain": 100, &"ore": 4, &"coal": 100})
+	var smith := game.put(&"smith", IN_TOWN, 1)
+	check(production.set_work_list(smith, [recipes[&"smelt"], recipes[&"write"]]), "both")
+	TestWorld.advance(production, 20.0)
+	check_equal(game.get_amount(&"bar"), 2.0, "bars come first")
+	check_equal(game.get_amount(&"knowledge"), 0.0, "books wait")
+	TestWorld.advance(production, 12.0)
+	check_equal(game.get_amount(&"knowledge"), 2.0, "until the ore is gone")
+	game.give({&"ore": 2})
+	TestWorld.advance(production, 13.1)
+	check_equal(game.get_amount(&"knowledge"), 3.0, "the book is finished")
+	check_equal(game.get_amount(&"bar"), 3.0, "then a bar")
+
+
+func test_a_work_list_goes_on_when_stores_are_full() -> void:
+	var recipes := game.data.catalog.recipes
+	_start({&"grain": 100, &"ore": 100, &"coal": 100, &"bar": 1000})
+	var smith := game.put(&"smith", IN_TOWN, 1)
+	production.set_work_list(smith, [recipes[&"smelt"], recipes[&"write"]])
+	TestWorld.advance(production, 10.0)
+	check_equal(game.get_amount(&"knowledge"), 2.0, "no room for bars")
+	check_equal(game.settlement.goods.get_main_product(smith).id, &"bar",
+			"levels are still paid with bars")
+	check(not production.set_work_list(smith, []), "it always makes something")
+
+
+func test_work_lists_are_saved() -> void:
+	var recipes := game.data.catalog.recipes
+	_start({&"grain": 100})
+	var smith := game.put(&"smith", IN_TOWN, 1)
+	var both: Array[RecipeDef] = [recipes[&"smelt"], recipes[&"write"]]
+	production.set_work_list(smith, both)
+	TestWorld.advance(production, 1.0)
+	var data := production.to_save_data()
+	production.set_recipe(smith, recipes[&"smelt"])
+	production.load_save_data(data, game.data.catalog)
+	check_equal(production.get_work_list(smith), both, "in the same order")
+	check_equal(production.get_recipe(smith), recipes[&"write"], "and what it was at")
+	data.recipes[IN_TOWN] = "write"
+	data.erase("current")
+	production.load_save_data(data, game.data.catalog)
+	check_equal(production.get_work_list(smith), [recipes[&"write"]] as Array[RecipeDef],
+			"older saves have only one")
+
+
+func test_production_out_of_town_changes_its_recipe() -> void:
+	var recipes := game.data.catalog.recipes
+	_start({&"grain": 300, &"ore": 10, &"coal": 100})
+	var smith := game.put(&"smith", OUTSIDE, 1)
+	smith.is_in_town = false
+	production.set_work_list(smith, [recipes[&"smelt"], recipes[&"write"]])
+	TestWorld.advance(game.settlement, 240.0)
+	check_equal(game.get_amount(&"bar"), 5.0, "all the ore, and all of it arrived")
+	check(game.get_amount(&"knowledge") > 10.0, "then books")
+
+
 func test_recipes_can_need_a_discovery() -> void:
 	game.data.catalog.recipes[&"write"].discovery_req = [game.data.catalog.discoveries[&"metal"]]
 	_start({})

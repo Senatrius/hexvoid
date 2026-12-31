@@ -12,7 +12,7 @@ func _init(gathering: Gathering, mining: Mining, production: Production) -> void
 	_production = production
 
 
-## The main one first. Empty for buildings nobody works in.
+## What it makes at the moment, the main one first. Empty for buildings nobody works in.
 func get_products(building: BuildingInstance) -> Array[ResourceDef]:
 	var products: Array[ResourceDef] = []
 	var definition := building.definition
@@ -35,8 +35,16 @@ func get_output_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef
 	return _gathering.get_output_per_minute(building)
 
 
+## Of everything it may make, not only of what it makes at the moment.
 func get_ingredients(building: BuildingInstance) -> Array[ResourceDef]:
-	var ingredients: Array[ResourceDef] = []
+	if building.definition.production == null:
+		return []
+	return _production.get_ingredients(building)
+
+
+## What its levels are paid with. For a workshop its first choice, or the price would
+## change with every batch of something else.
+func get_main_product(building: BuildingInstance) -> ResourceDef:
 	if building.definition.production != null:
-		ingredients.assign(_production.get_recipe(building).input.keys())
-	return ingredients
+		return _production.get_work_list(building)[0].output.keys()[0]
+	return get_products(building)[0]

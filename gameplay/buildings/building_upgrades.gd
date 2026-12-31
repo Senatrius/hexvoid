@@ -52,7 +52,7 @@ func get_cost(level: int, building: BuildingInstance) -> Dictionary[ResourceDef,
 		return _prices.get_growth_cost(building, level)
 	if not _pays_for_itself(building):
 		return {}
-	return Amounts.rounded_up({_goods.get_products(building)[0]:
+	return Amounts.rounded_up({_goods.get_main_product(building):
 			building.definition.level_price * pow(_rules.level_cost_growth, level)})
 
 
@@ -85,7 +85,7 @@ func get_groups(buildings: Array[BuildingInstance]) -> Array[Group]:
 	for building in buildings:
 		if not _pays_for_itself(building):
 			continue
-		var resource := _goods.get_products(building)[0]
+		var resource := _goods.get_main_product(building)
 		if not by_resource.has(resource):
 			by_resource[resource] = Group.new()
 			by_resource[resource].resource = resource

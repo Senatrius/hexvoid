@@ -1,18 +1,21 @@
 class_name NeedsList extends VBoxContainer
-## What needs the player, at the edge of the map: goods that run short and people
-## without work. Shows nothing if all is well. What is on it is up to [Shortages] and
-## [JobFinder].
+## What needs the player, at the edge of the map: goods that run short, people who
+## work for nothing and people without work. Shows nothing if all is well. What is on it
+## is up to [Shortages], [Stalls] and [JobFinder].
 
 signal place_picked(hex: Vector2i)
 signal work_given
 
 const WIDTH := 330.0
 ## More would hide the map. The most urgent come first.
-const MOST_LINES := 4
+const MOST_SHORTAGES := 4
+## After a break many stores are full, which is less urgent.
+const MOST_STALLS := 2
 ## Looking at a whole settlement takes a moment, so not with every refresh.
 const REFRESH_SECONDS := 1.0
 
 var _shortages: Shortages
+var _stalls: Stalls
 var _jobs: JobFinder
 var _lines: Array[Button] = []
 var _more_label := Label.new()
@@ -23,12 +26,13 @@ var _timer := Timer.new()
 func _init() -> void:
 	custom_minimum_size.x = WIDTH
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for i in MOST_LINES:
+	for i in MOST_SHORTAGES + MOST_STALLS:
 		var line := _make_button()
 		line.pressed.connect(func() -> void: place_picked.emit(line.get_meta(&"hex")))
 		_lines.append(line)
 		add_child(line)
-	_more_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# For its tooltip.
+	_more_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_more_label)
 	_work_button = _make_button()
 	_work_button.pressed.connect(func() -> void: work_given.emit())
@@ -41,6 +45,7 @@ func _init() -> void:
 
 func show_world(world: World, rules: WorkerRules) -> void:
 	_shortages = Shortages.new(world, rules)
+	_stalls = Stalls.new(world)
 	_jobs = JobFinder.new(world.current, _shortages, rules)
 	refresh()
 
@@ -53,12 +58,21 @@ func refresh() -> void:
 	if _shortages == null or not is_visible_in_tree():
 		return
 	var shortages := _shortages.get_all()
+	var stalls := _stalls.get_all()
+	var shown_shortages := mini(shortages.size(), MOST_SHORTAGES)
+	var shown_count := shown_shortages + mini(stalls.size(), MOST_STALLS)
 	for i in _lines.size():
-		_lines[i].visible = i < shortages.size()
-		if _lines[i].visible:
-			_show_shortage(_lines[i], shortages[i])
-	_more_label.visible = shortages.size() > _lines.size()
-	_more_label.text = "and %d more" % (shortages.size() - _lines.size())
+		_lines[i].visible = i < shown_count
+		if i < shown_shortages:
+			_show_line(_lines[i], describe(shortages[i]), shortages[i].maker)
+		elif i < shown_count:
+			var stall := stalls[i - shown_shortages]
+			_show_line(_lines[i], describe_stall(stall), stall.place)
+	var others: Array = shortages.slice(MOST_SHORTAGES).map(describe) \
+			+ stalls.slice(MOST_STALLS).map(describe_stall)
+	_more_label.visible = not others.is_empty()
+	_more_label.text = "and %d more" % others.size()
+	_more_label.tooltip_text = "\n".join(others)
 	_show_jobs(_jobs.plan(shortages))
 
 
@@ -77,12 +91,18 @@ static func describe(shortage: Shortages.Shortage) -> String:
 	return text
 
 
-func _show_shortage(line: Button, shortage: Shortages.Shortage) -> void:
-	line.text = describe(shortage)
-	line.disabled = shortage.maker == null
-	line.set_meta(&"hex", RegionMap.NOWHERE if shortage.maker == null else shortage.maker.position)
-	line.tooltip_text = "" if shortage.maker == null else "Go to the %s" \
-			% shortage.maker.definition.display_name.to_lower()
+static func describe_stall(stall: Stalls.Stall) -> String:
+	return "Stores full of %s: %s for nothing." % [stall.resource.display_name.to_lower(),
+			"1 person works" if stall.idle_count == 1 else "%d people work" % stall.idle_count]
+
+
+# [param place] is where the line leads, or null.
+func _show_line(line: Button, text: String, place: BuildingInstance) -> void:
+	line.text = text
+	line.disabled = place == null
+	line.set_meta(&"hex", RegionMap.NOWHERE if place == null else place.position)
+	line.tooltip_text = "" if place == null else "Go to the %s" \
+			% place.definition.display_name.to_lower()
 
 
 func _show_jobs(planned: Array[BuildingInstance]) -> void:

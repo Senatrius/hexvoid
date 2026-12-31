@@ -11,7 +11,7 @@ signal improve_pressed
 signal route_pressed
 signal upgrade_pressed
 signal demolish_confirmed
-signal recipe_picked(recipe: RecipeDef)
+signal work_list_changed(recipes: Array[RecipeDef])
 signal offer_accepted(visit: Visit)
 signal traveller_sent_away(visit: Visit)
 signal calling_picked(calling: CallingDef)
@@ -23,7 +23,7 @@ var _project := ProjectSection.new()
 var _market := MarketSection.new()
 var _calling := CallingSection.new()
 var _staff_row := StepperRow.new()
-var _recipe_choice := OptionButton.new()
+var _work_list := WorkList.new()
 var _improve_button := Button.new()
 var _route_button := Button.new()
 var _upgrade_button := Button.new()
@@ -31,7 +31,6 @@ var _demolish_button := Button.new()
 # The first press only asks, because there is no way back.
 var _is_asking := false
 var _shown_hex: Vector2i
-var _recipes: Array[RecipeDef] = []
 var _research_buttons: Dictionary[ResearchDef, ResearchButton] = {}
 
 
@@ -51,10 +50,8 @@ func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 	_staff_row.removed.connect(worker_removed.emit)
 	add_child(_staff_row)
 
-	_recipe_choice.focus_mode = Control.FOCUS_NONE
-	_recipe_choice.item_selected.connect(
-			func(index: int) -> void: recipe_picked.emit(_recipes[index]))
-	add_child(_recipe_choice)
+	_work_list.changed.connect(work_list_changed.emit)
+	add_child(_work_list)
 
 	_route_button.pressed.connect(route_pressed.emit)
 	_upgrade_button.pressed.connect(upgrade_pressed.emit)
@@ -95,7 +92,7 @@ func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> v
 	if _calling.visible:
 		_calling.refresh(world)
 	_refresh_workers(settlement, building)
-	_refresh_recipes(settlement, building)
+	_work_list.refresh(settlement, building)
 	_refresh_route(world, building)
 
 	_upgrade_button.text = text.describe_upgrade(hex, amount)
@@ -126,21 +123,6 @@ func _refresh_workers(settlement: Settlement, building: BuildingInstance) -> voi
 		workers += " (can use %d)" % settlement.gathering.get_useful_worker_count(building)
 	_staff_row.show_state(workers, building.worker_count > 0,
 			settlement.workforce.get_idle_count() > 0)
-
-
-func _refresh_recipes(settlement: Settlement, building: BuildingInstance) -> void:
-	var recipes: Array[RecipeDef] = []
-	if building != null and building.definition.production != null:
-		recipes = settlement.production.get_recipes(building)
-	_recipe_choice.visible = recipes.size() > 1
-	# Filling the list again would close it while the player is choosing.
-	if recipes != _recipes:
-		_recipes = recipes
-		_recipe_choice.clear()
-		for recipe in recipes:
-			_recipe_choice.add_item(recipe.display_name)
-	if _recipe_choice.visible:
-		_recipe_choice.select(recipes.find(settlement.production.get_recipe(building)))
 
 
 func _refresh_route(world: World, building: BuildingInstance) -> void:

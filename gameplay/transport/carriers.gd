@@ -90,7 +90,7 @@ func get_goods_on_the_way() -> Dictionary[ResourceDef, float]:
 		for resource in _stores.get_goods(building.position):
 			# What production out of town still uses isn't on its way to anyone.
 			if building.definition.production == null \
-					or _production.get_batch(building).has(resource):
+					or _production.is_for_camp(building, resource):
 				Amounts.add(goods, resource, _stores.get_amount(building.position, resource))
 	return goods
 
@@ -170,7 +170,7 @@ func _start_trip(building: BuildingInstance, carrier: Carrier) -> bool:
 	var user := _buildings.get_at(_ways.get_target(hex))
 	var unused: Array[ResourceDef] = []
 	if user != null:
-		var input := _production.get_recipe(user).input
+		var input := _production.get_ingredients(user)
 		unused.assign(goods.keys().filter(
 				func(resource: ResourceDef) -> bool: return not input.has(resource)))
 		# Goods the other building never takes, such as the second kind of a deep
@@ -192,8 +192,8 @@ func _start_trip(building: BuildingInstance, carrier: Carrier) -> bool:
 
 func _start_production_trip(building: BuildingInstance, carrier: Carrier) -> bool:
 	var goods := _stores.get_goods(building.position)
-	var products := _production.get_batch(building).keys().filter(
-			func(resource: ResourceDef) -> bool: return goods.has(resource))
+	var products := goods.keys().filter(func(resource: ResourceDef) -> bool:
+		return _production.is_for_camp(building, resource))
 	if not _ways.get_way_to_camp(building.position).exists() \
 			or (products.is_empty() and not _lacks_supplies(building)):
 		return false
@@ -240,7 +240,7 @@ func _take_load_for(goods: Dictionary[ResourceDef, float],
 		user: BuildingInstance) -> Dictionary[ResourceDef, float]:
 	var load: Dictionary[ResourceDef, float] = {}
 	var room := _stores.get_carrier_load()
-	for resource in _production.get_recipe(user).input:
+	for resource in _production.get_ingredients(user):
 		var taken := Amounts.take(goods, resource,
 				minf(room, get_input_room(user.position, resource)))
 		if taken > 0.0:

@@ -148,3 +148,22 @@ func _compare(loaded: World, when: String, tolerance: float) -> void:
 			game.settlement.work_speed.get_skill(game.settlement.buildings.get_at(MINE)),
 			"work speed " + when)
 	check_equal(loaded.current.map.revealed.size(), game.settlement.map.revealed.size(), "view " + when)
+
+
+func test_work_lists_go_on_while_away() -> void:
+	var results: Array[Array] = []
+	for is_away: bool in [true, false]:
+		var town := TestWorld.new()
+		town.start()
+		town.give({&"ore": 200, &"coal": 1000, &"grain": 1000, &"bar": 950})
+		var smith := town.put(&"smith", Vector2i(1, 0), 2)
+		town.settlement.production.set_work_list(smith, [
+				town.data.catalog.recipes[&"smelt"], town.data.catalog.recipes[&"write"]])
+		if is_away:
+			TimeAway.apply(town.settlement, 600.0)
+		else:
+			TestWorld.advance(town.settlement, 600.0)
+		results.append([town.get_amount(&"bar"), town.get_amount(&"knowledge")])
+	check_equal(results[0][0], 1000.0, "bars until the stores are full")
+	check_near(results[0][1], 140.0, "books in the time that is left", 3.0)
+	check_near(results[0][1], results[1][1], "as many as while playing", 3.0)

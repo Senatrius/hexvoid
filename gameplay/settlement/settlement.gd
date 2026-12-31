@@ -70,7 +70,7 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	goods = BuildingGoods.new(gathering, mining, production)
 	roads = Roads.new(map.lasting_roads, rules.transport)
 	ways = Ways.new(map, buildings, land, roads, modifiers, goods, rules.transport)
-	production.recipe_changed.connect(ways.forget)
+	production.work_list_changed.connect(ways.forget)
 	carriers = Carriers.new(buildings, storage, stores, ways, roads, production, upkeep)
 	sight = Sight.new(map, buildings, modifiers, projects, region, rules.exploration)
 	construction = Construction.new(map, buildings, land, storage, workforce, discoveries,

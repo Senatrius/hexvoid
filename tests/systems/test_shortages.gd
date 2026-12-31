@@ -110,6 +110,24 @@ func test_nobody_makes_what_there_is_enough_of() -> void:
 	check(jobs.plan().is_empty(), "the stores are full")
 
 
+func test_people_who_work_for_nothing() -> void:
+	_start()
+	var stalls := Stalls.new(game.world)
+	var mine := game.put(&"mine", MINE, 4)
+	check(stalls.get_all().is_empty(), "there is room")
+	game.give({&"ore": 1000, &"coal": 100})
+	check_equal(game.get_amount(&"ore"), 1000.0, "full")
+	var stall: Stalls.Stall = stalls.get_all()[0]
+	check_equal(stall.resource.id, &"ore", "of ore")
+	check_equal(stall.idle_count, 4, "all of them")
+	check_equal(stall.place, mine, "there")
+	var made: float = settlement.carriers.get_delivered_per_minute(mine,
+			settlement.goods.get_output_per_minute(mine)).values()[0]
+	game.put(&"smith", Vector2i(-1, 0), 1)
+	check_equal(stalls.get_all()[0].idle_count, floori(4 * (1.0 - 12.0 / made)),
+			"a smith uses some of it")
+
+
 func _get_only() -> Shortages.Shortage:
 	var all := shortages.get_all()
 	check_equal(all.size(), 1, "one shortage")

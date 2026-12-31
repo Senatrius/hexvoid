@@ -208,8 +208,8 @@ func _connect_right_panel() -> void:
 		_buy_levels(_get_selected()))
 	_building_section.demolish_confirmed.connect(func() -> void:
 		_after(_settlement.construction.demolish(_selected_hex)))
-	_building_section.recipe_picked.connect(func(recipe: RecipeDef) -> void:
-		_after(_settlement.production.set_recipe(_get_selected(), recipe)))
+	_building_section.work_list_changed.connect(func(recipes: Array[RecipeDef]) -> void:
+		_after(_settlement.production.set_work_list(_get_selected(), recipes)))
 	_building_section.route_pressed.connect(_on_route_pressed)
 	_building_section.offer_accepted.connect(func(visit: Visit) -> void:
 		_after(_world.visits.accept(visit, _world)))
