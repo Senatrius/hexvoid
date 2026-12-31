@@ -58,7 +58,7 @@ func tick(delta: float) -> void:
 					/ recipe.seconds, reserved)
 		elif building.is_in_town:
 			for resource in missing:
-				Amounts.add(reserved, resource, recipe.input[resource])
+				Amounts.add(reserved, resource, get_input(building, recipe)[resource])
 
 
 func get_producers() -> Array[BuildingInstance]:
@@ -155,6 +155,11 @@ func get_batch_of(building: BuildingInstance,
 			building.definition.production.output_factor * _speed.get_output_factor(building))
 
 
+## What one batch uses up in this building.
+func get_input(building: BuildingInstance, recipe: RecipeDef) -> Dictionary[ResourceDef, float]:
+	return _modifiers.save_fuel(recipe.input, building.definition, building.position)
+
+
 # --- Working ---
 
 ## Whether everything for the next batch is there, and room for what it makes.
@@ -182,7 +187,7 @@ func get_output_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef
 
 ## What that uses up.
 func get_input_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef, float]:
-	return Amounts.times(get_recipe(building).input, building.worker_count * 60.0
+	return Amounts.times(get_input(building, get_recipe(building)), building.worker_count * 60.0
 			* _speed.get_speed(building) / get_recipe(building).seconds)
 
 
@@ -260,7 +265,7 @@ func _switch_to(building: BuildingInstance, recipe: RecipeDef) -> void:
 func _get_missing(building: BuildingInstance, recipe: RecipeDef,
 		reserved: Dictionary[ResourceDef, float], counts_camp := false) -> Array[ResourceDef]:
 	var missing: Array[ResourceDef] = []
-	var input := recipe.input
+	var input := get_input(building, recipe)
 	for resource in input:
 		var there := _stores.get_amount(building.position, resource)
 		if building.is_in_town or counts_camp:
@@ -305,7 +310,7 @@ func _look_again(building: BuildingInstance,
 
 func _make_batch(building: BuildingInstance) -> void:
 	var hex := building.position
-	var input := get_recipe(building).input
+	var input := get_input(building, get_recipe(building))
 	for resource in input:
 		# What was brought here comes first.
 		var from_store := Amounts.take(_stores.get_goods(hex), resource, input[resource])

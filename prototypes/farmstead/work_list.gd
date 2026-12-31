@@ -66,7 +66,8 @@ static func describe_problem(settlement: Settlement, building: BuildingInstance,
 	var parts := PackedStringArray()
 	for resource in missing:
 		var is_kept := settlement.reserves.get_kept(resource) > 0.0 \
-				and settlement.storage.get_amount(resource.id) >= recipe.input[resource]
+				and settlement.storage.get_amount(resource.id) \
+				>= production.get_input(building, recipe)[resource]
 		parts.append("%s %s" % ["leaves you the" if is_kept else "lacks",
 				resource.display_name.to_lower()])
 	return ", ".join(parts)

@@ -3,6 +3,9 @@ class_name BuildingLayer extends MapLayer
 
 ## How much of a project has to be done before it is drawn again.
 const PROJECT_STEP := 0.01
+## How much of a wonder still stands before it is restored, and its colour.
+const RUIN_HEIGHT := 0.45
+const RUIN := Color(0.62, 0.62, 0.6)
 ## Buildings in the town are turned up to twice this far to either side.
 const CROOKED := 0.05
 ## One that grows in place looks larger after this many levels.
@@ -74,14 +77,17 @@ func _add_channel(hex: Vector2i) -> void:
 			add(_library.get_plain(LandModels.channel_arm_water), at(hex, turn), color)
 
 
-# Rises as it is built. Without a shape of its own, one hex after the other does.
+# Rises as it is built. A ruin stands from the start, but low and grey. Without a shape
+# of its own, one hex after the other does.
 func _add_project(site: ProjectSite) -> void:
 	var model := _library.get_project(site.definition)
 	if model != null:
 		for hex in site.get_hexes():
 			add(_library.get_plain(LandModels.paving), at(hex), _style.paving)
-		add(model, at(site.position, 0.0,
-				Vector3(1.0, maxf(site.get_progress(), PROJECT_STEP), 1.0)))
+		var done := site.get_progress()
+		var least := RUIN_HEIGHT if site.definition is WonderDef else PROJECT_STEP
+		add(model, at(site.position, 0.0, Vector3(1.0, maxf(done, least), 1.0)),
+				RUIN.lerp(Color.WHITE, done) if site.definition is WonderDef else Color.WHITE)
 		return
 	var hexes := site.get_hexes()
 	for i in hexes.size():

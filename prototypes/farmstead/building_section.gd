@@ -84,6 +84,9 @@ func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> v
 		child.visible = (child == _project) == (site != null)
 	if site != null:
 		_project.refresh(world, site)
+		_market.visible = TravellerVisits.has_stalls(site)
+		if _market.visible:
+			_market.refresh(world)
 		return
 	var settlement := world.current
 	var building := settlement.buildings.get_at(hex)

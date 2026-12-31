@@ -21,6 +21,8 @@ var speciality: SpecialityDef
 var place: PlaceDef
 ## How much of it is still there, from 1.0 to 0.0.
 var place_left := 0.0
+## A wonder that lies here in ruins or has been restored, or null.
+var wonder: WonderDef
 ## Whoever keeps others away from it, or null.
 var guard: GuardDef
 var guard_strength := 0.0
@@ -41,6 +43,7 @@ func to_save_data() -> Dictionary:
 			"ores": ores.map(func(ore: ResourceDef) -> String: return String(ore.id)),
 			"speciality": "" if speciality == null else String(speciality.id),
 			"place": "" if place == null else String(place.id), "place_left": place_left,
+			"wonder": "" if wonder == null else String(wonder.id),
 			"guard": "" if guard == null else String(guard.id), "guard_strength": guard_strength}
 
 
@@ -64,6 +67,7 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldRegion:
 	region.speciality = catalog.specialities.get(StringName(data.speciality))
 	region.place = catalog.places.get(StringName(data.get("place", "")))
 	region.place_left = data.get("place_left", 0.0)
+	region.wonder = catalog.wonders.get(StringName(data.get("wonder", "")))
 	region.guard = catalog.guards.get(StringName(data.get("guard", "")))
 	region.guard_strength = data.get("guard_strength", 0.0)
 	return region

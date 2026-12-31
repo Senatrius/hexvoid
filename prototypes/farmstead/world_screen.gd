@@ -150,7 +150,8 @@ func refresh(world: World) -> void:
 	_details_label.text = "Click a region to see what is known about it.\n\n" \
 			+ "Move: WASD or middle mouse\nZoom: mouse wheel" if _selected == null \
 			else RegionText.describe(
-					_selected, _world.get_settlement(_selected.hex) != null) \
+					_selected, _world.get_settlement(_selected.hex) != null,
+					_selected.wonder != null and _world.projects.is_finished(_selected.wonder)) \
 					+ RegionText.describe_callings(_world, _selected)
 	# Buttons are shown in one go: hiding one for a moment would cancel a click on it.
 	_visit_button.visible = _selected != null and _world.current.region != _selected.hex \

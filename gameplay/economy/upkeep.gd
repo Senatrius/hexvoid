@@ -74,8 +74,10 @@ func consume(seconds: float) -> void:
 ## What one kind of building uses on a hex, or would use there.
 func get_needs(definition: BuildingDef, hex: Vector2i) -> Dictionary[ResourceDef, float]:
 	var needs: Dictionary[ResourceDef, float] = definition.upkeep.duplicate()
-	if definition.housing == null or needs.is_empty():
+	if needs.is_empty():
 		return needs
+	if definition.housing == null:
+		return _modifiers.save_fuel(needs, definition, hex)
 	# Extra room raises the needs along with it.
 	var room := float(_workforce.get_room(definition, hex)) / maxi(definition.pop_capacity, 1)
 	var food := _modifiers.get_factor(ModifierDef.Stat.FOOD_NEEDS, definition, hex)

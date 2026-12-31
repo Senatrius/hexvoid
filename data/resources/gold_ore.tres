@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_kco8k")
 storage_scale = 1.0
-tags = Array[int]([5])
+tags = Array[int]([5, 8])
 trade_value = 6.0
 dig_seconds = 20.0
 occurance = 2.0

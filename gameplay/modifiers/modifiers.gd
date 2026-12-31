@@ -58,6 +58,19 @@ func get_sum(stat: ModifierDef.Stat, def: DataDef = null, hex := RegionMap.NOWHE
 	return known[hex]
 
 
+## The same goods, but with only as much fuel as a workshop still needs.
+func save_fuel(goods: Dictionary[ResourceDef, float], workshop: BuildingDef,
+		hex: Vector2i) -> Dictionary[ResourceDef, float]:
+	var factor := get_factor(ModifierDef.Stat.FUEL_USE, workshop, hex)
+	if factor == 1.0:
+		return goods
+	var saved := goods.duplicate()
+	for resource in goods:
+		if resource.is_fuel():
+			saved[resource] *= factor
+	return saved
+
+
 func _get_known(results: Dictionary, stat: ModifierDef.Stat, def: DataDef) -> Dictionary:
 	return results.get_or_add(stat, {}).get_or_add(def, {})
 

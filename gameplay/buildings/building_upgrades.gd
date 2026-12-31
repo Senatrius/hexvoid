@@ -27,19 +27,23 @@ var _prices: Prices
 var _storage: CampStorage
 var _spending: Spending
 var _goods: BuildingGoods
+var _modifiers: Modifiers
 var _rules: BuildingRules
 
 
 func _init(buildings: Buildings, prices: Prices, storage: CampStorage, spending: Spending,
-		goods: BuildingGoods, rules: BuildingRules) -> void:
+		goods: BuildingGoods, modifiers: Modifiers, rules: BuildingRules) -> void:
 	_buildings = buildings
 	_prices = prices
 	_storage = storage
 	_spending = spending
 	_goods = goods
+	_modifiers = modifiers
 	_rules = rules
 	for resource in rules.kept_at_first:
 		_kept[resource.id] = true
+	buildings.changed.connect(_raise_all)
+	modifiers.changed.connect(_raise_all)
 
 
 func can_have_levels(building: BuildingInstance) -> bool:
@@ -150,6 +154,17 @@ func set_kept(resource: ResourceDef, should_keep: bool) -> void:
 		_kept[resource.id] = true
 	else:
 		_kept.erase(resource.id)
+
+
+# Old and new buildings are never below the level that all start with. For a store
+# that grows in place, levels are room and not skill, so it doesn't count.
+func _raise_all() -> void:
+	var least := roundi(_modifiers.get_sum(ModifierDef.Stat.START_LEVEL))
+	if least <= 0:
+		return
+	for building in _buildings.get_all():
+		if building.level < least and _pays_for_itself(building):
+			_buildings.add_levels(building, least - building.level)
 
 
 # Whether its levels are paid with what it makes.

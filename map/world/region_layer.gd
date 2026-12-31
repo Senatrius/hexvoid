@@ -7,6 +7,8 @@ const FOG_STRENGTH := 0.32
 const SCENERY_SIZE := 0.9
 const GUARD_SIZE := 1.25
 const RELIC := Color("ffe08a")
+const WONDER_SIZE := 0.3
+const WONDER_SPOT := Vector3(0.1, 0.0, -0.15)
 
 
 func _watch() -> void:
@@ -77,6 +79,7 @@ func _add_settlement(region: WorldRegion) -> void:
 			else WorldModels.village), at(region.hex))
 	if region.hex != World.HOME:
 		_add_finds(region)
+	_add_wonder(region)
 	var gate := _world.catalog.rules.world.gate
 	if _world.projects.get_sites_in(region.hex).any(func(site: ProjectSite) -> bool:
 			return site.is_finished() and site.definition == gate):
@@ -108,6 +111,8 @@ func _add_scenery(region: WorldRegion) -> void:
 
 # What scouts tell about.
 func _add_finds(region: WorldRegion) -> void:
+	if _world.get_settlement(region.hex) == null:
+		_add_wonder(region)
 	var outpost := _world.outposts.get_at(region.hex)
 	if outpost != null and outpost.is_built:
 		add(_library.get_plain(_get_outpost_model(outpost.definition.look)),
@@ -119,6 +124,18 @@ func _add_finds(region: WorldRegion) -> void:
 	for i in region.ores.size():
 		add(_library.get_plain(WorldModels.lump), at(region.hex).translated_local(
 				Vector3(-0.42 + 0.17 * i, 0, 0.62)), region.ores[i].map_color)
+
+
+# Much larger than it would be, because it changes the whole world.
+func _add_wonder(region: WorldRegion) -> void:
+	if region.wonder == null:
+		return
+	var model := _library.get_project(region.wonder)
+	if model != null:
+		add(model, Transform3D(Basis.from_scale(Vector3.ONE * WONDER_SIZE),
+				get_center(region.hex) + WONDER_SPOT),
+				Color.WHITE if _world.projects.is_finished(region.wonder)
+				else BuildingLayer.RUIN)
 
 
 static func _get_outpost_model(look: OutpostDef.Look) -> Callable:

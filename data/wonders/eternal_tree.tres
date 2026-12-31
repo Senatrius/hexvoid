@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="WonderDef" format=3 uid="uid://c5vpa9y5gm5w0"]
+
+[ext_resource type="Script" uid="uid://wfj65pvapkfv" path="res://data/_definitions/wonder_def.gd" id="1_wonder_def"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource_d"]
+[ext_resource type="Script" uid="uid://dd806ct5bejyu" path="res://data/_definitions/project_stage.gd" id="3_project_st"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier_d"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_def"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="6_grain"]
+[ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="7_seeds"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="8_wood"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="9_planks"]
+[ext_resource type="Resource" uid="uid://dpgxt4avdef1h" path="res://data/resources/marble_block.tres" id="10_marble_blo"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="11_silver_bar"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="12_temperate"]
+
+[sub_resource type="Resource" id="Resource_stage1"]
+script = ExtResource("3_project_st")
+display_name = "Good soil"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("6_grain"): 120000.0,
+ExtResource("7_seeds"): 15000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage2"]
+script = ExtResource("3_project_st")
+display_name = "Supports for old branches"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("8_wood"): 70000.0,
+ExtResource("9_planks"): 40000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage3"]
+script = ExtResource("3_project_st")
+display_name = "Shrine at its roots"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("10_marble_blo"): 6000.0,
+ExtResource("11_silver_bar"): 9000.0
+})
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("4_modifier_d")
+amount = 1.0
+targets = Array[StringName]([&"forest"])
+
+[resource]
+script = ExtResource("1_wonder_def")
+regions = Array[ExtResource("5_region_def")]([ExtResource("12_temperate")])
+shape = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)])
+stages = Array[ExtResource("3_project_st")]([SubResource("Resource_stage1"), SubResource("Resource_stage2"), SubResource("Resource_stage3")])
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_bonus1")])
+reveal_radius = 6
+id = &"eternal_tree"
+display_name = "Eternal tree"
+description = "Forests everywhere grow back twice as fast"
+map_color = Color(0.35, 0.6, 0.35, 1)
+map_symbol = "ET"

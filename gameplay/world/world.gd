@@ -36,8 +36,8 @@ var work_manager: WorkManager
 ## The one the player looks at. It pays for shared things and meets travellers.
 var current: Settlement
 
-# For what isn't tied to any land.
-var _modifiers: Modifiers
+## For what isn't tied to any land.
+var modifiers: Modifiers
 
 
 func _init(all_data: Catalog, world_map: WorldMap) -> void:
@@ -45,23 +45,23 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	map = world_map
 	bonuses = Bonuses.new()
 	bonuses.set_source(Bonuses.Source.LAND, &"land", catalog.rules.land_modifiers)
-	_modifiers = Modifiers.new(bonuses)
-	discoveries = Discoveries.new(catalog.discoveries.values(), bonuses, _modifiers, _has_place)
+	modifiers = Modifiers.new(bonuses)
+	discoveries = Discoveries.new(catalog.discoveries.values(), bonuses, modifiers, _has_place)
 	research = Research.new(catalog.research.values(), bonuses, discoveries)
 	visits = TravellerVisits.new(self)
-	sky = SkyWatch.new(catalog, bonuses)
+	sky = SkyWatch.new(catalog, bonuses, modifiers)
 	projects = Projects.new(bonuses, discoveries, catalog)
 	work_manager = WorkManager.new(catalog.rules.workers)
 	scouting = Scouting.new(map, catalog.rules.world, discoveries, projects)
-	wagons = Wagons.new(catalog.rules.trade, _modifiers)
+	wagons = Wagons.new(catalog.rules.trade, modifiers)
 	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
 			wagons)
 	callings = Callings.new(map, catalog.rules.world, discoveries, catalog.callings.values())
 	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons, callings)
-	outposts = Outposts.new(map, catalog.rules.outposts, discoveries, scouting, _modifiers,
+	outposts = Outposts.new(map, catalog.rules.outposts, discoveries, scouting, modifiers,
 			callings, catalog.outposts.values())
 	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
-			scouting, outposts, bonuses, _modifiers, [catalog.get_weapons(), catalog.get_armour()])
+			scouting, outposts, bonuses, modifiers, [catalog.get_weapons(), catalog.get_armour()])
 
 
 ## [param world_seed] decides what lies beyond the first settlement.
@@ -87,6 +87,7 @@ func settle(region: Vector2i, from: Vector2i, calling: CallingDef = null) -> Set
 	var land := RegionLand.make(map.get_region(region), catalog)
 	var settlement := found_settlement(region, land.terrain, land.layout)
 	settlement.settle_in(get_settlement(from), discoveries)
+	_uncover_wonder(settlement)
 	var rules := catalog.rules.world
 	var first := rules.first_buildings.duplicate()
 	if calling != null and callings.take_up(calling, settlement):
@@ -214,9 +215,22 @@ func _add_settlement(region: Vector2i, terrain: TerrainMap,
 	var settlement := Settlement.new(region, terrain, layout, bonuses, discoveries, projects,
 			catalog, null if place == null else place.speciality)
 	settlements.append(settlement)
+	projects.count_settlements(settlements.size())
 	if current == null:
 		current = settlement
 	return settlement
+
+
+# Settlers know where it lies, and leave room for it.
+func _uncover_wonder(settlement: Settlement) -> void:
+	var region := map.get_region(settlement.region)
+	if region.wonder == null:
+		return
+	var hex := WonderGround.new(settlement.map, settlement.buildings.center) \
+			.find(region.wonder, region.map_seed)
+	if hex != RegionMap.NOWHERE:
+		projects.add_ruin(region.wonder, hex, settlement)
+		settlement.sight.look_from_ruin(region.wonder.get_hexes(hex))
 
 
 # INF while nobody depends on anybody else, nor changes their work.

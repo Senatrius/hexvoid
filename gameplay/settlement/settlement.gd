@@ -28,6 +28,7 @@ var upkeep: Upkeep
 var reserves: Reserves
 var work_speed: WorkSpeed
 var stores: Stores
+var side_finds: SideFinds
 var gathering: Gathering
 var mining: Mining
 var production: Production
@@ -67,11 +68,13 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	land_works = LandWorks.new(map, buildings, upkeep, projects, region)
 	work_speed = WorkSpeed.new(upkeep, modifiers, rules.buildings)
 	stores = Stores.new(buildings, modifiers, rules.transport)
-	gathering = Gathering.new(buildings, land, stores, work_speed)
-	mining = Mining.new(map, buildings, stores, work_speed, catalog.get_deposits())
+	side_finds = SideFinds.new(buildings, storage, modifiers, catalog.get_deposits())
+	gathering = Gathering.new(buildings, land, stores, work_speed, side_finds)
+	mining = Mining.new(map, buildings, stores, work_speed, side_finds, catalog.get_deposits())
 	production = Production.new(
 			buildings, storage, stores, reserves, work_speed, modifiers, discoveries)
-	steady_income = SteadyIncome.new(buildings, storage)
+	steady_income = SteadyIncome.new(buildings, storage, workforce, modifiers,
+			rules.travellers.knowledge)
 	goods = BuildingGoods.new(gathering, mining, production)
 	work_orders = WorkOrders.new(buildings, goods, catalog.buildings.values())
 	roads = Roads.new(map.lasting_roads, rules.transport)
@@ -82,7 +85,7 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	construction = Construction.new(map, buildings, land, storage, workforce, discoveries,
 			projects, modifiers, sight, rules)
 	upgrades = BuildingUpgrades.new(buildings, construction.prices, storage,
-			construction.spending, goods, rules.buildings)
+			construction.spending, goods, modifiers, rules.buildings)
 
 
 ## Puts down what a new settlement begins with. A loaded one has it already.
@@ -150,6 +153,7 @@ func to_save_data() -> Dictionary:
 		"land_works": land_works.to_save_data(),
 		"stores": stores.to_save_data(),
 		"gathering": gathering.to_save_data(),
+		"side_finds": side_finds.to_save_data(),
 		"mining": mining.to_save_data(),
 		"production": production.to_save_data(),
 		"roads": roads.to_save_data(),
@@ -180,6 +184,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	land_works.load_save_data(data.get("land_works", {}), catalog)
 	stores.load_save_data(data.stores, catalog)
 	gathering.load_save_data(data.gathering)
+	side_finds.load_save_data(data.get("side_finds", {}))
 	mining.load_save_data(data.mining)
 	production.load_save_data(data.production, catalog)
 	roads.load_save_data(data.roads)

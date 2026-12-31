@@ -19,7 +19,8 @@ func _init(settlement: Settlement) -> void:
 			var recipe := settlement.production.get_recipe(building)
 			var batches := building.worker_count * 60.0 / recipe.seconds \
 					* settlement.work_speed.get_speed(building)
-			Amounts.add_all(per_minute, Amounts.times(recipe.input, -batches))
+			Amounts.add_all(per_minute, Amounts.times(
+					settlement.production.get_input(building, recipe), -batches))
 	Amounts.add_all(per_minute, settlement.steady_income.get_per_minute())
 	Amounts.add_all(per_minute, Amounts.times(settlement.upkeep.get_all_needs(), -1.0))
 

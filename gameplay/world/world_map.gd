@@ -35,6 +35,7 @@ static func generate(world_seed: int, catalog: Catalog) -> WorldMap:
 	map.see_around(World.HOME, catalog.rules.world.first_sight)
 	WorldPlaces.scatter(map, world_seed, catalog)
 	WorldPlaces.post_guards(map, world_seed, catalog)
+	WorldWonders.scatter(map, world_seed, catalog)
 	return map
 
 
@@ -171,6 +172,8 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldMap:
 			WorldPlaces.scatter(map, places_seed, catalog)
 		if not data.regions[0].has("guard"):
 			WorldPlaces.post_guards(map, places_seed, catalog)
+		if not data.regions[0].has("wonder"):
+			WorldWonders.scatter(map, places_seed, catalog)
 	return map
 
 

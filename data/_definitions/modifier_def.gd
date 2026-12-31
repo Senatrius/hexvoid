@@ -28,12 +28,22 @@ enum Stat {
 	THAW, ## Above zero, freezing land is only cold and frozen soil can be farmed.
 	STRENGTH, ## Share added to the strength of explorers.
 	STORAGE, ## Share added to how much a settlement can hold.
+	OUTPUT, ## Share added to everything workers make, from the same work and goods.
+	FUEL_USE, ## Share added to the fuel that workshops burn. Below zero saves fuel.
+	PRECIOUS_FINDS, ## Pieces of precious ore that turn up with each piece of ore.
+	ORE_FINDS, ## Pieces of any ore that turn up with each piece of something else.
+	WORKER_KNOWLEDGE, ## Knowledge per minute that every person brings in.
+	TRADE_PRICE, ## Share added to what travellers ask. Below zero is a better deal.
+	RIVER_SPEED, ## Share faster that carriers are on water than on roads. Gives them boats.
+	SKY_EVENTS, ## Share more often that something happens in the sky.
+	SKY_POWER, ## Share added to what that is worth.
+	START_LEVEL, ## The level every building has at least.
 }
 
 @export var stat := Stat.GROWTH_SPEED
 @export var amount := 0.0
 ## Ids of the tiles or buildings it is for, or a group: "home", "gathering" or
-## "production", which is all "crafts" and all "learning". Empty means
+## "production", which is all "crafts" and all "learning". Goods can be "food". Empty means
 ## all.
 @export var targets: Array[StringName] = []
 ## Only on land in one of these climates. Empty means everywhere.

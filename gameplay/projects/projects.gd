@@ -2,12 +2,15 @@ class_name Projects extends RefCounted
 ## The great projects of the world: each stands at most once, and only one is built
 ## at a time. The settlement it stands in delivers to it, and whatever no longer fits
 ## into its full camp goes there by itself.
+##
+## Wonders are restored the same way, but where they lie, and all at once if people
+## want to.
 
 ## One was started, finished or given up.
 signal changed
 signal finished(site: ProjectSite)
 
-## The one being built, or null.
+## The great project being built, or null.
 var current: ProjectSite
 
 var _bonuses: Bonuses
@@ -15,6 +18,9 @@ var _discoveries: Discoveries
 var _rules: BuildingRules
 var _all: Array[ProjectDef] = []
 var _finished: Array[ProjectSite] = []
+# Wonders that aren't restored yet.
+var _ruins: Array[ProjectSite] = []
+var _settlement_count := 1
 
 
 func _init(bonuses: Bonuses, discoveries: Discoveries, catalog: Catalog) -> void:
@@ -27,7 +33,7 @@ func _init(bonuses: Bonuses, discoveries: Discoveries, catalog: Catalog) -> void
 # --- What there is ---
 
 func get_sites() -> Array[ProjectSite]:
-	return _finished if current == null else _finished + ([current] as Array[ProjectSite])
+	return _finished + _get_unfinished()
 
 
 ## Only those on the land of one settlement.
@@ -35,8 +41,10 @@ func get_sites_in(region: Vector2i) -> Array[ProjectSite]:
 	return get_sites().filter(func(site: ProjectSite) -> bool: return site.region == region)
 
 
-func is_building_in(region: Vector2i) -> bool:
-	return current != null and current.region == region
+## What is being built or restored there, the great project first.
+func get_unfinished_in(region: Vector2i) -> Array[ProjectSite]:
+	return _get_unfinished().filter(
+			func(site: ProjectSite) -> bool: return site.region == region)
 
 
 ## The project that covers a hex on the land of one settlement, or null.
@@ -100,36 +108,61 @@ func start(definition: ProjectDef, hex: Vector2i, settlement: Settlement) -> boo
 	return true
 
 
-## Brings what the site needs out of the stock of its settlement, at most
+## A wonder that lies on the land of a new settlement.
+func add_ruin(wonder: WonderDef, hex: Vector2i, settlement: Settlement) -> void:
+	var site := ProjectSite.new(wonder, settlement.region, hex)
+	_ruins.append(site)
+	for covered in site.get_hexes():
+		settlement.storage.store_all(settlement.land.clear(covered))
+	changed.emit()
+
+
+## Brings what a site needs out of the stock of its settlement, at most
 ## [param share] of each. Returns whether there was anything to bring.
-func deliver_from(storage: CampStorage, share := 1.0) -> bool:
-	if not is_building_in(storage.region):
+func deliver_from(storage: CampStorage, site: ProjectSite, share := 1.0) -> bool:
+	if site.region != storage.region:
 		return false
 	var did_deliver := false
 	# The stage can end on the way, so it is only asked once what it needs.
-	var stage := current.stage
-	for resource: ResourceDef in current.get_cost().keys():
-		if current == null or current.stage != stage:
+	var stage := site.stage
+	for resource: ResourceDef in site.get_cost().keys():
+		if site.stage != stage:
 			break
-		var taken := deliver(resource, storage.get_amount(resource.id) * share)
+		var taken := deliver(site, resource, storage.get_amount(resource.id) * share)
 		storage.pay({resource: taken})
 		did_deliver = did_deliver or taken > 0.0
 	return did_deliver
 
 
-## How much more of something the site takes now.
-func get_missing(resource: ResourceDef) -> float:
-	return 0.0 if current == null else current.get_missing(resource)
+## How much more of something all sites in a region take now.
+func get_missing_in(region: Vector2i, resource: ResourceDef) -> float:
+	# Asked for every single thing that is made, so it doesn't collect the sites first.
+	var missing := current.get_missing(resource) \
+			if current != null and current.region == region else 0.0
+	for site in _ruins:
+		if site.region == region:
+			missing += site.get_missing(resource)
+	return missing
 
 
-## Takes what is needed and returns how much that was.
-func deliver(resource: ResourceDef, amount: float) -> float:
-	if current == null:
+## Takes what the sites in a region need and returns how much that was.
+func deliver_in(region: Vector2i, resource: ResourceDef, amount: float) -> float:
+	var taken := 0.0
+	for site in get_unfinished_in(region):
+		if amount - taken > 0.0:
+			taken += deliver(site, resource, amount - taken)
+	return taken
+
+
+## The same for one site.
+func deliver(site: ProjectSite, resource: ResourceDef, amount: float) -> float:
+	if site.is_finished():
 		return 0.0
-	var taken := current.deliver(resource, amount)
-	if current.is_finished():
-		var site := current
-		current = null
+	var taken := site.deliver(resource, amount)
+	if site.is_finished():
+		if site == current:
+			current = null
+		_ruins.erase(site)
 		_finished.append(site)
 		_give(site)
 		changed.emit()
@@ -137,7 +170,15 @@ func deliver(resource: ResourceDef, amount: float) -> float:
 	return taken
 
 
-## Gives up what is being built. A part of what went into it comes back.
+## Some wonders are worth more with every settlement.
+func count_settlements(count: int) -> void:
+	_settlement_count = count
+	for site in _finished:
+		if site.definition is WonderDef and site.definition.counts_settlements:
+			_give(site)
+
+
+## Gives up the great project that is being built. A part of what went into it comes back.
 func abandon(storage: CampStorage) -> void:
 	if current == null:
 		return
@@ -162,10 +203,22 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 		if site.is_finished():
 			_finished.append(site)
 			_give(site)
+		elif site.definition is WonderDef:
+			_ruins.append(site)
 		else:
 			current = site
 	changed.emit()
 
 
+func _get_unfinished() -> Array[ProjectSite]:
+	return _ruins if current == null else ([current] as Array[ProjectSite]) + _ruins
+
+
 func _give(site: ProjectSite) -> void:
-	_bonuses.set_source(Bonuses.Source.PROJECT, site.definition.id, site.definition.modifiers)
+	var wonder := site.definition as WonderDef
+	if wonder == null:
+		_bonuses.set_source(Bonuses.Source.PROJECT, site.definition.id,
+				site.definition.modifiers)
+	else:
+		_bonuses.set_source(Bonuses.Source.WONDER, wonder.id, wonder.modifiers,
+				_settlement_count if wonder.counts_settlements else 1)

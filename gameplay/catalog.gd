@@ -16,6 +16,7 @@ var landmarks: Dictionary[StringName, LandmarkDef] = {}
 var travellers: Dictionary[StringName, TravellerDef] = {}
 var sky_events: Dictionary[StringName, SkyEventDef] = {}
 var projects: Dictionary[StringName, ProjectDef] = {}
+var wonders: Dictionary[StringName, WonderDef] = {}
 var regions: Dictionary[StringName, RegionDef] = {}
 var specialities: Dictionary[StringName, SpecialityDef] = {}
 var places: Dictionary[StringName, PlaceDef] = {}
@@ -69,15 +70,23 @@ func get_mine() -> BuildingDef:
 	return null
 
 
+## A great project or a wonder, or null.
+func get_project(id: StringName) -> ProjectDef:
+	return wonders[id] if wonders.has(id) else projects.get(id)
+
+
 func add(def: DataDef) -> void:
 	for kind: Array in [[ResourceDef, resources], [BuildingDef, buildings], [TileDef, tiles],
 			[RecipeDef, recipes], [DiscoveryDef, discoveries], [ResearchDef, research],
 			[LandmarkDef, landmarks], [TravellerDef, travellers],
-			[SkyEventDef, sky_events], [ProjectDef, projects], [RegionDef, regions],
+			[SkyEventDef, sky_events], [WonderDef, wonders], [ProjectDef, projects],
+			[RegionDef, regions],
 			[SpecialityDef, specialities], [PlaceDef, places],
 			[GuardDef, guards], [OutpostDef, outposts], [CallingDef, callings]]:
 		if is_instance_of(def, kind[0]):
 			kind[1][def.id] = def
+			# A wonder is a project too, but not one that can be started anywhere.
+			return
 
 
 # ResourceLoader also lists the files of an exported game, where DirAccess finds

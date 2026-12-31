@@ -37,6 +37,9 @@ func _draw_all() -> void:
 		if region.is_seen and region.has_finds() and _world.get_settlement(region.hex) == null \
 				and _world.outposts.get_at(region.hex) == null:
 			_draw_label(region.hex, _name_place(region))
+		elif region.is_seen and region.wonder != null \
+				and _world.get_settlement(region.hex) == null:
+			_draw_label(region.hex, region.wonder.display_name if region.is_scouted else "?")
 
 
 func _name_place(region: WorldRegion) -> String:

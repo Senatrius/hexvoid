@@ -11,7 +11,7 @@
 
 1. Make the model, for example in Blender, and export it as `.glb` into the project. A scene made in Godot works too.
 2. Put it into the slot:
-   - Buildings, fields, forests, landmarks and great projects: `Map Model` in their own file in `data/`.
+   - Buildings, fields, forests, landmarks, great projects and wonders: `Map Model` in their own file in `data/`.
    - Ground, water and mountains: under `Models` in `map_style.tres`.
 
 Nothing else is needed, and everything without a model keeps its simple shape.

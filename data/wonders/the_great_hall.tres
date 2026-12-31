@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="WonderDef" format=3 uid="uid://bymhbrlxpi80h"]
+
+[ext_resource type="Script" uid="uid://wfj65pvapkfv" path="res://data/_definitions/wonder_def.gd" id="1_wonder_def"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource_d"]
+[ext_resource type="Script" uid="uid://dd806ct5bejyu" path="res://data/_definitions/project_stage.gd" id="3_project_st"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier_d"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_def"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="6_wood"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="7_stone"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="8_planks"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="9_iron_bar"]
+[ext_resource type="Resource" uid="uid://77tfpbwhbuox" path="res://data/resources/furs.tres" id="10_furs"]
+[ext_resource type="Resource" uid="uid://cnflvx31art52" path="res://data/resources/cloth.tres" id="11_cloth"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="12_gold_bar"]
+
+[sub_resource type="Resource" id="Resource_stage1"]
+script = ExtResource("3_project_st")
+display_name = "Floor and walls"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("6_wood"): 80000.0,
+ExtResource("7_stone"): 40000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage2"]
+script = ExtResource("3_project_st")
+display_name = "Roof"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("8_planks"): 70000.0,
+ExtResource("9_iron_bar"): 18000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage3"]
+script = ExtResource("3_project_st")
+display_name = "Tables and banners"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("10_furs"): 7500.0,
+ExtResource("11_cloth"): 7500.0,
+ExtResource("12_gold_bar"): 7500.0
+})
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.05
+
+[resource]
+script = ExtResource("1_wonder_def")
+counts_settlements = true
+shape = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, -1)])
+stages = Array[ExtResource("3_project_st")]([SubResource("Resource_stage1"), SubResource("Resource_stage2"), SubResource("Resource_stage3")])
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_bonus1")])
+reveal_radius = 6
+id = &"the_great_hall"
+display_name = "The great hall"
+description = "Workers everywhere are 5% faster for every settlement in the world"
+map_color = Color(0.62, 0.4, 0.3, 1)
+map_symbol = "GH"

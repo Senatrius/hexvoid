@@ -1,7 +1,7 @@
 class_name ProjectModels
-## Placeholder shapes for great projects, built in code. The hex the player picked
-## is at (0, 0, 0). Give a project its own [member DataDef.map_model] to replace the
-## one here.
+## Placeholder shapes for great projects, and through [WonderModels] for wonders, built
+## in code. The hex the player picked is at (0, 0, 0). Give a project its own
+## [member DataDef.map_model] to replace the one here.
 
 const P := preload("res://map/models/map_palette.gd")
 ## From the middle of a hex to the middle of the next one in its row.
@@ -12,10 +12,12 @@ const MIDDLE_OF_THREE := Vector3(HEX_STEP / 2.0, 0.0, 0.5)
 
 static func has(id: StringName) -> bool:
 	return id in [&"great_furnace", &"great_lighthouse", &"great_aqueduct",
-			&"great_gate"]
+			&"great_gate"] or WonderModels.has(id)
 
 
 static func build(id: StringName) -> ArrayMesh:
+	if WonderModels.has(id):
+		return WonderModels.build(id)
 	var model := LowPoly.new()
 	match id:
 		&"great_furnace":

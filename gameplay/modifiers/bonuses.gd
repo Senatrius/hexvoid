@@ -1,10 +1,10 @@
 class_name Bonuses extends RefCounted
-## What research, discoveries, blessings, the sky and great projects give. Counts in
+## What research, discoveries, blessings, the sky, great projects and wonders give. Counts in
 ## the whole world. [Modifiers] works out what that means in one place.
 
 signal changed
 
-enum Source { RESEARCH, DISCOVERY, BLESSING, SKY, PROJECT, LAND, RELIC }
+enum Source { RESEARCH, DISCOVERY, BLESSING, SKY, PROJECT, LAND, RELIC, WONDER }
 
 class Entry:
 	var modifiers: Array[ModifierDef] = []

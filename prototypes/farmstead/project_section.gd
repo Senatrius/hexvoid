@@ -1,5 +1,5 @@
 class_name ProjectSection extends VBoxContainer
-## A great project in the side panel: how far it is, what it needs and what it will
+## A great project or wonder in the side panel: how far it is, what it needs and what it will
 ## give.
 
 signal delivered(share: float)
@@ -44,6 +44,9 @@ func refresh(world: World, site: ProjectSite) -> void:
 		return site.get_missing(resource) > 0.0 and storage.get_amount(resource.id) > 0.0)
 	for button: Button in [_quarter_button, _all_button, _give_up_button]:
 		button.visible = not site.is_finished()
+	# Nobody started it, so nobody can give it up.
+	if site.definition is WonderDef:
+		_give_up_button.visible = false
 	_quarter_button.disabled = not can_deliver
 	_all_button.disabled = not can_deliver
 	_give_up_button.text = ("Press again: " if _is_asking else "") + "give up, returns %s%%" \
@@ -53,7 +56,8 @@ func refresh(world: World, site: ProjectSite) -> void:
 ## The name, and what the stage that is being built still needs.
 static func describe(site: ProjectSite) -> String:
 	var definition := site.definition
-	var lines := PackedStringArray([definition.display_name])
+	var lines := PackedStringArray([definition.display_name
+			+ (" (in ruins)" if definition is WonderDef and not site.is_finished() else "")])
 	if not site.is_finished():
 		lines.append("Stage %d of %d: %s, %d%% done altogether" % [site.stage + 1,
 				definition.stages.size(), definition.stages[site.stage].display_name.to_lower(),

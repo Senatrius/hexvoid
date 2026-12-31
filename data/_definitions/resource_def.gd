@@ -1,7 +1,7 @@
 class_name ResourceDef extends DataDef
 
 enum Method {HARVEST, PRODUCE}
-enum Tags {FARM, FOOD, CONSTRUCTION, PRODUCTION, WOOD, ORE, STONE, FUEL}
+enum Tags {FARM, FOOD, CONSTRUCTION, PRODUCTION, WOOD, ORE, STONE, FUEL, PRECIOUS}
 
 @export var gain_method := Method.HARVEST
 ## The camp's basic room for it, compared to the usual amount.
@@ -55,3 +55,20 @@ func is_fuel() -> bool:
 
 func is_food() -> bool:
 	return tags.has(Tags.FOOD)
+
+
+func is_ore() -> bool:
+	return tags.has(Tags.ORE)
+
+
+## Gold and the like.
+func is_precious() -> bool:
+	return tags.has(Tags.PRECIOUS)
+
+
+## What bonuses for stores can be for: "food" is everything people eat.
+func get_groups() -> Array[StringName]:
+	var groups: Array[StringName] = [id]
+	if is_food():
+		groups.append(&"food")
+	return groups

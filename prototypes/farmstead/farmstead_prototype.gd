@@ -232,7 +232,9 @@ func _connect_right_panel() -> void:
 	_building_section.calling_picked.connect(func(calling: CallingDef) -> void:
 		_after(_world.callings.take_up(calling, _settlement)))
 	_building_section.project_delivered.connect(func(share: float) -> void:
-		_after(_world.projects.deliver_from(_settlement.storage, share)))
+		var site := _world.projects.get_at(_settlement.region, _selected_hex)
+		_after(site != null
+				and _world.projects.deliver_from(_settlement.storage, site, share)))
 	_building_section.project_given_up.connect(func() -> void:
 		_world.projects.abandon(_settlement.storage)
 		_refresh())
@@ -846,6 +848,10 @@ func _go_to_market() -> void:
 	for building in _settlement.buildings.get_all():
 		if building.definition.stalls > 0:
 			_go_to(building.position)
+			return
+	for site in _world.projects.get_sites_in(_settlement.region):
+		if TravellerVisits.has_stalls(site):
+			_go_to(site.position)
 			return
 
 

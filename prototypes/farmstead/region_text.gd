@@ -10,7 +10,8 @@ const SOIL_NAMES: Dictionary[TerrainMap.Soil, String] = {
 
 
 ## Shorter with [param is_settled]: whoever lives there knows what the land is like.
-static func describe(region: WorldRegion, is_settled := false) -> String:
+## [param is_restored] is for the wonder there, if any.
+static func describe(region: WorldRegion, is_settled := false, is_restored := false) -> String:
 	if region.hex == World.HOME:
 		return "Where it all began."
 	var lines := PackedStringArray()
@@ -22,6 +23,8 @@ static func describe(region: WorldRegion, is_settled := false) -> String:
 		return "\n".join(lines)
 	if region.has_finds() and not region.is_scouted:
 		lines.append("Something is there. Explorers could find out what it is.")
+	if region.wonder != null and not region.is_scouted:
+		lines.append("Something great stands there. Scouts could find out what it is.")
 	if not region.is_scouted:
 		lines.append("Nobody has been there yet.")
 		return "\n".join(lines)
@@ -37,6 +40,10 @@ static func describe(region: WorldRegion, is_settled := false) -> String:
 				region.speciality.description.to_lower()])
 	if region.place != null and not is_settled:
 		lines.append(_describe_place(region))
+	if region.wonder != null:
+		lines.append("%s: %s. %s" % [region.wonder.display_name, region.wonder.description,
+				"It is restored" if is_restored
+				else "It lies in ruins, but whoever lives there can restore it"])
 	return "\n".join(lines)
 
 

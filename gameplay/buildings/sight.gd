@@ -43,5 +43,11 @@ func look_from_all() -> void:
 				_map.reveal_around(hex, site.definition.reveal_radius)
 
 
+## Settlers have been to the ruins of a wonder on their land.
+func look_from_ruin(hexes: Array[Vector2i]) -> void:
+	for hex in hexes:
+		_map.reveal_around(hex, _rules.ruin_sight)
+
+
 func look_from_tile(hex: Vector2i) -> void:
 	_map.reveal_around(hex, _rules.tile_sight)

@@ -111,6 +111,7 @@ func _get_gathered_per_second(speed: float) -> Dictionary[ResourceDef, float]:
 			Amounts.add_all(made, Amounts.times(
 					_settlement.land.get_yield(spots[i].tile, spots[i].hex),
 					taken[i] * _settlement.work_speed.get_output_factor(building)))
+		Amounts.add_all(made, _settlement.side_finds.get_average(building, Amounts.total(made)))
 		var carried := _get_carried_per_second(building)
 		Amounts.add_all(result, Amounts.times(made,
 				minf(1.0, carried / maxf(Amounts.total(made), 0.000001))))
@@ -187,7 +188,8 @@ func _produce_choice(producers: Array[BuildingInstance], choice: int,
 		var wanted := left[i] / recipes[choice].seconds if choice < recipes.size() else 0.0
 		batches.append(wanted)
 		if wanted > 0.0:
-			Amounts.add_all(needed, Amounts.times(recipes[choice].input, wanted))
+			Amounts.add_all(needed, Amounts.times(
+					_settlement.production.get_input(producers[i], recipes[choice]), wanted))
 	var shares := _get_shares(needed)
 	for i in producers.size():
 		if batches[i] > 0.0:
@@ -208,7 +210,7 @@ func _get_shares(needed: Dictionary[ResourceDef, float]) -> Dictionary[ResourceD
 # Returns how many batches it made.
 func _make(building: BuildingInstance, recipe: RecipeDef, wanted: float,
 		shares: Dictionary[ResourceDef, float]) -> float:
-	var input := recipe.input
+	var input := _settlement.production.get_input(building, recipe)
 	var output := _settlement.production.get_batch_of(building, recipe)
 	var batches := wanted
 	for resource in input:

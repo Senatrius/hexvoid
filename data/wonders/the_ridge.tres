@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="WonderDef" format=3 uid="uid://b0lm726cxkdcb"]
+
+[ext_resource type="Script" uid="uid://wfj65pvapkfv" path="res://data/_definitions/wonder_def.gd" id="1_wonder_def"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource_d"]
+[ext_resource type="Script" uid="uid://dd806ct5bejyu" path="res://data/_definitions/project_stage.gd" id="3_project_st"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier_d"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_def"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="6_wood"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_planks"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="8_tools"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="9_iron_bar"]
+[ext_resource type="Resource" uid="uid://b1kw6o84jrcf" path="res://data/resources/gear.tres" id="10_gear"]
+[ext_resource type="Resource" uid="uid://ckkdqsvdqmglt" path="res://data/resources/harness.tres" id="11_harness"]
+[ext_resource type="Resource" uid="uid://bpso7hyl040fa" path="res://data/regions/mountains.tres" id="12_mountains"]
+
+[sub_resource type="Resource" id="Resource_stage1"]
+script = ExtResource("3_project_st")
+display_name = "Scaffolds"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("6_wood"): 50000.0,
+ExtResource("7_planks"): 50000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage2"]
+script = ExtResource("3_project_st")
+display_name = "Cranes"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("8_tools"): 22500.0,
+ExtResource("9_iron_bar"): 22500.0
+})
+
+[sub_resource type="Resource" id="Resource_stage3"]
+script = ExtResource("3_project_st")
+display_name = "Ramps for wagons"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("10_gear"): 6000.0,
+ExtResource("11_harness"): 3000.0
+})
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.5
+targets = Array[StringName]([&"quarry", &"great_quarry"])
+
+[sub_resource type="Resource" id="Resource_bonus2"]
+script = ExtResource("4_modifier_d")
+stat = 26
+amount = 0.1
+targets = Array[StringName]([&"quarry", &"great_quarry"])
+
+[resource]
+script = ExtResource("1_wonder_def")
+regions = Array[ExtResource("5_region_def")]([ExtResource("12_mountains")])
+ground = 1
+shape = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0), Vector2i(1, -1), Vector2i(2, -1), Vector2i(3, -1)])
+stages = Array[ExtResource("3_project_st")]([SubResource("Resource_stage1"), SubResource("Resource_stage2"), SubResource("Resource_stage3")])
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_bonus1"), SubResource("Resource_bonus2")])
+reveal_radius = 6
+id = &"the_ridge"
+display_name = "The ridge"
+description = "Quarries everywhere work 50% faster, and 10% of what they cut comes with some ore on top, of any kind a settlement knows"
+map_color = Color(0.6, 0.58, 0.55, 1)
+map_symbol = "R"

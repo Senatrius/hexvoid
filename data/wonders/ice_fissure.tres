@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="WonderDef" format=3 uid="uid://cm75m9bp7a27n"]
+
+[ext_resource type="Script" uid="uid://wfj65pvapkfv" path="res://data/_definitions/wonder_def.gd" id="1_wonder_def"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource_d"]
+[ext_resource type="Script" uid="uid://dd806ct5bejyu" path="res://data/_definitions/project_stage.gd" id="3_project_st"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier_d"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_def"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="6_stone"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="7_coal"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="8_planks"]
+[ext_resource type="Resource" uid="uid://bwxt5cy8mkar3" path="res://data/resources/salt.tres" id="9_salt"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="10_iron_bar"]
+[ext_resource type="Resource" uid="uid://di0saun6po040" path="res://data/resources/leather.tres" id="11_leather"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="12_frozen"]
+
+[sub_resource type="Resource" id="Resource_stage1"]
+script = ExtResource("3_project_st")
+display_name = "Clearing the snow"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("6_stone"): 30000.0,
+ExtResource("7_coal"): 22500.0
+})
+
+[sub_resource type="Resource" id="Resource_stage2"]
+script = ExtResource("3_project_st")
+display_name = "Cold stores"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("8_planks"): 50000.0,
+ExtResource("9_salt"): 7500.0
+})
+
+[sub_resource type="Resource" id="Resource_stage3"]
+script = ExtResource("3_project_st")
+display_name = "Doors and hooks"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("10_iron_bar"): 18000.0,
+ExtResource("11_leather"): 6000.0
+})
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("4_modifier_d")
+stat = 22
+amount = 1.0
+targets = Array[StringName]([&"food"])
+
+[resource]
+script = ExtResource("1_wonder_def")
+regions = Array[ExtResource("5_region_def")]([ExtResource("12_frozen")])
+shape = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0), Vector2i(3, 0)])
+stages = Array[ExtResource("3_project_st")]([SubResource("Resource_stage1"), SubResource("Resource_stage2"), SubResource("Resource_stage3")])
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_bonus1")])
+reveal_radius = 6
+id = &"ice_fissure"
+display_name = "Ice fissure"
+description = "Every settlement stores twice as much food"
+map_color = Color(0.72, 0.85, 0.92, 1)
+map_symbol = "IF"

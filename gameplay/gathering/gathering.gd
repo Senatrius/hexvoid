@@ -14,14 +14,17 @@ var _buildings: Buildings
 var _land: Land
 var _stores: Stores
 var _speed: WorkSpeed
+var _side_finds: SideFinds
 var _crews: Dictionary[Vector2i, Crew] = {}
 
 
-func _init(buildings: Buildings, land: Land, stores: Stores, speed: WorkSpeed) -> void:
+func _init(buildings: Buildings, land: Land, stores: Stores, speed: WorkSpeed,
+		side_finds: SideFinds) -> void:
 	_buildings = buildings
 	_land = land
 	_stores = stores
 	_speed = speed
+	_side_finds = side_finds
 	buildings.removed.connect(_on_building_removed)
 
 
@@ -47,6 +50,7 @@ func get_output_per_minute(building: BuildingInstance) -> Dictionary[ResourceDef
 	for spot in _land.get_spots_of(building):
 		Amounts.add_all(output, Amounts.times(_land.get_yield(spot.tile, spot.hex),
 				per_minute * _land.get_growth_per_second(spot.tile, spot.hex)))
+	Amounts.add_all(output, _side_finds.get_average(building, Amounts.total(output)))
 	return output
 
 
@@ -116,8 +120,10 @@ func _gather_next(building: BuildingInstance, crew: Crew, spots: Array[Land.Spot
 		var index := (crew.next + step) % spots.size()
 		var spot := spots[index]
 		if _land.is_ready(spot.tile, spot.hex):
-			_stores.add(building.position, Amounts.times(_land.gather(spot.tile, spot.hex),
-					_speed.get_output_factor(building)))
+			var goods := Amounts.times(_land.gather(spot.tile, spot.hex),
+					_speed.get_output_factor(building))
+			_stores.add(building.position, goods)
+			_stores.add(building.position, _side_finds.dig(building, Amounts.total(goods)))
 			crew.next = (index + 1) % spots.size()
 			return spot
 	return null

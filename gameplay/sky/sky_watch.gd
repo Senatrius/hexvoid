@@ -24,13 +24,15 @@ var rng := RandomNumberGenerator.new()
 var _events: Array[SkyEventDef] = []
 var _rules: SkyRules
 var _bonuses: Bonuses
+var _modifiers: Modifiers
 
 
-func _init(catalog: Catalog, bonuses: Bonuses) -> void:
+func _init(catalog: Catalog, bonuses: Bonuses, modifiers: Modifiers) -> void:
 	rng.randomize()
 	_events = catalog.sky_events.values()
 	_rules = catalog.rules.sky
 	_bonuses = bonuses
+	_modifiers = modifiers
 	seconds_to_next = _pick_seconds_between()
 
 
@@ -50,12 +52,12 @@ func tick(world: World, delta: float) -> void:
 
 
 ## How well the sky is watched. 0.0 means not at all.
-static func get_power(world: World) -> float:
+func get_power(world: World) -> float:
 	var power := 0.0
 	for settlement in world.settlements:
 		for building in settlement.buildings.get_all():
 			power = maxf(power, building.definition.sky_power)
-	return power
+	return power * _modifiers.get_factor(ModifierDef.Stat.SKY_POWER)
 
 
 ## Pieces on the land of one settlement.
@@ -145,4 +147,5 @@ func _drop_pieces(count: int, world: World) -> void:
 
 
 func _pick_seconds_between() -> float:
-	return rng.randf_range(_rules.min_minutes, _rules.max_minutes) * 60.0
+	return rng.randf_range(_rules.min_minutes, _rules.max_minutes) * 60.0 \
+			/ _modifiers.get_factor(ModifierDef.Stat.SKY_EVENTS)

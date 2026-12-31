@@ -267,7 +267,7 @@ func _get_wanted(building: BuildingInstance, resource: ResourceDef) -> float:
 
 # Only worth a trip when it can't make one more batch anyway and the camp has some.
 func _lacks_supplies(building: BuildingInstance) -> bool:
-	var input := _production.get_recipe(building).input
+	var input := _production.get_input(building, _production.get_recipe(building))
 	var reserve := _reserves.get_all()
 	return input.keys().any(func(resource: ResourceDef) -> bool:
 		return _stores.get_amount(building.position, resource) < input[resource] \
@@ -277,7 +277,7 @@ func _lacks_supplies(building: BuildingInstance) -> bool:
 # Takes from the camp what a building lacks. Each ingredient gets the part of the
 # load that fits how much of it a batch uses.
 func _take_supplies(building: BuildingInstance) -> Dictionary[ResourceDef, float]:
-	var input := _production.get_recipe(building).input
+	var input := _production.get_input(building, _production.get_recipe(building))
 	var reserve := _reserves.get_all()
 	var supplies: Dictionary[ResourceDef, float] = {}
 	for resource in input:

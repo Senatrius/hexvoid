@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="WonderDef" format=3 uid="uid://d58er4vomh183"]
+
+[ext_resource type="Script" uid="uid://wfj65pvapkfv" path="res://data/_definitions/wonder_def.gd" id="1_wonder_def"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource_d"]
+[ext_resource type="Script" uid="uid://dd806ct5bejyu" path="res://data/_definitions/project_stage.gd" id="3_project_st"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier_d"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_def"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="6_stone"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="7_planks"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="8_glass"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="9_bronze_bar"]
+[ext_resource type="Resource" uid="uid://8p04gf374e5u" path="res://data/resources/lens.tres" id="10_lens"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="11_gold_bar"]
+[ext_resource type="Resource" uid="uid://bpso7hyl040fa" path="res://data/regions/mountains.tres" id="12_mountains"]
+
+[sub_resource type="Resource" id="Resource_stage1"]
+script = ExtResource("3_project_st")
+display_name = "Path up the rock"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("6_stone"): 50000.0,
+ExtResource("7_planks"): 40000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage2"]
+script = ExtResource("3_project_st")
+display_name = "Dome"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("8_glass"): 22500.0,
+ExtResource("9_bronze_bar"): 18000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage3"]
+script = ExtResource("3_project_st")
+display_name = "Telescope"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("10_lens"): 7500.0,
+ExtResource("11_gold_bar"): 7500.0
+})
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("4_modifier_d")
+stat = 30
+amount = 1.0
+
+[sub_resource type="Resource" id="Resource_bonus2"]
+script = ExtResource("4_modifier_d")
+stat = 31
+amount = 0.5
+
+[resource]
+script = ExtResource("1_wonder_def")
+regions = Array[ExtResource("5_region_def")]([ExtResource("12_mountains")])
+ground = 1
+shape = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)])
+stages = Array[ExtResource("3_project_st")]([SubResource("Resource_stage1"), SubResource("Resource_stage2"), SubResource("Resource_stage3")])
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_bonus1"), SubResource("Resource_bonus2")])
+reveal_radius = 6
+id = &"ancient_observatory"
+display_name = "Ancient observatory"
+description = "Something happens in the sky twice as often, and it is worth 50% more"
+map_color = Color(0.35, 0.4, 0.65, 1)
+map_symbol = "AO"

@@ -69,10 +69,10 @@ func get_growth(building: BuildingInstance, levels: int) -> float:
 	return levels * building.definition.storage.share / share
 
 
-## How much more of it has a use: in the camp or for the great project.
+## How much more of it has a use: in the camp or for whatever great is being built.
 func get_room(resource: ResourceDef) -> float:
 	return _get_free_space(resource) \
-			+ (_projects.get_missing(resource) if _projects.is_building_in(region) else 0.0)
+			+ _projects.get_missing_in(region, resource)
 
 
 ## Adds what fits, passes the rest on and returns how much of it had a use. A stock
@@ -81,8 +81,8 @@ func store(resource: ResourceDef, amount: float) -> float:
 	var added := minf(amount, _get_free_space(resource))
 	if added > 0.0:
 		add(resource.id, added)
-	if _projects.is_building_in(region):
-		added += _projects.deliver(resource, amount - added)
+	if added < amount and _projects.get_missing_in(region, resource) > 0.0:
+		added += _projects.deliver_in(region, resource, amount - added)
 	return added
 
 

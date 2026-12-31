@@ -86,6 +86,18 @@ func add_project() -> ProjectDef:
 	return project
 
 
+## A ruin over two hexes that can lie in any region.
+func add_wonder() -> WonderDef:
+	var wonder := WonderDef.new()
+	wonder.id = &"old_ruin"
+	wonder.shape = [Vector2i.ZERO, Vector2i(1, 0)]
+	var stage := ProjectStage.new()
+	stage.cost = amounts({&"wood": 10})
+	wonder.stages = [stage]
+	catalog.add(wonder)
+	return wonder
+
+
 ## A world two regions wide around home, all of it land. The sea is a kind too, but
 ## only comes with a share of it.
 func add_regions() -> void:

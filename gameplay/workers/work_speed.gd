@@ -27,4 +27,5 @@ func get_skill(building: BuildingInstance) -> float:
 
 ## Times more that every harvest, piece or batch gives here.
 func get_output_factor(building: BuildingInstance) -> float:
-	return _rules.get_output_factor(building.level)
+	return _rules.get_output_factor(building.level) * _modifiers.get_factor(
+			ModifierDef.Stat.OUTPUT, building.definition, building.position)

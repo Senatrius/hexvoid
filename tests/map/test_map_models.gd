@@ -17,6 +17,26 @@ func test_everything_in_the_game_has_a_model() -> void:
 		_check_model(library.get_tile(tile, 12345, true), tile.id)
 
 
+## Or a wonder would stick out over fields and houses next to it. A little doesn't matter.
+func test_wonders_have_a_shape_that_stays_on_their_hexes() -> void:
+	for wonder: WonderDef in Catalog.load_all().wonders.values():
+		var model := library.get_project(wonder)
+		check(model != null, "%s has a shape" % wonder.id)
+		if model == null:
+			continue
+		_check_model(model, wonder.id)
+		var middle := Vector2.ZERO
+		for hex in wonder.shape:
+			middle += HexMath.to_pixel(hex, 1.0) / wonder.shape.size()
+		var points: PackedVector3Array = \
+				model.parts[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var outside := Array(points).filter(func(point: Vector3) -> bool:
+			var inwards := Vector2(point.x, point.z).move_toward(middle, 0.25)
+			return not wonder.shape.has(HexMath.from_pixel(inwards, 1.0)))
+		check(outside.is_empty(), "%s: %d of %d points stick out" % [
+				wonder.id, outside.size(), points.size()])
+
+
 func test_models_fit_on_a_hex() -> void:
 	for definition: BuildingDef in Catalog.load_all().buildings.values():
 		var box := library.get_building(definition).parts[0].mesh.get_aabb()

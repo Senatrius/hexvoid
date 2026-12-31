@@ -1,11 +1,11 @@
 class_name ProjectSite extends RefCounted
-## One great project, being built or finished: where it stands and what has been
+## One great project or wonder, being built or finished: where it stands and what has been
 ## delivered so far.
 
 var definition: ProjectDef
 ## The settlement whose land it stands on, by [member Settlement.region].
 var region: Vector2i
-## The hex the player picked.
+## The hex the player picked, or where the ruin lies.
 var position: Vector2i
 ## The stage that is being built. As many as there are once it is finished.
 var stage := 0
@@ -78,7 +78,7 @@ func to_save_data() -> Dictionary:
 
 ## Null if the project no longer exists in the game.
 static func from_save_data(data: Dictionary, catalog: Catalog) -> ProjectSite:
-	var def: ProjectDef = catalog.projects.get(StringName(data.id))
+	var def: ProjectDef = catalog.get_project(StringName(data.id))
 	if def == null:
 		return null
 	var site := ProjectSite.new(def, data.get("region", World.HOME), data.position)

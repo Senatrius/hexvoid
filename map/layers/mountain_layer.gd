@@ -1,7 +1,7 @@
 class_name MountainLayer extends MapLayer
 ## Mountains, taller within a range so it has peaks, but low in front of anything
 ## worth seeing. Apart from [LandLayer], because buildings matter here and drawing all
-## the land again for every one of them would take long.
+## the land again for every one of them would take long. Wonders bring their own peaks.
 
 const WIDTH := 1.2
 const LOWEST := 1.05
@@ -20,7 +20,7 @@ func _watch() -> void:
 
 func _add_all() -> void:
 	for hex in _map.terrain.mountains:
-		if _map.revealed.has(hex):
+		if _map.revealed.has(hex) and not _map.project_hexes.has(hex):
 			_add_shade(hex)
 			# Only a little, or a cave would end up behind its mountain.
 			add(_library.get_mountain(vary(hex)), at(hex, (vary(hex) % 5 - 2) * 0.15,

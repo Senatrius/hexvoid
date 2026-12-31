@@ -13,6 +13,8 @@ class_name ExplorationRules extends Resource
 @export_group("Sight")
 @export_range(1, 20) var camp_sight := 6
 @export_range(0, 20) var tile_sight := 2
+## Around each hex of a wonder that settlers find on their land.
+@export_range(0, 20) var ruin_sight := 3
 @export_range(0, 20) var ruins_sight := 5
 
 @export_group("Ruins")

@@ -27,8 +27,9 @@ func _init(world: World) -> void:
 
 ## [param placing] is what the player is about to put there, or null.
 func describe(hex: Vector2i, placing: DataDef = null) -> String:
-	if _world.projects.get_at(_settlement.region, hex) != null:
-		return ProjectSection.describe(_world.projects.get_at(_settlement.region, hex)) + "\nClick for details"
+	var site := _world.projects.get_at(_settlement.region, hex)
+	if site != null:
+		return ProjectSection.describe(site) + "\nClick for details"
 	if _settlement.buildings.get_at(hex) != null:
 		return describe_building(hex) + "\nClick for details"
 	if _settlement.map.ruins.has(hex):
@@ -40,11 +41,17 @@ func describe(hex: Vector2i, placing: DataDef = null) -> String:
 		return _with_wild("Ice: nothing can be built here, but carriers cross it as fast as on road",
 				hex)
 	if _settlement.map.is_open_water(hex):
-		return _with_wild("Water: %s" % ("carriers cross it on bridges, as fast as on road"
-				if _settlement.ways.has_bridges() else "carriers wade through slowly until there are bridges"), hex)
+		return _with_wild("Water: %s" % _describe_crossing(), hex)
 	if _settlement.map.terrain.mountains.has(hex):
 		return _describe_mountain(hex)
 	return _describe_land(hex, placing)
+
+
+func _describe_crossing() -> String:
+	if _settlement.ways.has_boats():
+		return "carriers go over it by boat, faster than on a road"
+	return "carriers cross it on bridges, as fast as on road" if _settlement.ways.has_bridges() \
+			else "carriers wade through slowly until there are bridges"
 
 
 # --- Buildings ---
@@ -172,7 +179,7 @@ func _describe_production(building: BuildingInstance) -> PackedStringArray:
 	var production := _settlement.production
 	var recipe := production.get_recipe(building)
 	var lines := PackedStringArray([
-		"%s make %s" % [CostText.cost(recipe.input),
+		"%s make %s" % [CostText.cost(production.get_input(building, recipe)),
 				CostText.cost(production.get_batch(building))],
 		"Workers: %d, up to %s" % [building.worker_count,
 				CostText.per_minute(production.get_output_per_minute(building))],
@@ -182,7 +189,7 @@ func _describe_production(building: BuildingInstance) -> PackedStringArray:
 		lines.append("Stands still: " + problem)
 	if not building.definition.upkeep.is_empty():
 		lines.append("Burns %s while someone works" % CostText.per_minute(
-				building.definition.upkeep))
+				_settlement.upkeep.get_needs(building.definition, building.position)))
 	if not building.is_in_town:
 		lines.append("Out of town: its carrier brings what it lacks and takes back what it makes")
 	var here := _settlement.stores.get_goods(building.position)

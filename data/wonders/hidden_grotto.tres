@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="WonderDef" format=3 uid="uid://dx1n0bt9eu94g"]
+
+[ext_resource type="Script" uid="uid://wfj65pvapkfv" path="res://data/_definitions/wonder_def.gd" id="1_wonder_def"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource_d"]
+[ext_resource type="Script" uid="uid://dd806ct5bejyu" path="res://data/_definitions/project_stage.gd" id="3_project_st"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier_d"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_def"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="6_stone"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="7_tools"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="8_planks"]
+[ext_resource type="Resource" uid="uid://bq58yyfpg8p8o" path="res://data/resources/lamp.tres" id="9_lamp"]
+[ext_resource type="Resource" uid="uid://b1kw6o84jrcf" path="res://data/resources/gear.tres" id="10_gear"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="11_silver_bar"]
+
+[sub_resource type="Resource" id="Resource_stage1"]
+script = ExtResource("3_project_st")
+display_name = "Clearing the way in"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("6_stone"): 40000.0,
+ExtResource("7_tools"): 18000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage2"]
+script = ExtResource("3_project_st")
+display_name = "Walkways"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("8_planks"): 60000.0,
+ExtResource("9_lamp"): 3000.0
+})
+
+[sub_resource type="Resource" id="Resource_stage3"]
+script = ExtResource("3_project_st")
+display_name = "Old machines"
+cost = Dictionary[ExtResource("2_resource_d"), float]({
+ExtResource("10_gear"): 6000.0,
+ExtResource("11_silver_bar"): 9000.0
+})
+
+[sub_resource type="Resource" id="Resource_bonus1"]
+script = ExtResource("4_modifier_d")
+stat = 32
+amount = 10.0
+
+[resource]
+script = ExtResource("1_wonder_def")
+shape = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)])
+stages = Array[ExtResource("3_project_st")]([SubResource("Resource_stage1"), SubResource("Resource_stage2"), SubResource("Resource_stage3")])
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_bonus1")])
+reveal_radius = 6
+id = &"hidden_grotto"
+display_name = "Hidden grotto"
+description = "Every building with levels starts at level 10, and those that stand already are raised to it"
+map_color = Color(0.4, 0.65, 0.6, 1)
+map_symbol = "HG"

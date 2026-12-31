@@ -74,6 +74,11 @@ func has_bridges() -> bool:
 	return _modifiers.get_factor(ModifierDef.Stat.WATER_SPEED) > 1.0
 
 
+## Whether carriers go over water by boat.
+func has_boats() -> bool:
+	return _modifiers.get_factor(ModifierDef.Stat.RIVER_SPEED) > 1.0
+
+
 # --- Supply routes ---
 
 func sends_to_production(hex: Vector2i) -> bool:
@@ -217,8 +222,7 @@ func _get_step_cost(hex: Vector2i, goal: Vector2i) -> float:
 	if hex == goal:
 		return 1.0
 	if _map.is_open_water(hex):
-		return maxf(1.0 / _get_road_speed(), _rules.wading_step_cost
-				/ _modifiers.get_factor(ModifierDef.Stat.WATER_SPEED))
+		return _get_water_cost()
 	if not _map.terrain.has_hex(hex) or _map.terrain.mountains.has(hex) \
 			or _is_blocked(hex) or _map.project_hexes.has(hex):
 		return INF
@@ -227,6 +231,15 @@ func _get_step_cost(hex: Vector2i, goal: Vector2i) -> float:
 	if _land.has_forest(hex) or _land.get_planted(hex) != null:
 		return _rules.rough_step_cost
 	return 1.0
+
+
+# By boat if there are any, or else on foot or on a bridge.
+func _get_water_cost() -> float:
+	var road_cost := 1.0 / _get_road_speed()
+	if has_boats():
+		return road_cost / _modifiers.get_factor(ModifierDef.Stat.RIVER_SPEED)
+	return maxf(road_cost, _rules.wading_step_cost
+			/ _modifiers.get_factor(ModifierDef.Stat.WATER_SPEED))
 
 
 # Carriers step over channels.

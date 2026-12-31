@@ -230,7 +230,7 @@ func _work_on_projects(wishes: Array[Wish]) -> void:
 			return
 		var spare: float = storage.get_amount(resource.id) - saved.get(resource, 0.0)
 		if spare > 0.0:
-			storage.add(resource.id, -projects.deliver(resource, spare))
+			storage.add(resource.id, -projects.deliver(projects.current, resource, spare))
 
 
 # Looks up in time, but not at once.

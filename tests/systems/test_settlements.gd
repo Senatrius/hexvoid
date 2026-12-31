@@ -58,7 +58,8 @@ func test_a_project_belongs_to_one_place() -> void:
 	check(projects.get_at(NORTH, site) != null and projects.get_at(World.HOME, site) == null,
 			"found there only")
 	home.storage.add(&"wood", 50.0)
-	check(not projects.deliver_from(home.storage), "home is too far away to deliver")
+	check(not projects.deliver_from(home.storage, projects.current),
+			"home is too far away to deliver")
 	check_equal(home.storage.get_room(game.data.resource(&"wood")),
 			home.storage.get_capacity(game.data.resource(&"wood")) - 50.0, "nor does its excess go")
 

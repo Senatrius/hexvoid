@@ -108,12 +108,31 @@ func test_great_projects_can_be_finished() -> void:
 				makes.append_array(recipe.output.keys())
 	for outpost: OutpostDef in catalog.outposts.values():
 		makes.append(outpost.gathers)
-	for project: ProjectDef in catalog.projects.values():
+	for project: ProjectDef in catalog.projects.values() + catalog.wonders.values():
 		check(project.shape.has(Vector2i.ZERO), "%s covers the hex picked for it" % project.id)
 		check(not project.stages.is_empty(), "%s has stages" % project.id)
 		for stage in project.stages:
 			check(not stage.cost.is_empty() and stage.cost.keys().all(makes.has),
 					"%s of %s" % [stage.display_name, project.id])
+
+
+func test_every_wonder_lies_somewhere_in_every_world() -> void:
+	for world_seed in 20:
+		var map := WorldMap.generate(world_seed, catalog)
+		var found: Dictionary[WonderDef, WorldRegion] = {}
+		for region: WorldRegion in map.regions.values():
+			if region.wonder != null:
+				check(not found.has(region.wonder), "%s only once" % region.wonder.id)
+				found[region.wonder] = region
+		check_equal(found.size(), catalog.wonders.size(), "all of them, seed %d" % world_seed)
+		var nearest := 1000
+		for wonder in found:
+			var region := found[wonder]
+			nearest = mini(nearest, HexMath.distance(region.hex, World.HOME))
+			check(wonder.regions.is_empty() or wonder.regions.has(region.kind),
+					"%s in the right land" % wonder.id)
+			check(not wonder.only_by_sea or map.is_by_sea(region.hex), "%s by sea" % wonder.id)
+		check(nearest <= WorldWonders.NEAR, "one is close to home")
 
 
 ## Two kinds in one region would hide one of them. What home can make needs no outpost.

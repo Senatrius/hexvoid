@@ -1,6 +1,6 @@
 class_name Mining extends RefCounted
 ## Miners who dig up the deposit below their building, which never runs out. Deep
-## mines also bring up some of a second kind.
+## mines also bring up some of a second kind, and there can be [SideFinds].
 
 signal produced(hex: Vector2i)
 
@@ -11,17 +11,19 @@ var _map: RegionMap
 var _buildings: Buildings
 var _stores: Stores
 var _speed: WorkSpeed
+var _side_finds: SideFinds
 var _all_deposits: Array[ResourceDef] = []
 # How much of the next piece of the second kind is there.
 var _second_progress: Dictionary[Vector2i, float] = {}
 
 
 func _init(map: RegionMap, buildings: Buildings, stores: Stores, speed: WorkSpeed,
-		all_deposits: Array[ResourceDef]) -> void:
+		side_finds: SideFinds, all_deposits: Array[ResourceDef]) -> void:
 	_map = map
 	_buildings = buildings
 	_stores = stores
 	_speed = speed
+	_side_finds = side_finds
 	_all_deposits = all_deposits
 	buildings.removed.connect(_on_building_removed)
 
@@ -71,6 +73,7 @@ func get_output_per_piece(building: BuildingInstance) -> Dictionary[ResourceDef,
 	var second := get_second_deposit(building)
 	if second != null:
 		output[second] = building.definition.gathering.second_deposit_share * factor
+	Amounts.add_all(output, _side_finds.get_average(building, factor))
 	return output
 
 
@@ -91,7 +94,9 @@ func _dig(building: BuildingInstance, pieces: float) -> void:
 	building.progress += pieces
 	while building.progress >= DONE:
 		building.progress = maxf(building.progress - 1.0, 0.0)
-		_stores.add(hex, {get_deposit(building): _speed.get_output_factor(building)})
+		var amount := _speed.get_output_factor(building)
+		_stores.add(hex, {get_deposit(building): amount})
+		_stores.add(hex, _side_finds.dig(building, amount))
 		_dig_second(building)
 		produced.emit(hex)
 
@@ -102,7 +107,8 @@ func _dig_second(building: BuildingInstance) -> void:
 		return
 	var hex := building.position
 	var progress: float = _second_progress.get(hex, 0.0) \
-			+ get_output_per_piece(building)[second]
+			+ building.definition.gathering.second_deposit_share \
+			* _speed.get_output_factor(building)
 	while progress >= DONE:
 		progress = maxf(progress - 1.0, 0.0)
 		_stores.add(hex, {second: 1.0})

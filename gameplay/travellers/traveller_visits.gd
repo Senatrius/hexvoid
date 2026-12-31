@@ -37,6 +37,7 @@ var memories: Dictionary[String, Memory] = {}
 var _definitions: Array[TravellerDef] = []
 var _rules: TravellerRules
 var _offers: TravellerOffers
+var _modifiers: Modifiers
 
 
 func _init(world: World) -> void:
@@ -44,6 +45,7 @@ func _init(world: World) -> void:
 	_definitions = world.catalog.travellers.values()
 	_rules = world.catalog.rules.travellers
 	_offers = TravellerOffers.new(world.catalog, rng)
+	_modifiers = world.modifiers
 	blessing = Blessing.new(world.bonuses)
 	seconds_to_next = _rules.first_minutes * 60.0
 
@@ -61,7 +63,7 @@ func tick(world: World, delta: float) -> void:
 		if visit.seconds_left <= 0.0 or _is_pointless(visit, world.get_settlement(visit.region).map):
 			_leave(visit)
 	if world.current == null \
-			or get_visits_in(world.current.region).size() >= get_stall_count(world.current):
+			or get_visits_in(world.current.region).size() >= get_stall_count(world):
 		return
 	seconds_to_next -= delta
 	if seconds_to_next <= 0.0:
@@ -73,12 +75,21 @@ func tick(world: World, delta: float) -> void:
 			seconds_to_next = _pick_seconds_between(world.current)
 
 
-## How many can stay at the same time.
-static func get_stall_count(settlement: Settlement) -> int:
+## How many can stay in the current settlement at the same time: at markets and inns, and
+## at a wonder made for it.
+static func get_stall_count(world: World) -> int:
 	var count := 0
-	for building in settlement.buildings.get_all():
+	for building in world.current.buildings.get_all():
 		count += building.definition.stalls
+	for site in world.projects.get_sites_in(world.current.region):
+		if has_stalls(site):
+			count += (site.definition as WonderDef).stalls
 	return count
+
+
+## Whether a great project is one where travellers stay.
+static func has_stalls(site: ProjectSite) -> bool:
+	return site.is_finished() and site.definition is WonderDef and site.definition.stalls > 0
 
 
 static func has_inn(settlement: Settlement) -> bool:
@@ -132,7 +143,8 @@ func get_memory(definition: TravellerDef, person: String) -> Memory:
 func get_price_factor(definition: TravellerDef, person: String) -> float:
 	var goodwill := get_memory(definition, person).goodwill
 	var temper := 0.9 + 0.2 * float(abs(hash(get_key(definition, person))) % 1000) / 999.0
-	return definition.price_factor * temper * (1.0 - goodwill * GOODWILL_PRICE_STEP)
+	return definition.price_factor * temper * (1.0 - goodwill * GOODWILL_PRICE_STEP) \
+			* _modifiers.get_factor(ModifierDef.Stat.TRADE_PRICE)
 
 
 # --- Answering ---
