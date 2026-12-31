@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CallingDef" format=3 uid="uid://ck5ttq6srcjce"]
+
+[ext_resource type="Script" uid="uid://bv3cwfh7cequj" path="res://data/_definitions/calling_def.gd" id="calling"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="mod"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="building_def"]
+[ext_resource type="Resource" uid="uid://df1npwrpdy2wj" path="res://data/production/library.tres" id="b_library"]
+[ext_resource type="Resource" uid="uid://ldurmdnqpj3k" path="res://data/gathering/lumber_yard.tres" id="b_lumber_yard"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("mod")
+stat = 3
+amount = 0.5
+targets = Array[StringName]([&"learning"])
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("mod")
+stat = 3
+amount = -0.15
+targets = Array[StringName]([&"gathering"])
+
+[resource]
+script = ExtResource("calling")
+modifiers = Array[ExtResource("mod")]([SubResource("m0"), SubResource("m1")])
+first_buildings = Array[ExtResource("building_def")]([ExtResource("b_library"), ExtResource("b_lumber_yard")])
+sends_knowledge_home = true
+id = &"scholars"
+display_name = "Place of learning"
+description = "Libraries and the like are 50% faster, and everything they learn goes home. Gathering is 15% slower"
+map_color = Color(0.45, 0.45, 0.7, 1)

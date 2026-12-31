@@ -33,7 +33,8 @@ enum Stat {
 @export var stat := Stat.GROWTH_SPEED
 @export var amount := 0.0
 ## Ids of the tiles or buildings it is for, or a group: "home", "gathering" or
-## "production". Empty means all.
+## "production", which is all "crafts" and all "learning". Empty means
+## all.
 @export var targets: Array[StringName] = []
 ## Only on land in one of these climates. Empty means everywhere.
 @export var climates: Array[TerrainMap.Climate] = []

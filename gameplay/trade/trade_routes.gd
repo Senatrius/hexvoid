@@ -21,15 +21,17 @@ var _rules: TradeRules
 var _discoveries: Discoveries
 var _scouting: Scouting
 var _wagons: Wagons
+var _callings: Callings
 
 
 func _init(map: WorldMap, rules: TradeRules, discoveries: Discoveries, scouting: Scouting,
-		wagons: Wagons) -> void:
+		wagons: Wagons, callings: Callings) -> void:
 	_map = map
 	_rules = rules
 	_discoveries = discoveries
 	_scouting = scouting
 	_wagons = wagons
+	_callings = callings
 
 
 func is_known() -> bool:
@@ -198,7 +200,8 @@ func _has_way(from: Vector2i, to: Vector2i) -> bool:
 
 
 func _get_whole_load(route: TradeRoute) -> float:
-	return route.wagons * _wagons.get_load(route.resource)
+	return route.wagons * _wagons.get_load(route.resource) \
+			* _callings.get_wagon_factor(route.from, route.to)
 
 
 func _get_level(route: TradeRoute, world: World) -> float:

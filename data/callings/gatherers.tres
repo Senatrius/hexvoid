@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CallingDef" format=3 uid="uid://ce1ow20gvm0ga"]
+
+[ext_resource type="Script" uid="uid://bv3cwfh7cequj" path="res://data/_definitions/calling_def.gd" id="calling"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="mod"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="building_def"]
+[ext_resource type="Resource" uid="uid://ldurmdnqpj3k" path="res://data/gathering/lumber_yard.tres" id="b_lumber_yard"]
+[ext_resource type="Resource" uid="uid://cg6ayuywb3snc" path="res://data/gathering/quarry.tres" id="b_quarry"]
+[ext_resource type="Resource" uid="uid://dgh80v6bc14i6" path="res://data/gathering/hunting_cabin.tres" id="b_hunting_cabin"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("mod")
+stat = 3
+amount = 0.5
+targets = Array[StringName]([&"gathering"])
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("mod")
+stat = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("mod")
+stat = 3
+amount = -0.15
+targets = Array[StringName]([&"crafts"])
+
+[resource]
+script = ExtResource("calling")
+modifiers = Array[ExtResource("mod")]([SubResource("m0"), SubResource("m1"), SubResource("m2")])
+first_buildings = Array[ExtResource("building_def")]([ExtResource("b_lumber_yard"), ExtResource("b_quarry"), ExtResource("b_hunting_cabin")])
+id = &"gatherers"
+display_name = "Gathering camp"
+description = "Everyone who gathers works 50% faster, and the land grows back 50% faster. Workshops are 15% slower"
+map_color = Color(0.45, 0.6, 0.35, 1)

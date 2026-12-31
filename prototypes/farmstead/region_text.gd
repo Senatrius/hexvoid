@@ -47,7 +47,9 @@ static func describe_callings(world: World, region: WorldRegion) -> String:
 	var calling := world.callings.get_calling(region.hex)
 	if calling != null:
 		return "\nCalling: %s" % calling.display_name.to_lower()
-	var names := world.callings.get_choices(region.hex).map(
+	# What suits any land says nothing about this one.
+	var names := world.callings.get_choices(region.hex).filter(
+			func(choice: CallingDef) -> bool: return not choice.regions.is_empty()).map(
 			func(choice: CallingDef) -> String: return choice.display_name.to_lower())
 	return "" if names.is_empty() else "\nGood land for %s" % " or ".join(names)
 

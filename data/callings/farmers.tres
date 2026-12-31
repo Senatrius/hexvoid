@@ -6,6 +6,8 @@
 [ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="4_hot"]
 [ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="5_region_d"]
 [ext_resource type="Resource" uid="uid://dlqudq3dsbewu" path="res://data/production/mill.tres" id="new_mill"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="building_def"]
+[ext_resource type="Resource" uid="uid://da8ti1nn8ttr5" path="res://data/production/seed_house.tres" id="b_seed_house"]
 
 [sub_resource type="Resource" id="Resource_speed"]
 script = ExtResource("2_modifier")
@@ -25,12 +27,19 @@ stat = 0
 amount = 1.0
 targets = Array[StringName]([&"grain_field"])
 
+[sub_resource type="Resource" id="Resource_weakness"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = -0.15
+targets = Array[StringName]([&"mines", &"deep_mine"])
+
 [resource]
 script = ExtResource("1_calling_")
 regions = Array[ExtResource("5_region_d")]([ExtResource("3_temperat"), ExtResource("4_hot")])
-modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price"), SubResource("Resource_growth")])
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price"), SubResource("Resource_growth"), SubResource("Resource_weakness")])
 workshop = ExtResource("new_mill")
+first_buildings = Array[ExtResource("building_def")]([ExtResource("new_mill"), ExtResource("b_seed_house")])
 id = &"farmers"
 display_name = "Farmers"
-description = "Fields grow twice as fast. Farms, mills and seed houses cost a tenth and work twice as fast. Enough to feed other settlements"
+description = "Fields grow twice as fast. Farms, mills and seed houses cost a tenth and work twice as fast. Enough to feed other settlements. Mines are 15% slower"
 map_color = Color(0.8, 0.7, 0.35, 1)

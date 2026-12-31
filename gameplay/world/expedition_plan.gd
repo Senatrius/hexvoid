@@ -4,6 +4,8 @@ class_name ExpeditionPlan extends RefCounted
 var workers := 0
 ## How many wagons are loaded with what. Nothing is listed with none.
 var wagons: Dictionary[ResourceDef, int] = {}
+## What a new settlement will be for. Doesn't matter where people live already.
+var calling: CallingDef
 
 
 func get_wagon_count() -> int:

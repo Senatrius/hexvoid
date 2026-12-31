@@ -155,7 +155,7 @@ func _send_settlers() -> void:
 				and _world.expeditions.is_far_enough(region, _world) \
 				and hex != _settlement.region:
 			_call_back(SETTLERS)
-			_world.expeditions.send(_make_plan(), region, _world)
+			_world.expeditions.send(_make_plan(region), region, _world)
 			return
 
 
@@ -190,8 +190,10 @@ func _send_explorers() -> void:
 		explorers.send(EXPLORERS, target, _settlement)
 
 
-func _make_plan() -> ExpeditionPlan:
+func _make_plan(region: WorldRegion) -> ExpeditionPlan:
 	var plan := ExpeditionPlan.new()
+	# Those that make the most of this land come last.
+	plan.calling = _world.callings.get_choices(region.hex).back()
 	plan.workers = SETTLERS
 	for id: StringName in [&"bread", &"wood", &"planks", &"brick", &"tools"]:
 		plan.change_wagons(_catalog.resources[id], 1)

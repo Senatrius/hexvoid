@@ -56,8 +56,8 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	wagons = Wagons.new(catalog.rules.trade, _modifiers)
 	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
 			wagons)
-	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons)
 	callings = Callings.new(map, catalog.rules.world, discoveries, catalog.callings.values())
+	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons, callings)
 	outposts = Outposts.new(map, catalog.rules.outposts, discoveries, scouting, _modifiers,
 			callings, catalog.outposts.values())
 	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
@@ -80,12 +80,18 @@ func found_settlement(region: Vector2i, terrain: TerrainMap,
 	return settlement
 
 
-## Starts one with settlers from another region, on the land that belongs there.
-func settle(region: Vector2i, from: Vector2i) -> Settlement:
+## Starts one with settlers from another region, on the land that belongs there. What
+## it is for may be null.
+func settle(region: Vector2i, from: Vector2i, calling: CallingDef = null) -> Settlement:
 	map.name_region(region)
 	var land := RegionLand.make(map.get_region(region), catalog)
 	var settlement := found_settlement(region, land.terrain, land.layout)
 	settlement.settle_in(get_settlement(from), discoveries)
+	var rules := catalog.rules.world
+	var first := rules.first_buildings.duplicate()
+	if calling != null and callings.take_up(calling, settlement):
+		first.append_array(calling.first_buildings)
+	Settlers.new(settlement, discoveries).put_up(first, rules.first_fields)
 	return settlement
 
 
@@ -115,6 +121,7 @@ func tick(delta: float) -> void:
 	for settlement in settlements:
 		settlement.tick(delta)
 	work_manager.tick(self, delta)
+	callings.send_knowledge(self)
 
 
 ## Makes up for time the game was closed.
@@ -129,6 +136,7 @@ func pass_time(seconds: float) -> void:
 			var stocks := settlement.trends.get_steady_stocks()
 			TimeAway.apply(settlement, seconds / pieces, pieces)
 			work_manager.manage_after(self, settlement, stocks, seconds / pieces)
+		callings.send_knowledge(self)
 		scouting.tick(self, seconds / pieces)
 		expeditions.tick(self, seconds / pieces)
 		trade.tick(self, seconds / pieces)
@@ -213,7 +221,7 @@ func _add_settlement(region: Vector2i, terrain: TerrainMap,
 
 # INF while nobody depends on anybody else, nor changes their work.
 func _get_away_piece_seconds() -> float:
-	if trade.is_running() or expeditions.journey != null \
+	if trade.is_running() or expeditions.journey != null or callings.is_sending_knowledge() \
 			or settlements.any(func(settlement: Settlement) -> bool:
 				return work_manager.is_managing(self, settlement)):
 		return AWAY_PIECE_SECONDS

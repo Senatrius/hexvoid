@@ -29,6 +29,7 @@ amount = 40.0
 [sub_resource type="Resource" id="Resource_ymy4v"]
 script = ExtResource("11_glq5n")
 recipes = Array[ExtResource("9_3tqgw")]([ExtResource("10_0y8yi")])
+teaches = true
 
 [resource]
 script = ExtResource("12_saegt")

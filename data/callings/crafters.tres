@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CallingDef" format=3 uid="uid://cspx13ovpoxig"]
+
+[ext_resource type="Script" uid="uid://bv3cwfh7cequj" path="res://data/_definitions/calling_def.gd" id="calling"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="mod"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="building_def"]
+[ext_resource type="Resource" uid="uid://cykhq6c1awjs0" path="res://data/production/workshop.tres" id="b_workshop"]
+[ext_resource type="Resource" uid="uid://drrhcahsgmoyq" path="res://data/production/sawmill.tres" id="b_sawmill"]
+[ext_resource type="Resource" uid="uid://c1yko6ut7qnjp" path="res://data/production/brickworks.tres" id="b_brickworks"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("mod")
+stat = 3
+amount = 0.5
+targets = Array[StringName]([&"crafts"])
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("mod")
+stat = 3
+amount = -0.15
+targets = Array[StringName]([&"gathering"])
+
+[resource]
+script = ExtResource("calling")
+modifiers = Array[ExtResource("mod")]([SubResource("m0"), SubResource("m1")])
+first_buildings = Array[ExtResource("building_def")]([ExtResource("b_workshop"), ExtResource("b_sawmill"), ExtResource("b_brickworks")])
+id = &"crafters"
+display_name = "Workshop town"
+description = "Workshops are 50% faster. Gathering is 15% slower"
+map_color = Color(0.7, 0.45, 0.35, 1)

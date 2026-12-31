@@ -53,7 +53,8 @@ static func _get_settler_hint(world: World) -> String:
 static func _get_calling_hint(world: World) -> String:
 	var settlement := world.current
 	var calling := world.callings.get_calling(settlement.region)
-	if calling == null or not settlement.construction.is_known(calling.workshop) \
+	if calling == null or calling.workshop == null \
+			or not settlement.construction.is_known(calling.workshop) \
 			or settlement.buildings.get_all().any(func(building: BuildingInstance) -> bool:
 				return calling.workshop.leads_to(building.definition)):
 		return ""

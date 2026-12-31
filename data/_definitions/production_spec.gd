@@ -5,3 +5,5 @@ class_name ProductionSpec extends Resource
 @export var recipes: Array[RecipeDef] = []
 ## Times more made from the same ingredients.
 @export var output_factor := 1.0
+## Makes knowledge, not goods. Bonuses for "crafts" don't count there.
+@export var teaches := false

@@ -105,6 +105,52 @@ func test_it_is_saved() -> void:
 			"and it counts")
 
 
+func test_settlers_choose_before_they_leave() -> void:
+	_start()
+	var plan := ExpeditionPlan.new()
+	var region := game.world.map.get_region(Vector2i(-2, 0))
+	check(not game.world.expeditions.has_purpose(plan, region, game.world), "what for?")
+	plan.calling = miners
+	check(game.world.expeditions.has_purpose(plan, region, game.world), "for mining")
+	var founded := game.world.settle(region.hex, World.HOME, miners)
+	check_equal(_callings().get_calling(founded.region), miners, "from the first day")
+	check_equal(_callings().get_cost(founded.region),
+			game.data.amounts({&"wood": 100}), "that was the free choice")
+
+
+func test_settlers_put_up_what_they_need() -> void:
+	var catalog := game.data.catalog
+	catalog.rules.world.first_buildings = [catalog.buildings[&"hut"], catalog.buildings[&"farm"]]
+	catalog.rules.world.first_fields = 3
+	weavers.first_buildings = [catalog.buildings[&"smith"]]
+	_start()
+	var founded := game.world.settle(Vector2i(-2, 0), World.HOME, weavers)
+	for id: StringName in [&"hut", &"farm", &"smith"]:
+		check_equal(founded.buildings.count(catalog.buildings[id]), 1, "a %s" % id)
+	check(founded.land.count_planted() >= 3, "and fields")
+	check_equal(game.settlement.buildings.count(catalog.buildings[&"hut"]), 0, "not at home")
+
+
+func test_a_place_of_learning_sends_knowledge_home() -> void:
+	weavers.sends_knowledge_home = true
+	game.data.catalog.rules.travellers.knowledge = game.data.resource(&"knowledge")
+	_start()
+	_callings().take_up(weavers, town)
+	town.storage.add(&"knowledge", 40.0)
+	game.world.tick(0.1)
+	check_near(town.storage.get_amount(&"knowledge"), 0.0, "gone from there")
+	check_near(game.settlement.storage.get_amount(&"knowledge"), 40.0, "and at home")
+
+
+func test_trading_posts_fill_more_on_wagons() -> void:
+	weavers.wagon_share = 0.5
+	_start()
+	check_equal(_callings().get_wagon_factor(World.HOME, EAST), 1.0, "as always")
+	_callings().take_up(weavers, town)
+	check_equal(_callings().get_wagon_factor(World.HOME, EAST), 1.5, "to there")
+	check_equal(_callings().get_wagon_factor(EAST, World.HOME), 1.5, "and from there")
+
+
 func _start() -> void:
 	game.start()
 	for region: WorldRegion in game.world.map.regions.values():

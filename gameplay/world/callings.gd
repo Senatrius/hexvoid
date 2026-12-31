@@ -1,6 +1,6 @@
 class_name Callings extends RefCounted
-## What each settlement away from home makes its living from. The first choice is
-## free, because settlers have to begin with something. Changing it takes knowledge.
+## What each settlement away from home is for. Settlers choose before they leave, see
+## [Expeditions]. Changing it later takes knowledge.
 
 signal changed
 
@@ -31,7 +31,8 @@ func get_choices(region: Vector2i) -> Array[CallingDef]:
 	if land == null or region == World.HOME:
 		return []
 	return _all.filter(func(calling: CallingDef) -> bool:
-		return calling.suits(land, _map) and _discoveries.allow(calling.workshop))
+		return calling.suits(land, _map) and (
+				calling.workshop == null or _discoveries.allow(calling.workshop)))
 
 
 func get_cost(region: Vector2i) -> Dictionary[ResourceDef, float]:
@@ -57,6 +58,36 @@ func take_up(calling: CallingDef, settlement: Settlement) -> bool:
 func get_outpost_factor(region: Vector2i, outpost: OutpostDef) -> float:
 	var calling := get_calling(region)
 	return 1.0 + calling.outpost_share if calling != null and calling.outposts.has(outpost) else 1.0
+
+
+## How many times more fits on the wagons of a route between two settlements.
+func get_wagon_factor(from: Vector2i, to: Vector2i) -> float:
+	var share := 0.0
+	for region: Vector2i in [from, to]:
+		if get_calling(region) != null:
+			share = maxf(share, get_calling(region).wagon_share)
+	return 1.0 + share
+
+
+## Brings home what was learnt elsewhere, as much as fits.
+func send_knowledge(world: World) -> void:
+	var knowledge := world.catalog.rules.travellers.knowledge
+	var home := world.get_settlement(World.HOME)
+	for settlement in world.settlements:
+		var calling := get_calling(settlement.region)
+		if calling == null or not calling.sends_knowledge_home:
+			continue
+		var amount := minf(settlement.storage.get_amount(knowledge.id),
+				home.storage.get_room(knowledge))
+		if amount > 0.0:
+			settlement.storage.add(knowledge.id, -amount)
+			home.storage.store(knowledge, amount)
+
+
+## Whether any settlement does that.
+func is_sending_knowledge() -> bool:
+	return _taken.values().any(func(calling: CallingDef) -> bool:
+		return calling.sends_knowledge_home)
 
 
 func to_save_data() -> Dictionary:

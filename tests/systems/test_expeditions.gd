@@ -210,3 +210,17 @@ func _region(hex: Vector2i) -> WorldRegion:
 
 func _get(id: StringName) -> ResourceDef:
 	return game.data.resource(id)
+
+
+func test_what_a_settlement_is_for_travels_along() -> void:
+	var traders := CallingDef.new()
+	traders.id = &"traders"
+	game.data.catalog.add(traders)
+	_start()
+	plan.workers = 1
+	check(not expeditions.can_send(plan, _region(EAST), game.world), "nobody knows what for")
+	plan.calling = traders
+	check(expeditions.send(plan, _region(EAST), game.world), "now they do")
+	var loaded := World.from_save_data(game.world.to_save_data(), game.data.catalog)
+	loaded.expeditions.tick(loaded, 2.0 * HOUR)
+	check_equal(loaded.callings.get_calling(EAST), traders, "they still know on arrival")

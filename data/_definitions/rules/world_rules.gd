@@ -59,5 +59,8 @@ class_name WorldRules extends Resource
 @export var settler_supplies: Dictionary[ResourceDef, float] = {}
 ## For a settlement that wants to live from something else than before.
 @export var calling_change_cost: Dictionary[ResourceDef, float] = {}
+## What settlers put up when they arrive, and how many fields they plant.
+@export var first_buildings: Array[BuildingDef] = []
+@export_range(0, 50) var first_fields := 6
 ## For every region on the way. They don't come back.
 @export_range(0.1, 1000.0, 0.1) var expedition_minutes := 12.0

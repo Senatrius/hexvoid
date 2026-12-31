@@ -12,6 +12,8 @@ signal arrived(settlement: Settlement, is_new: bool)
 var journey: Journey
 var workers := 0
 var goods: Dictionary[ResourceDef, float] = {}
+## What they want to live from where they are going, or null.
+var calling: CallingDef
 
 var _map: WorldMap
 var _rules: WorldRules
@@ -66,6 +68,12 @@ func get_seconds(steps: int) -> float:
 	return steps * _rules.expedition_minutes * 60.0 / _scouting.get_speed()
 
 
+## Settlers have to know what for, if there is anything to choose.
+func has_purpose(plan: ExpeditionPlan, region: WorldRegion, world: World) -> bool:
+	var choices := world.callings.get_choices(region.hex)
+	return choices.has(plan.calling) or choices.is_empty()
+
+
 ## What travelling itself takes: wagons, food for the way and, for a new settlement,
 ## what it takes to found one. What is on the wagons comes on top.
 func get_travel_cost(plan: ExpeditionPlan, steps: int,
@@ -86,6 +94,7 @@ func can_send(plan: ExpeditionPlan, region: WorldRegion, world: World) -> bool:
 	var is_founding := world.get_settlement(region.hex) == null
 	# Somebody has to stay there, and nobody travels for nothing.
 	if steps <= 0 or (is_founding and (not is_far_enough(region, world)
+					or not has_purpose(plan, region, world)
 					or world.outposts.get_at(region.hex) != null)) \
 			or plan.workers > mini(_rules.most_settlers, from.workforce.get_idle_count()) \
 			or plan.get_wagon_count() > _rules.most_wagons \
@@ -106,6 +115,7 @@ func send(plan: ExpeditionPlan, region: WorldRegion, world: World) -> bool:
 	goods = _get_goods(plan)
 	if is_founding:
 		Amounts.add_all(goods, _rules.settler_supplies)
+	calling = plan.calling if is_founding else null
 	journey = Journey.new(way, get_seconds(way.size() - 1))
 	left.emit()
 	return true
@@ -119,13 +129,14 @@ func tick(world: World, delta: float) -> void:
 	var settlement := world.get_settlement(target)
 	var is_new := settlement == null
 	if is_new:
-		settlement = world.settle(target, journey.get_start())
+		settlement = world.settle(target, journey.get_start(), calling)
 	settlement.workforce.join(workers)
 	# Added as it is: wagons may bring more than a small camp usually holds.
 	settlement.storage.add_all(goods)
 	journey = null
 	workers = 0
 	goods = {}
+	calling = null
 	arrived.emit(settlement, is_new)
 
 
@@ -133,7 +144,8 @@ func to_save_data() -> Dictionary:
 	if journey == null:
 		return {}
 	return {"journey": journey.to_save_data(), "workers": workers,
-			"goods": Amounts.to_save_data(goods)}
+			"goods": Amounts.to_save_data(goods),
+			"calling": "" if calling == null else String(calling.id)}
 
 
 func load_save_data(data: Dictionary, catalog: Catalog) -> void:
@@ -143,6 +155,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	if journey != null:
 		workers = int(data.workers)
 		goods = Amounts.from_save_data(data.goods, catalog)
+		calling = catalog.callings.get(StringName(data.get("calling", "")))
 
 
 func _get_goods(plan: ExpeditionPlan) -> Dictionary[ResourceDef, float]:

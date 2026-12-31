@@ -8,7 +8,7 @@ extends SceneTree
 
 const DATA_FOLDER := "res://data"
 ## What bonuses can be for besides ids, see BuildingDef.get_groups.
-const GROUPS: Array[StringName] = [&"home", &"gathering", &"production"]
+const GROUPS: Array[StringName] = [&"home", &"gathering", &"production", &"crafts", &"learning"]
 ## Kinds that players meet in lists, so each has to say what it is for.
 const DESCRIBED: Array[StringName] = [&"ResourceDef", &"BuildingDef", &"DiscoveryDef",
 		&"ResearchDef", &"ProjectDef", &"RegionDef", &"SpecialityDef", &"OutpostDef",

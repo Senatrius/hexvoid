@@ -80,6 +80,12 @@ func build(definition: BuildingDef, hex: Vector2i) -> bool:
 	return true
 
 
+## For free, such as by settlers who just arrived. Has to be a place where it can stand.
+func put_up(definition: BuildingDef, hex: Vector2i) -> void:
+	_storage.store_all(_land.clear(hex))
+	_sight.look_from(_buildings.build(definition, hex))
+
+
 # --- Better versions ---
 
 ## What the building on a hex can be rebuilt into, or null if there is nothing
@@ -144,6 +150,16 @@ func plant(tile: TileDef, hex: Vector2i) -> bool:
 	if not can_afford_tile(tile, hex) or not sites.can_plant(tile, hex):
 		return false
 	_pay(hex, prices.get_tile_cost(tile, hex))
+	_storage.store_all(_land.clear(hex))
+	_land.plant(tile, hex)
+	_sight.look_from_tile(hex)
+	return true
+
+
+## For free, like [method put_up]. Returns false if nothing can be planted there.
+func put_up_tile(tile: TileDef, hex: Vector2i) -> bool:
+	if not sites.can_plant(tile, hex):
+		return false
 	_storage.store_all(_land.clear(hex))
 	_land.plant(tile, hex)
 	_sight.look_from_tile(hex)

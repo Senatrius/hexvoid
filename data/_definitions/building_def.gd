@@ -76,6 +76,7 @@ func get_groups() -> Array[StringName]:
 		groups.append(&"gathering")
 	if production != null:
 		groups.append(&"production")
+		groups.append(&"learning" if production.teaches else &"crafts")
 	return groups
 
 

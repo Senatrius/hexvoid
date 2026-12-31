@@ -19,6 +19,7 @@
 script = ExtResource("10_producti")
 recipes = Array[ExtResource("9_recipe_d")]([ExtResource("8_write_bo")])
 output_factor = 5.0
+teaches = true
 
 [sub_resource type="Resource" id="Resource_shelves"]
 script = ExtResource("12_storage_")

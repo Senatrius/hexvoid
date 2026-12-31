@@ -8,6 +8,7 @@
 [ext_resource type="Resource" uid="uid://bj61ayqcjej8i" path="res://data/outposts/trapper_camp.tres" id="6_trapper_"]
 [ext_resource type="Script" uid="uid://cxsc4sym84c5q" path="res://data/_definitions/outpost_def.gd" id="7_outpost_"]
 [ext_resource type="Resource" uid="uid://t7ge1a4rmnug" path="res://data/production/tannery.tres" id="new_tannery"]
+[ext_resource type="Script" uid="uid://cf3ue7dv5ea7u" path="res://data/_definitions/building_def.gd" id="building_def"]
 
 [sub_resource type="Resource" id="Resource_speed"]
 script = ExtResource("2_modifier")
@@ -21,13 +22,20 @@ stat = 13
 amount = -0.9
 targets = Array[StringName]([&"tannery", &"armoury"])
 
+[sub_resource type="Resource" id="Resource_weakness"]
+script = ExtResource("2_modifier")
+stat = 3
+amount = -0.15
+targets = Array[StringName]([&"gathering"])
+
 [resource]
 script = ExtResource("1_calling_")
 regions = Array[ExtResource("5_region_d")]([ExtResource("3_cold"), ExtResource("4_frozen")])
-modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price")])
+modifiers = Array[ExtResource("2_modifier")]([SubResource("Resource_speed"), SubResource("Resource_price"), SubResource("Resource_weakness")])
 outposts = Array[ExtResource("7_outpost_")]([ExtResource("6_trapper_")])
 workshop = ExtResource("new_tannery")
+first_buildings = Array[ExtResource("building_def")]([ExtResource("new_tannery")])
 id = &"furriers"
 display_name = "Furriers"
-description = "Trapper camps bring twice as much here. Tanneries and armouries cost a tenth and work twice as fast"
+description = "Trapper camps bring twice as much here. Tanneries and armouries cost a tenth and work twice as fast. Gathering is 15% slower"
 map_color = Color(0.55, 0.42, 0.32, 1)
