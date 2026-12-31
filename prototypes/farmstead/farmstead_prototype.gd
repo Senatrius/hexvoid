@@ -21,6 +21,8 @@ var _selected_hex: Variant = null # Vector2i of a building or field, or null.
 # The building or tile being placed, or null.
 var _placing: DataDef
 var _is_rebuilding := false
+# Where the selected building sends its goods.
+var _is_picking_target := false
 # When the simulation last ran, to notice gaps such as a sleeping computer.
 var _last_tick_at := 0.0
 var _known_hex_count := 0
@@ -221,6 +223,7 @@ func _connect_right_panel() -> void:
 	_building_section.kept_changed.connect(func(resource: ResourceDef, share: float) -> void:
 		_after(_settlement.reserves.set_share(resource, share)))
 	_building_section.route_pressed.connect(_on_route_pressed)
+	_building_section.target_pressed.connect(_toggle_picking_target)
 	_building_section.offer_accepted.connect(func(visit: Visit) -> void:
 		_after(_world.visits.accept(visit, _world)))
 	_building_section.traveller_sent_away.connect(func(visit: Visit) -> void:
@@ -298,8 +301,8 @@ func _narrow_tabs() -> void:
 	for style_name: StringName in [&"tab_selected", &"tab_unselected", &"tab_hovered",
 			&"tab_disabled"]:
 		var style := _side_tabs.get_theme_stylebox(style_name).duplicate()
-		style.content_margin_left = 6.0
-		style.content_margin_right = 6.0
+		style.content_margin_left = 3.0
+		style.content_margin_right = 3.0
 		_side_tabs.add_theme_stylebox_override(style_name, style)
 
 
@@ -475,6 +478,8 @@ func _work(hex: Vector2i) -> void:
 func _try_chosen(hex: Vector2i) -> bool:
 	if _is_rebuilding:
 		return _settlement.construction.rebuild(hex)
+	if _is_picking_target:
+		return _settlement.ways.choose_target(_selected_hex, hex)
 	if _placing is ProjectDef:
 		return _world.projects.start(_placing, hex, _settlement)
 	if _placing is TileDef:
@@ -485,22 +490,32 @@ func _try_chosen(hex: Vector2i) -> bool:
 func _toggle_placing(def: DataDef) -> void:
 	_placing = null if _placing == def else def
 	_is_rebuilding = false
+	_is_picking_target = false
 	_refresh()
 
 
 func _toggle_rebuilding() -> void:
 	_placing = null
+	_is_picking_target = false
 	_is_rebuilding = not _is_rebuilding
 	_refresh()
 
 
+func _toggle_picking_target() -> void:
+	_placing = null
+	_is_rebuilding = false
+	_is_picking_target = not _is_picking_target
+	_refresh()
+
+
 func _is_choosing() -> bool:
-	return _placing != null or _is_rebuilding
+	return _placing != null or _is_rebuilding or _is_picking_target
 
 
 func _stop_choosing() -> void:
 	_placing = null
 	_is_rebuilding = false
+	_is_picking_target = false
 	_refresh()
 
 
@@ -595,6 +610,7 @@ func _refresh() -> void:
 		return
 	if _selected_hex != null and not _can_select(_selected_hex):
 		_selected_hex = null
+		_is_picking_target = false
 	_refresh_left_panel()
 	_refresh_right_panel()
 	_refresh_panels()
@@ -616,7 +632,9 @@ func _refresh_left_panel() -> void:
 	_wood_label.visible = _is_seen(_catalog.rules.travellers.guide_wants)
 	_counts_label.text = _describe_settlement()
 	_counts_label.visible = workforce.is_hiring()
-	_hint_label.text = Hints.REBUILDING if _is_rebuilding else Hints.get_hint(_world, _placing)
+	_hint_label.text = Hints.REBUILDING if _is_rebuilding \
+			else Hints.PICKING_TARGET if _is_picking_target \
+			else Hints.get_hint(_world, _placing)
 	_build_list.refresh(_world, _placing)
 	_worker_button.visible = workforce.is_hiring()
 	_worker_button.text = "Worker (%s)" % (
@@ -723,6 +741,8 @@ func _refresh_panels() -> void:
 func _get_placeable_hexes() -> Array[Vector2i]:
 	if _is_rebuilding:
 		return _settlement.construction.get_rebuildable_hexes()
+	if _is_picking_target:
+		return _settlement.ways.get_possible_targets(_selected_hex)
 	if _placing is ProjectDef:
 		return _world.projects.get_places(_placing, _settlement)
 	if _placing is TileDef:

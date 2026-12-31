@@ -11,10 +11,11 @@
 [ext_resource type="Script" uid="uid://lvuuce1c4q47" path="res://data/_definitions/production_spec.gd" id="9_producti"]
 [ext_resource type="Resource" uid="uid://bgyyp5q7rcij3" path="res://data/discoveries/construction.tres" id="10_construc"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="11_discover"]
+[ext_resource type="Resource" uid="uid://bmxhalmj5ktda" path="res://data/recipes/charcoal.tres" id="new_charcoal"]
 
 [sub_resource type="Resource" id="Resource_work"]
 script = ExtResource("9_producti")
-recipes = Array[ExtResource("8_recipe_d")]([ExtResource("7_bricks")])
+recipes = Array[ExtResource("8_recipe_d")]([ExtResource("7_bricks"), ExtResource("new_charcoal")])
 output_factor = 2.0
 
 [resource]
@@ -33,7 +34,7 @@ level_price = 10.0
 production = SubResource("Resource_work")
 id = &"kiln"
 display_name = "Great kiln"
-description = "Makes twice as many bricks from the same stone"
+description = "Makes twice as many bricks from the same stone, and twice as much coal from the same wood"
 map_color = Color(0.58, 0.26, 0.2, 1)
 map_symbol = "Gk"
 discovery_req = Array[ExtResource("11_discover")]([ExtResource("10_construc")])

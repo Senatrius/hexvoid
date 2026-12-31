@@ -22,6 +22,8 @@ var _goods: BuildingGoods
 var _rules: TransportRules
 # Set of buildings that send their goods to production instead of the camp.
 var _to_production: Dictionary[Vector2i, bool] = {}
+# Where the player told some of them to send, instead of the nearest building.
+var _chosen: Dictionary[Vector2i, Vector2i] = {}
 var _to_camp: Dictionary[Vector2i, Way] = {}
 var _to_target: Dictionary[Vector2i, Way] = {}
 var _targets: Dictionary[Vector2i, Vector2i] = {}
@@ -83,7 +85,36 @@ func set_sends_to_production(hex: Vector2i, is_on: bool) -> void:
 		_to_production[hex] = true
 	else:
 		_to_production.erase(hex)
+		_chosen.erase(hex)
 	forget()
+
+
+## Sends goods to a building of the player's choice as long as it uses them. Returns
+## false if it doesn't, or if nobody can walk there.
+func choose_target(hex: Vector2i, target: Vector2i) -> bool:
+	if not get_possible_targets(hex).has(target):
+		return false
+	_chosen[hex] = target
+	set_sends_to_production(hex, true)
+	return true
+
+
+## Whether the goods go where the player wanted, not just to the nearest building.
+func is_target_chosen(hex: Vector2i) -> bool:
+	return _chosen.has(hex) and get_target(hex) == _chosen[hex]
+
+
+## Every building that uses something made on [param hex].
+func get_possible_targets(hex: Vector2i) -> Array[Vector2i]:
+	_find_all()
+	var building := _buildings.get_at(hex)
+	var targets: Array[Vector2i] = []
+	if not can_send_to_production(building):
+		return targets
+	for user in _buildings.get_all():
+		if _can_supply(building, user) and _find_way(hex, user.position).exists():
+			targets.append(user.position)
+	return targets
 
 
 ## Only what gathers can choose where to send.
@@ -106,12 +137,13 @@ func get_suppliers(user: BuildingInstance) -> Array[BuildingInstance]:
 
 
 func to_save_data() -> Dictionary:
-	return {"to_production": _to_production.keys()}
+	return {"to_production": _to_production.keys(), "chosen": Dictionary(_chosen)}
 
 
 func load_save_data(data: Dictionary) -> void:
 	for hex: Vector2i in data.to_production:
 		_to_production[hex] = true
+	_chosen.assign(data.get("chosen", {}))
 	forget()
 
 
@@ -133,7 +165,8 @@ func _find_all() -> void:
 				_find_target(building)
 
 
-# The nearest building that uses the goods, by how long the walk takes.
+# The one the player chose, or else the nearest building that uses the goods, by how
+# long the walk takes.
 func _find_target(building: BuildingInstance) -> void:
 	var hex := building.position
 	var shortest := INF
@@ -141,10 +174,13 @@ func _find_target(building: BuildingInstance) -> void:
 		if not _can_supply(building, user):
 			continue
 		var way := _find_way(hex, user.position)
-		if way.exists() and way.seconds < shortest:
+		var is_chosen: bool = _chosen.get(hex, NOWHERE) == user.position
+		if way.exists() and (is_chosen or way.seconds < shortest):
 			shortest = way.seconds
 			_to_target[hex] = way
 			_targets[hex] = user.position
+			if is_chosen:
+				return
 
 
 func _can_supply(building: BuildingInstance, user: BuildingInstance) -> bool:
@@ -201,4 +237,8 @@ func _is_blocked(hex: Vector2i) -> bool:
 
 func _on_building_removed(hex: Vector2i) -> void:
 	_to_production.erase(hex)
+	_chosen.erase(hex)
+	for from: Vector2i in _chosen.keys():
+		if _chosen[from] == hex:
+			_chosen.erase(from)
 	forget()

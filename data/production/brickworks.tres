@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="14_discover"]
 [ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="new_bronze_bar"]
 [ext_resource type="Resource" uid="uid://ccnsck7cajxip" path="res://data/production/kiln.tres" id="new_kiln"]
+[ext_resource type="Resource" uid="uid://bmxhalmj5ktda" path="res://data/recipes/charcoal.tres" id="new_charcoal"]
 
 [sub_resource type="Resource" id="Resource_planks"]
 script = ExtResource("8_later_co")
@@ -29,7 +30,7 @@ amount = 40.0
 
 [sub_resource type="Resource" id="Resource_work"]
 script = ExtResource("12_producti")
-recipes = Array[ExtResource("11_recipe_d")]([ExtResource("10_bricks")])
+recipes = Array[ExtResource("11_recipe_d")]([ExtResource("10_bricks"), ExtResource("new_charcoal")])
 
 [resource]
 script = ExtResource("1_building")
@@ -49,7 +50,7 @@ level_price = 10.0
 production = SubResource("Resource_work")
 id = &"brickworks"
 display_name = "Brickworks"
-description = "Shapes stone into bricks"
+description = "Shapes stone into bricks. Once metal is worked, it can also burn wood to coal"
 map_color = Color(0.70, 0.36, 0.26, 1)
 map_symbol = "Bw"
 discovery_req = Array[ExtResource("14_discover")]([ExtResource("13_masonry")])

@@ -9,6 +9,7 @@ signal improve_pressed
 ## The supply route switch of a gathering building, or a craft building's
 ## button that routes everything in reach to it.
 signal route_pressed
+signal target_pressed
 signal upgrade_pressed
 signal demolish_confirmed
 signal work_list_changed(recipes: Array[RecipeDef])
@@ -28,6 +29,7 @@ var _work_list := WorkList.new()
 var _keep_list := KeepList.new()
 var _improve_button := Button.new()
 var _route_button := Button.new()
+var _target_button := Button.new()
 var _upgrade_button := Button.new()
 var _demolish_button := Button.new()
 # The first press only asks, because there is no way back.
@@ -58,9 +60,11 @@ func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 	add_child(_keep_list)
 
 	_route_button.pressed.connect(route_pressed.emit)
+	_target_button.pressed.connect(target_pressed.emit)
 	_upgrade_button.pressed.connect(upgrade_pressed.emit)
 	_improve_button.pressed.connect(improve_pressed.emit)
-	for button: Button in [_route_button, _upgrade_button, _improve_button]:
+	for button: Button in [_route_button, _target_button, _upgrade_button,
+			_improve_button]:
 		_add_wide_button(button)
 	for research in all_research:
 		var button := ResearchButton.new()
@@ -136,6 +140,10 @@ func _refresh_route(world: World, building: BuildingInstance) -> void:
 	var is_user := building != null and building.definition.production != null
 	_route_button.visible = is_known \
 			and (is_user or settlement.ways.can_send_to_production(building))
+	# With only one, the nearest is the only choice.
+	_target_button.visible = _route_button.visible and not is_user \
+			and settlement.ways.get_possible_targets(building.position).size() > 1
+	_target_button.text = "Pick on the map where it sends to"
 	if not _route_button.visible:
 		return
 	_route_button.disabled = false

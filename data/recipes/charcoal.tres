@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RecipeDef" format=3 uid="uid://bmxhalmj5ktda"]
+
+[ext_resource type="Script" uid="uid://15cbxl8ol2ih" path="res://data/_definitions/recipe_def.gd" id="1_recipe_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="2_resource"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="3_wood"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="4_coal"]
+[ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="5_discover"]
+[ext_resource type="Resource" uid="uid://hkf5uvdcscwl" path="res://data/discoveries/metalworking.tres" id="6_metalwor"]
+
+[resource]
+script = ExtResource("1_recipe_d")
+input = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("3_wood"): 5.0
+})
+output = Dictionary[ExtResource("2_resource"), float]({
+ExtResource("4_coal"): 1.0
+})
+seconds = 10.0
+id = &"burn_charcoal"
+display_name = "Burn Charcoal"
+discovery_req = Array[ExtResource("5_discover")]([ExtResource("6_metalwor")])

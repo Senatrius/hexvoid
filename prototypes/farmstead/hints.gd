@@ -1,6 +1,7 @@
 class_name Hints extends RefCounted
 ## The one line that tells a new player what to do next.
 
+const PICKING_TARGET := "Pick a building on green land to send the goods to. Right-click to cancel."
 const REBUILDING := "Pick a building on green land to rebuild. Point at any building to see the cost."
 
 

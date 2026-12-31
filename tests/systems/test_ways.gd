@@ -79,5 +79,29 @@ func test_goods_go_to_the_nearest_building_that_uses_them() -> void:
 	check_equal(ways.get_target(FAR), RegionMap.NOWHERE, "nobody uses ore any more")
 
 
+func test_the_player_can_choose_where_goods_go() -> void:
+	game.with_deposit(FAR, &"ore")
+	_start()
+	game.put(&"mine", FAR)
+	var near := Vector2i(3, 1)
+	var other := Vector2i(-3, 0)
+	game.put(&"smith", near)
+	game.put(&"smith", other)
+	game.put(&"farm", Vector2i(0, 4))
+	check_equal(ways.get_possible_targets(FAR).size(), 2, "both smithies, not the farm")
+	check(not ways.choose_target(FAR, Vector2i(0, 4)), "a farm has no use for ore")
+	check(ways.choose_target(FAR, other), "the one further away")
+	check_equal(ways.get_target(FAR), other, "that one")
+	var loaded := World.from_save_data(game.world.to_save_data(), game.data.catalog).current
+	check_equal(loaded.ways.get_target(FAR), other, "also after loading")
+	game.settlement.buildings.remove(other)
+	check_equal(ways.get_target(FAR), near, "the nearest once it is gone")
+	check(not ways.is_target_chosen(FAR), "that wasn't the player")
+	ways.choose_target(FAR, near)
+	ways.set_sends_to_production(FAR, false)
+	ways.set_sends_to_production(FAR, true)
+	check(not ways.is_target_chosen(FAR), "starts with the nearest again")
+
+
 func _start() -> void:
 	ways = game.start().settlement.ways
