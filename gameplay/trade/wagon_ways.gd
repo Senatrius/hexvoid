@@ -5,30 +5,34 @@ class_name WagonWays extends RefCounted
 var _map: WorldMap
 var _rules: TradeRules
 var _scouting: Scouting
+var _modifiers: Modifiers
 # Found ways by start and target, as long as the roads stay as they are.
 var _known: Dictionary[Array, Array] = {}
-var _paved_count := 0
-var _had_boats := false
+# What they depended on.
+var _state: Array = []
 
 
-func _init(map: WorldMap, rules: TradeRules, scouting: Scouting) -> void:
+func _init(map: WorldMap, rules: TradeRules, scouting: Scouting, modifiers: Modifiers) -> void:
 	_map = map
 	_rules = rules
 	_scouting = scouting
+	_modifiers = modifiers
 
 
 ## Both ends included, or none.
 func get_way(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	if _map.paved.size() != _paved_count or _scouting.has_boats() != _had_boats:
-		_paved_count = _map.paved.size()
-		_had_boats = _scouting.has_boats()
+	var has_boats := _scouting.has_boats()
+	var state := [_map.paved.size(), _map.are_waters_open, has_boats]
+	if state != _state:
+		_state = state
 		_known.clear()
 	var way: Array[Vector2i] = []
 	if _known.has([from, to]):
 		way.assign(_known[[from, to]])
 		return way
-	way = _map.get_way(from, to, _had_boats) if _map.paved.is_empty() \
-			else _map.get_wagon_way(from, to, _had_boats, _rules.road_speed)
+	way = _map.get_way(from, to, has_boats) \
+			if _map.paved.is_empty() and not _map.are_waters_open \
+			else _map.get_wagon_way(from, to, has_boats, _rules.road_speed)
 	# Scouts could find one later if there is none.
 	if not way.is_empty():
 		_known[[from, to]] = way.duplicate()
@@ -40,4 +44,5 @@ func get_seconds(way: Array[Vector2i], minutes_per_region: float) -> float:
 	var steps := 0.0
 	for i in way.size() - 1:
 		steps += 1.0 / _rules.road_speed if _map.is_road_between(way[i], way[i + 1]) else 1.0
-	return steps * minutes_per_region * 60.0 / _scouting.get_speed()
+	return steps * minutes_per_region * 60.0 / _scouting.get_speed() \
+			/ _modifiers.get_factor(ModifierDef.Stat.WAGON_SPEED)

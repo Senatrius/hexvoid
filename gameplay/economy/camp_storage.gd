@@ -19,6 +19,8 @@ var used: Dictionary[StringName, float] = {}
 
 ## Where the rest goes while the settlement supplies a megaproject, or null.
 var supplies: SupplyLine
+## Who it shares its stock with, or null.
+var shared: SharedStores
 
 var _buildings: Buildings
 var _projects: Projects
@@ -59,6 +61,11 @@ func is_known(cost: Dictionary[ResourceDef, float]) -> bool:
 
 
 func get_capacity(resource: ResourceDef) -> float:
+	return get_own_capacity(resource) if shared == null else shared.get_capacity(resource)
+
+
+## Without the stores of those it shares with.
+func get_own_capacity(resource: ResourceDef) -> float:
 	if not _capacities.has(resource):
 		_capacities[resource] = _work_out_capacity(resource)
 	return _capacities[resource]
@@ -116,8 +123,28 @@ func store_all(amounts: Dictionary[ResourceDef, float]) -> void:
 		store(resource, amounts[resource])
 
 
+## Adds what another settlement has and knows.
+func merge(other: CampStorage) -> void:
+	for id in other.resources:
+		resources[id] = get_amount(id) + other.resources[id]
+	for id in other.left_out:
+		left_out[id] = left_out.get(id, 0.0) + other.left_out[id]
+	known.merge(other.known)
+	stocked.merge(other.stocked)
+
+
+## From now on both use the very same stock.
+func use_stock_of(other: CampStorage) -> void:
+	resources = other.resources
+	left_out = other.left_out
+	known = other.known
+	stocked = other.stocked
+
+
 func to_save_data() -> Dictionary:
-	return {"amounts": Dictionary(resources), "known": known.keys(),
+	# Only one of those who share it saves the stock. It is put together again after loading.
+	var has_own_stock := shared == null or shared.is_first(self)
+	return {"amounts": Dictionary(resources) if has_own_stock else {}, "known": known.keys(),
 			"stocked": stocked.keys(), "came": Dictionary(came)}
 
 

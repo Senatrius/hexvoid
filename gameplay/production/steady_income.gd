@@ -29,4 +29,4 @@ func get_per_minute() -> Dictionary[ResourceDef, float]:
 	var learned := _modifiers.get_sum(ModifierDef.Stat.WORKER_KNOWLEDGE)
 	if learned > 0.0:
 		Amounts.add(total, _knowledge, learned * _workforce.count)
-	return total
+	return Amounts.times(total, _modifiers.get_factor(ModifierDef.Stat.STEADY_INCOME))

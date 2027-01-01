@@ -39,7 +39,13 @@ enum Stat {
 	SKY_POWER, ## Share added to what that is worth.
 	START_LEVEL, ## The level every building has at least.
 	FERTILE, ## Above zero, everything can be planted on any land, and land never slows it.
+	WAGON_SPEED, ## Share added to how fast wagons are.
+	STEADY_INCOME, ## Share added to what comes in without workers.
 }
+
+## Those where less is better.
+const COSTS: Array[Stat] = [Stat.WORKER_PRICE, Stat.BUILDING_WOOD, Stat.HEATING,
+		Stat.FOOD_NEEDS, Stat.BUILD_PRICE, Stat.DISCOVERY_PRICE, Stat.FUEL_USE, Stat.TRADE_PRICE]
 
 @export var stat := Stat.GROWTH_SPEED
 @export var amount := 0.0
@@ -52,6 +58,11 @@ enum Stat {
 @export var only_by_mountain := false
 ## Only on land next to open water.
 @export var only_watered := false
+
+
+## Whether it helps, rather than being a weakness.
+func is_helpful() -> bool:
+	return amount < 0.0 if COSTS.has(stat) else amount > 0.0
 
 
 func is_for(def: DataDef) -> bool:

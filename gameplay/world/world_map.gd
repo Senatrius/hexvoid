@@ -22,6 +22,8 @@ const MAX_TRIES := 50
 var regions: Dictionary[Vector2i, WorldRegion] = {}
 ## Regions with a finished piece of the World road, and the settlements it joins.
 var paved: Dictionary[Vector2i, bool] = {}
+## Whether rivers and the sea are as good as a road.
+var are_waters_open := false
 ## Regions that megaprojects stand on. Nothing else can be there.
 var built_over: Dictionary[Vector2i, bool] = {}
 
@@ -127,17 +129,34 @@ func get_cheapest_way(from: Vector2i, to: Vector2i, has_boats: bool) -> Array[Ve
 
 # --- Roads ---
 
+## Whether there is a road, or water that is as good as one.
+func has_road(hex: Vector2i) -> bool:
+	if paved.has(hex):
+		return true
+	if not are_waters_open or not regions.has(hex):
+		return false
+	var region := regions[hex]
+	return region.is_seen if region.kind.is_sea() else region.is_scouted and region.has_river
+
+
 func is_road_between(a: Vector2i, b: Vector2i) -> bool:
-	return paved.has(a) and paved.has(b)
+	return has_road(a) and has_road(b)
+
+
+## Shows everything there is, everywhere.
+func scout_all() -> void:
+	for region: WorldRegion in regions.values():
+		region.is_seen = true
+		region.is_scouted = true
 
 
 ## All regions that a road joins with this one, itself included.
 func get_joined(from: Vector2i) -> Dictionary[Vector2i, bool]:
 	var joined: Dictionary[Vector2i, bool] = {from: true}
 	var open: Array[Vector2i] = [from]
-	while paved.has(from) and not open.is_empty():
+	while has_road(from) and not open.is_empty():
 		for near in HexMath.neighbors(open.pop_back()):
-			if paved.has(near) and not joined.has(near):
+			if has_road(near) and not joined.has(near):
 				joined[near] = true
 				open.append(near)
 	return joined
@@ -161,7 +180,7 @@ func get_wagon_way(from: Vector2i, to: Vector2i, has_boats: bool,
 func get_road_way(from: Vector2i, to: Vector2i, has_boats: bool,
 		sea_factor: int) -> Array[Vector2i]:
 	return _find_way(from, to, has_boats, func(_a: Vector2i, b: Vector2i) -> int:
-		return 1 if paved.has(b) else 10 * get_road_price(b, sea_factor))
+		return 1 if has_road(b) else 10 * get_road_price(b, sea_factor))
 
 
 # Regions are looked at in the order of what it costs to get there. Costs are small

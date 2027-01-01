@@ -15,6 +15,7 @@ const STATUS_TEXTS: Dictionary[TradeRoutes.Status, String] = {
 	TradeRoutes.Status.NO_WAY: "No way there",
 	TradeRoutes.Status.FULL: "Enough is there",
 	TradeRoutes.Status.SHORT: "Too little to spare",
+	TradeRoutes.Status.SHARED: "Not needed: both use the same stores now",
 }
 
 var close_button := Button.new()

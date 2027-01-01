@@ -14,6 +14,7 @@ const OBSTACLE_TEXTS: Dictionary[Megaprojects.Obstacle, String] = {
 	Megaprojects.Obstacle.TAKEN: "there is something in the way: a settlement, an outpost, a "
 			+ "wonder or something explorers could find",
 	Megaprojects.Obstacle.NO_WAY: "there is no way there",
+	Megaprojects.Obstacle.INLAND: "it has to touch the sea",
 }
 
 var wagons_row := StepperRow.new()
@@ -176,7 +177,7 @@ func _refresh_offer(world: World, definition: MegaprojectDef) -> void:
 func _refresh_road(world: World, definition: MegaprojectDef, button: Button, label: Label) -> void:
 	var here := world.current.region
 	label.text += "\nIt joins %d settlements so far." % (
-			world.megaprojects.count_joined(here, world) if world.map.paved.has(here) else 0)
+			world.megaprojects.count_joined(here, world) if world.map.has_road(here) else 0)
 	button.disabled = true
 	if _region == null or _region.hex == here or world.get_settlement(_region.hex) == null:
 		button.text = "Pick another settlement to build a road there"

@@ -28,6 +28,7 @@ var wagons: Wagons
 var trade: TradeRoutes
 var road_trade: RoadTrade
 var megaprojects: Megaprojects
+var union := WorldUnion.new()
 var callings: Callings
 var outposts: Outposts
 var explorers: Explorers
@@ -59,11 +60,11 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
 			wagons)
 	callings = Callings.new(map, catalog.rules.world, discoveries, catalog.callings.values())
-	var ways := WagonWays.new(map, catalog.rules.trade, scouting)
+	var ways := WagonWays.new(map, catalog.rules.trade, scouting, modifiers)
 	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, wagons, callings, ways)
 	road_trade = RoadTrade.new(map, trade, catalog.get_wares())
 	megaprojects = Megaprojects.new(map, catalog.rules.trade, trade, wagons, ways, scouting,
-			bonuses, catalog.megaprojects.values())
+			bonuses, callings, catalog.megaprojects.values())
 	outposts = Outposts.new(map, catalog.rules.outposts, discoveries, scouting, modifiers,
 			callings, catalog.outposts.values())
 	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
@@ -125,6 +126,7 @@ func tick(delta: float) -> void:
 	trade.tick(self, delta)
 	road_trade.tick(self, delta)
 	megaprojects.tick(self, delta)
+	union.update(self)
 	outposts.tick(self, delta)
 	explorers.tick(self, delta)
 	for settlement in settlements:
@@ -151,6 +153,7 @@ func pass_time(seconds: float) -> void:
 		trade.tick(self, seconds / pieces)
 		road_trade.tick(self, seconds / pieces)
 		megaprojects.tick(self, seconds / pieces)
+		union.update(self)
 		outposts.tick(self, seconds / pieces)
 		explorers.tick(self, seconds / pieces)
 
@@ -206,6 +209,7 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 				StartingLayout.from_save_data(saved.layout, all_data)) \
 				.load_save_data(saved, all_data)
 	world.callings.load_save_data(data.get("callings", {}), world.settlements, all_data)
+	world.union.update(world)
 	var looked_at := world.get_settlement(data.get("current", HOME))
 	if looked_at != null:
 		world.current = looked_at

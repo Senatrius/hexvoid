@@ -1,0 +1,93 @@
+[gd_resource type="Resource" script_class="MegaprojectDef" format=3 uid="uid://bdoexuaps97st"]
+
+[ext_resource type="Script" uid="uid://cxkrm7rv5txst" path="res://data/_definitions/megaproject_def.gd" id="1_megaprojec"]
+[ext_resource type="Script" uid="uid://bqx0e21nsw71q" path="res://data/_definitions/data_def.gd" id="2_data_def"]
+[ext_resource type="Resource" uid="uid://dwy8v1805hc2x" path="res://data/megaprojects/world_road.tres" id="3_world_road"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier_d"]
+[ext_resource type="Script" uid="uid://m5v8cr3ienb5" path="res://data/_definitions/megaproject_part.gd" id="5_megaprojec"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="6_resource_d"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="7_stone"]
+[ext_resource type="Resource" uid="uid://dpgxt4avdef1h" path="res://data/resources/marble_block.tres" id="8_marble_blo"]
+[ext_resource type="Resource" uid="uid://bjm17b7gvgxcx" path="res://data/resources/column.tres" id="9_column"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="10_iron_bar"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="11_glass"]
+[ext_resource type="Resource" uid="uid://8p04gf374e5u" path="res://data/resources/lens.tres" id="12_lens"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="13_silver_bar"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="14_gold_bar"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("4_modifier_d")
+stat = 23
+amount = 4.0
+targets = Array[StringName]([&"learning"])
+
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("4_modifier_d")
+stat = 35
+amount = 4.0
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("4_modifier_d")
+stat = 30
+amount = 9.0
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.1
+targets = Array[StringName]([&"learning"])
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("5_megaprojec")
+display_name = "Foundation"
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("7_stone"): 40000000.0,
+ExtResource("8_marble_blo"): 2000000.0,
+ExtResource("9_column"): 3000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_4")])
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.1
+targets = Array[StringName]([&"learning"])
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("5_megaprojec")
+display_name = "Spire"
+offset = Vector2i(1, 0)
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("10_iron_bar"): 20000000.0,
+ExtResource("11_glass"): 20000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_6")])
+
+[sub_resource type="Resource" id="Resource_8"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.1
+targets = Array[StringName]([&"learning"])
+
+[sub_resource type="Resource" id="Resource_9"]
+script = ExtResource("5_megaprojec")
+display_name = "Lens of the world"
+offset = Vector2i(0, 1)
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("12_lens"): 2000000.0,
+ExtResource("13_silver_bar"): 10000000.0,
+ExtResource("14_gold_bar"): 5000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_8")])
+
+[resource]
+script = ExtResource("1_megaprojec")
+needs = Array[ExtResource("2_data_def")]([ExtResource("3_world_road")])
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3")])
+reveals_world = true
+parts = Array[ExtResource("5_megaprojec")]([SubResource("Resource_5"), SubResource("Resource_7"), SubResource("Resource_9")])
+id = &"sky_tower"
+display_name = "Sky tower"
+description = "Everywhere, 5 times as much is learnt. It shows the whole world, and something is nearly always happening in the sky"
+map_color = Color(0.5, 0.55, 0.85, 1)
+map_symbol = "ST"

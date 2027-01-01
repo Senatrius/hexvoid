@@ -12,7 +12,7 @@ class_name TradeRoutes extends RefCounted
 signal changed
 
 ## What a route is doing, or why it isn't doing anything.
-enum Status { GOING, RETURNING, NO_WAGONS, NO_WAY, FULL, SHORT }
+enum Status { GOING, RETURNING, NO_WAGONS, NO_WAY, FULL, SHORT, SHARED }
 
 var routes: Array[TradeRoute] = []
 
@@ -149,6 +149,8 @@ func get_most_per_minute(route: TradeRoute) -> float:
 func get_status(route: TradeRoute, world: World) -> Status:
 	if route.journey != null:
 		return Status.RETURNING if route.is_returning else Status.GOING
+	if _is_shared(route, world):
+		return Status.SHARED
 	if route.wagons == 0:
 		return Status.NO_WAGONS
 	if not _has_way(route.from, route.to):
@@ -191,7 +193,7 @@ func _tick_route(world: World, route: TradeRoute, delta: float) -> void:
 
 
 func _leave(route: TradeRoute, world: World) -> bool:
-	if route.wagons <= 0:
+	if route.wagons <= 0 or _is_shared(route, world):
 		return false
 	var amount := minf(minf(_get_whole_load(route), _get_missing(route, world)),
 			_get_spare(route, world))
@@ -233,6 +235,12 @@ func _get_way(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 
 func _has_way(from: Vector2i, to: Vector2i) -> bool:
 	return not _get_way(from, to).is_empty()
+
+
+# Wagons would only carry goods from one stock to the same one.
+static func _is_shared(route: TradeRoute, world: World) -> bool:
+	var stores := world.get_settlement(route.from).storage.shared
+	return stores != null and stores == world.get_settlement(route.to).storage.shared
 
 
 func _get_whole_load(route: TradeRoute) -> float:

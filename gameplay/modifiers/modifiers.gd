@@ -15,6 +15,8 @@ var _bonuses: Bonuses
 var _map: RegionMap
 var _speciality: SpecialityDef
 var _calling: CallingDef
+# What those of other settlements are good at, once that counts here too.
+var _shared: Array[ModifierDef] = []
 # Results by stat, then definition, then hex. Forgotten whenever anything changes.
 var _factors: Dictionary[ModifierDef.Stat, Dictionary] = {}
 var _sums: Dictionary[ModifierDef.Stat, Dictionary] = {}
@@ -32,6 +34,16 @@ func _init(bonuses: Bonuses, map: RegionMap = null, speciality: SpecialityDef = 
 ## What the settlement there lives from, see [Callings].
 func set_calling(calling: CallingDef) -> void:
 	_calling = calling
+	_forget()
+
+
+## Those of all settlements. Their weaknesses stay where they are.
+func set_shared_callings(callings: Array[CallingDef]) -> void:
+	_shared.clear()
+	for calling in callings:
+		if calling != _calling:
+			_shared.append_array(calling.modifiers.filter(
+					func(modifier: ModifierDef) -> bool: return modifier.is_helpful()))
 	_forget()
 
 
@@ -59,7 +71,7 @@ func get_sum(stat: ModifierDef.Stat, def: DataDef = null, hex := RegionMap.NOWHE
 	return known[hex]
 
 
-## The same goods, but with only as much fuel as a workshop still needs.
+## The same goods, but with only as much fuel as a workshop still needs, if any.
 func save_fuel(goods: Dictionary[ResourceDef, float], workshop: BuildingDef,
 		hex: Vector2i) -> Dictionary[ResourceDef, float]:
 	var factor := get_factor(ModifierDef.Stat.FUEL_USE, workshop, hex)
@@ -69,6 +81,8 @@ func save_fuel(goods: Dictionary[ResourceDef, float], workshop: BuildingDef,
 	for resource in goods:
 		if resource.is_fuel():
 			saved[resource] *= factor
+			if factor <= 0.0:
+				saved.erase(resource)
 	return saved
 
 
@@ -89,8 +103,9 @@ func _get_sums_by_source(stat: ModifierDef.Stat, def: DataDef, hex: Vector2i) ->
 		sums.append(sum)
 	if _speciality != null:
 		sums.append(_add_up(_speciality.modifiers, stat, def, hex))
-	if _calling != null:
-		sums.append(_add_up(_calling.modifiers, stat, def, hex))
+	if _calling != null or not _shared.is_empty():
+		sums.append(_add_up(_shared, stat, def, hex)
+				+ (0.0 if _calling == null else _add_up(_calling.modifiers, stat, def, hex)))
 	if hex != RegionMap.NOWHERE:
 		sums.append(_get_strongest_landmark(stat, def, hex))
 	return sums

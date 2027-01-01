@@ -9,13 +9,25 @@ enum Kind {
 }
 
 @export var kind := Kind.PLACE
-## Has to be finished before this one can be started.
-@export var needs: MegaprojectDef
+## All of these megaprojects have to be finished before this one can be started. A script
+## with a list of its own kind would never be freed, so the type is a wider one.
+@export var needs: Array[DataDef] = []
 ## What the whole of it gives everywhere.
 @export var modifiers: Array[ModifierDef] = []
 
+@export_group("What it changes")
+## Shows every region of the world, as if scouts had been there.
+@export var reveals_world := false
+## Rivers and the sea are as good as a road from then on.
+@export var opens_waters := false
+## Joined settlements share their stores, and what one kind of settlement is good at
+## counts in all of them.
+@export var unites_settlements := false
+
 @export_group("Place")
 @export var parts: Array[MegaprojectPart] = []
+## At least one of its regions has to be next to the sea.
+@export var only_by_sea := false
 
 @export_group("Road")
 ## For one region of easy land. Harder land costs as many times more as rations to

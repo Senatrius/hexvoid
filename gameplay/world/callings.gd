@@ -10,6 +10,8 @@ var _discoveries: Discoveries
 var _all: Array[CallingDef] = []
 # By the region of the settlement.
 var _taken: Dictionary[Vector2i, CallingDef] = {}
+## Whether what one settlement is good at counts for every other.
+var are_shared := false
 
 
 func _init(map: WorldMap, rules: WorldRules, discoveries: Discoveries, all: Array) -> void:
@@ -22,6 +24,11 @@ func _init(map: WorldMap, rules: WorldRules, discoveries: Discoveries, all: Arra
 ## The calling of the settlement in a region, or null.
 func get_calling(region: Vector2i) -> CallingDef:
 	return _taken.get(region)
+
+
+## Of all settlements that have one.
+func get_all_taken() -> Array[CallingDef]:
+	return _taken.values()
 
 
 ## What a settlement in this region could live from. Nobody chooses what they can't do
@@ -56,16 +63,18 @@ func take_up(calling: CallingDef, settlement: Settlement) -> bool:
 
 ## How many times more an outpost brings to the settlement in [param region].
 func get_outpost_factor(region: Vector2i, outpost: OutpostDef) -> float:
-	var calling := get_calling(region)
-	return 1.0 + calling.outpost_share if calling != null and calling.outposts.has(outpost) else 1.0
+	var share := 0.0
+	for calling in _get_counting([region]):
+		if calling.outposts.has(outpost):
+			share = maxf(share, calling.outpost_share)
+	return 1.0 + share
 
 
 ## How many times more fits on the wagons of a route between two settlements.
 func get_wagon_factor(from: Vector2i, to: Vector2i) -> float:
 	var share := 0.0
-	for region: Vector2i in [from, to]:
-		if get_calling(region) != null:
-			share = maxf(share, get_calling(region).wagon_share)
+	for calling in _get_counting([from, to]):
+		share = maxf(share, calling.wagon_share)
 	return 1.0 + share
 
 
@@ -75,7 +84,9 @@ func send_knowledge(world: World) -> void:
 	var home := world.get_settlement(World.HOME)
 	for settlement in world.settlements:
 		var calling := get_calling(settlement.region)
-		if calling == null or not calling.sends_knowledge_home:
+		if calling == null or not calling.sends_knowledge_home \
+				or (home.storage.shared != null
+				and home.storage.shared == settlement.storage.shared):
 			continue
 		var amount := minf(settlement.storage.get_amount(knowledge.id),
 				home.storage.get_room(knowledge))
@@ -103,6 +114,17 @@ func load_save_data(data: Dictionary, settlements: Array[Settlement], catalog: C
 		var calling: CallingDef = catalog.callings.get(StringName(data.get(settlement.region, "")))
 		if calling != null:
 			_set_calling(calling, settlement)
+
+
+# Those that matter for some regions.
+func _get_counting(regions: Array[Vector2i]) -> Array[CallingDef]:
+	if are_shared:
+		return get_all_taken()
+	var counting: Array[CallingDef] = []
+	for region in regions:
+		if get_calling(region) != null:
+			counting.append(get_calling(region))
+	return counting
 
 
 func _set_calling(calling: CallingDef, settlement: Settlement) -> void:

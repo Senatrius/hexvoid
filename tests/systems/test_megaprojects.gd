@@ -43,7 +43,7 @@ func test_it_needs_free_land_and_wagons() -> void:
 
 
 func test_some_need_another_first() -> void:
-	tower.needs = road
+	tower.needs = [road]
 	_start()
 	check(not megaprojects.can_start(tower, SITE, game.world), "the road comes first")
 

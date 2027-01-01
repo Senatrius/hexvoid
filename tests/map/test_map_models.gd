@@ -25,16 +25,7 @@ func test_wonders_have_a_shape_that_stays_on_their_hexes() -> void:
 		if model == null:
 			continue
 		_check_model(model, wonder.id)
-		var middle := Vector2.ZERO
-		for hex in wonder.shape:
-			middle += HexMath.to_pixel(hex, 1.0) / wonder.shape.size()
-		var points: PackedVector3Array = \
-				model.parts[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		var outside := Array(points).filter(func(point: Vector3) -> bool:
-			var inwards := Vector2(point.x, point.z).move_toward(middle, 0.25)
-			return not wonder.shape.has(HexMath.from_pixel(inwards, 1.0)))
-		check(outside.is_empty(), "%s: %d of %d points stick out" % [
-				wonder.id, outside.size(), points.size()])
+		_check_stays_on(model, wonder.shape, wonder.id)
 
 
 func test_megaprojects_have_a_shape() -> void:
@@ -44,6 +35,7 @@ func test_megaprojects_have_a_shape() -> void:
 			check(model != null, "%s has a shape" % megaproject.id)
 			if model != null:
 				_check_model(model, megaproject.id)
+				_check_stays_on(model, megaproject.get_regions(Vector2i.ZERO), megaproject.id)
 
 
 func test_models_fit_on_a_hex() -> void:
@@ -272,3 +264,15 @@ func _show(layer: MapLayer, game: TestWorld) -> MapLayer:
 func _check_model(model: MapModel, what: StringName) -> void:
 	check(not model.parts.is_empty() and model.parts[0].mesh.get_surface_count() > 0,
 			"%s has one" % what)
+
+
+# A little over the edge doesn't matter.
+func _check_stays_on(model: MapModel, hexes: Array[Vector2i], id: StringName) -> void:
+	var middle := Vector2.ZERO
+	for hex in hexes:
+		middle += HexMath.to_pixel(hex, 1.0) / hexes.size()
+	var points: PackedVector3Array = model.parts[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var outside := Array(points).filter(func(point: Vector3) -> bool:
+		var inwards := Vector2(point.x, point.z).move_toward(middle, 0.25)
+		return not hexes.has(HexMath.from_pixel(inwards, 1.0)))
+	check(outside.is_empty(), "%s: %d of %d points stick out" % [id, outside.size(), points.size()])

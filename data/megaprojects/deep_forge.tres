@@ -1,0 +1,148 @@
+[gd_resource type="Resource" script_class="MegaprojectDef" format=3 uid="uid://dpgwa76nuj01n"]
+
+[ext_resource type="Script" uid="uid://cxkrm7rv5txst" path="res://data/_definitions/megaproject_def.gd" id="1_megaprojec"]
+[ext_resource type="Script" uid="uid://bqx0e21nsw71q" path="res://data/_definitions/data_def.gd" id="2_data_def"]
+[ext_resource type="Resource" uid="uid://dwy8v1805hc2x" path="res://data/megaprojects/world_road.tres" id="3_world_road"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="4_modifier_d"]
+[ext_resource type="Script" uid="uid://m5v8cr3ienb5" path="res://data/_definitions/megaproject_part.gd" id="5_megaprojec"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="6_resource_d"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="7_stone"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="8_planks"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="9_brick"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="10_coal"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="11_iron_bar"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="12_tools"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="13_bronze_bar"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="14_glass"]
+[ext_resource type="Resource" uid="uid://di0saun6po040" path="res://data/resources/leather.tres" id="15_leather"]
+[ext_resource type="Resource" uid="uid://b1kw6o84jrcf" path="res://data/resources/gear.tres" id="16_gear"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("4_modifier_d")
+stat = 23
+amount = 3.0
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"crafts"])
+
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("4_modifier_d")
+stat = 24
+amount = -1.0
+targets = Array[StringName]([&"crafts"])
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.05
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"crafts"])
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("5_megaprojec")
+display_name = "Shaft to the fire"
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("7_stone"): 8000000.0,
+ExtResource("8_planks"): 5000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_3")])
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.05
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"crafts"])
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("5_megaprojec")
+display_name = "Furnace halls"
+offset = Vector2i(1, 0)
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("9_brick"): 12000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_5")])
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.05
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"crafts"])
+
+[sub_resource type="Resource" id="Resource_8"]
+script = ExtResource("5_megaprojec")
+display_name = "First fire"
+offset = Vector2i(0, 1)
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("10_coal"): 40000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_7")])
+
+[sub_resource type="Resource" id="Resource_9"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.05
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"crafts"])
+
+[sub_resource type="Resource" id="Resource_10"]
+script = ExtResource("5_megaprojec")
+display_name = "Anvils"
+offset = Vector2i(-1, 1)
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("11_iron_bar"): 10000000.0,
+ExtResource("12_tools"): 3000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_9")])
+
+[sub_resource type="Resource" id="Resource_11"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.05
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"crafts"])
+
+[sub_resource type="Resource" id="Resource_12"]
+script = ExtResource("5_megaprojec")
+display_name = "Pipes"
+offset = Vector2i(-1, 0)
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("13_bronze_bar"): 15000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_11")])
+
+[sub_resource type="Resource" id="Resource_13"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.05
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"crafts"])
+
+[sub_resource type="Resource" id="Resource_14"]
+script = ExtResource("5_megaprojec")
+display_name = "Windows against the heat"
+offset = Vector2i(0, -1)
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("14_glass"): 4000000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_13")])
+
+[sub_resource type="Resource" id="Resource_15"]
+script = ExtResource("4_modifier_d")
+stat = 3
+amount = 0.05
+targets = Array[StringName]([&"mines", &"deep_mine", &"quarry", &"great_quarry", &"crafts"])
+
+[sub_resource type="Resource" id="Resource_16"]
+script = ExtResource("5_megaprojec")
+display_name = "Bellows"
+offset = Vector2i(1, -1)
+cost = Dictionary[ExtResource("6_resource_d"), float]({
+ExtResource("15_leather"): 1500000.0,
+ExtResource("16_gear"): 300000.0
+})
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_15")])
+
+[resource]
+script = ExtResource("1_megaprojec")
+needs = Array[ExtResource("2_data_def")]([ExtResource("3_world_road")])
+modifiers = Array[ExtResource("4_modifier_d")]([SubResource("Resource_1"), SubResource("Resource_2")])
+parts = Array[ExtResource("5_megaprojec")]([SubResource("Resource_4"), SubResource("Resource_6"), SubResource("Resource_8"), SubResource("Resource_10"), SubResource("Resource_12"), SubResource("Resource_14"), SubResource("Resource_16")])
+id = &"deep_forge"
+display_name = "Deep forge"
+description = "Mines, quarries and workshops everywhere make 4 times as much from the same work and goods, and no workshop needs coal any more"
+map_color = Color(0.8, 0.4, 0.25, 1)
+map_symbol = "DF"

@@ -11,7 +11,7 @@ signal part_finished(site: MegaprojectSite)
 signal finished(definition: MegaprojectDef)
 
 ## Why something can't stand in a region.
-enum Obstacle { NONE, UNKNOWN_LAND, SEA, TAKEN, NO_WAY }
+enum Obstacle { NONE, UNKNOWN_LAND, SEA, TAKEN, NO_WAY, INLAND }
 
 ## Started and not finished, the one that is worked on first.
 var sites: Array[MegaprojectSite] = []
@@ -25,6 +25,7 @@ var _wagons: Wagons
 var _ways: WagonWays
 var _scouting: Scouting
 var _bonuses: Bonuses
+var _callings: Callings
 var _all: Array[MegaprojectDef] = []
 # By what stands, where. A road is where it began.
 var _finished: Dictionary[MegaprojectDef, Vector2i] = {}
@@ -32,7 +33,7 @@ var _wanted: Dictionary[ResourceDef, float] = {}
 
 
 func _init(map: WorldMap, rules: TradeRules, trade: TradeRoutes, wagons: Wagons, ways: WagonWays,
-		scouting: Scouting, bonuses: Bonuses, all: Array[MegaprojectDef]) -> void:
+		scouting: Scouting, bonuses: Bonuses, callings: Callings, all: Array[MegaprojectDef]) -> void:
 	_map = map
 	_rules = rules
 	_trade = trade
@@ -40,6 +41,7 @@ func _init(map: WorldMap, rules: TradeRules, trade: TradeRoutes, wagons: Wagons,
 	_ways = ways
 	_scouting = scouting
 	_bonuses = bonuses
+	_callings = callings
 	_all = all
 
 
@@ -58,6 +60,12 @@ func is_finished(definition: MegaprojectDef) -> bool:
 	return _finished.has(definition)
 
 
+## Whether they share stores and what they are good at.
+func are_settlements_united() -> bool:
+	return _finished.keys().any(func(definition: MegaprojectDef) -> bool:
+		return definition.unites_settlements)
+
+
 func get_finished() -> Dictionary[MegaprojectDef, Vector2i]:
 	return _finished
 
@@ -65,7 +73,7 @@ func get_finished() -> Dictionary[MegaprojectDef, Vector2i]:
 ## Those the player can think about now. A road never ends.
 func get_available() -> Array[MegaprojectDef]:
 	return _all.filter(func(definition: MegaprojectDef) -> bool:
-		if definition.needs != null and not is_finished(definition.needs):
+		if not definition.needs.all(is_finished):
 			return false
 		return definition.kind == MegaprojectDef.Kind.ROAD or (not is_finished(definition)
 				and not sites.any(func(site: MegaprojectSite) -> bool:
@@ -100,6 +108,8 @@ func get_obstacle(definition: MegaprojectDef, at: Vector2i, world: World) -> Obs
 				or world.outposts.get_at(hex) != null or world.expeditions.is_heading_for(hex) \
 				or region.has_finds() or region.wonder != null:
 			return Obstacle.TAKEN
+	if definition.only_by_sea and not definition.get_regions(at).any(_map.is_by_sea):
+		return Obstacle.INLAND
 	return Obstacle.NO_WAY if _ways.get_way(world.current.region, at).is_empty() \
 			else Obstacle.NONE
 
@@ -128,9 +138,9 @@ func plan_road(definition: MegaprojectDef, from: Vector2i,
 	var way := _map.get_road_way(from, to, _scouting.has_boats(), definition.sea_factor)
 	# A settlement that a road passes still has to be joined, so its own region counts.
 	var is_passed := not way.is_empty() and way.slice(1, -1).all(
-			func(hex: Vector2i) -> bool: return _map.paved.has(hex))
+			func(hex: Vector2i) -> bool: return _map.has_road(hex))
 	for hex in way if is_passed else way.slice(1, -1):
-		if not _map.paved.has(hex):
+		if not _map.has_road(hex):
 			plan[hex] = _map.get_road_price(hex, definition.sea_factor)
 	return plan
 
@@ -241,6 +251,7 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 			_finished[definition] = stands[id]
 			_cover(definition, stands[id])
 			_give(definition, null)
+			_change_rules(definition)
 	for saved: Dictionary in data.get("lines", []):
 		get_line(saved.region).load_save_data(saved, _map, catalog)
 	_wagons.supplying = count_wagons()
@@ -396,6 +407,9 @@ func _on_part_finished(site: MegaprojectSite, world: World) -> void:
 				site.end, world) >= site.definition.settlements_to_join):
 			_finished[site.definition] = site.position
 			_give(site.definition, null)
+			_change_rules(site.definition)
+			if site.definition.reveals_world:
+				_map.scout_all()
 			finished.emit(site.definition)
 		_return_unneeded(world)
 	else:
@@ -418,6 +432,11 @@ func _return_unneeded(world: World) -> void:
 			if fitting > 0.0:
 				storage.store(resource, fitting)
 				Amounts.take(line.yard, resource, fitting)
+
+
+func _change_rules(definition: MegaprojectDef) -> void:
+	_map.are_waters_open = _map.are_waters_open or definition.opens_waters
+	_callings.are_shared = _callings.are_shared or definition.unites_settlements
 
 
 # What its finished parts give, and what the whole gives once nothing is left to do.
