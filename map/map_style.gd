@@ -1,6 +1,6 @@
 class_name MapStyle extends Resource
-## Colours of the land, and models for it. The light and the sky are nodes in
-## map_view.tscn. Models of buildings and landmarks are in their own data files.
+## Colours of the land. The light and the sky are nodes in map_view.tscn. Models are
+## found by [ModelFiles].
 
 @export_group("Land")
 @export var climate_colors: Dictionary[TerrainMap.Climate, Color] = {}
@@ -44,12 +44,6 @@ class_name MapStyle extends Resource
 @export var selected := Color("ffc673")
 @export var in_reach := Color("ffb185")
 @export var placeable := Color("d8ffd0", 0.45)
-
-@export_group("Models")
-## Instead of the shapes built in code. See README.md for their size.
-@export var ground_model: PackedScene
-@export var water_model: PackedScene
-@export var mountain_model: PackedScene
 
 var _no_look := ClimateLook.new()
 

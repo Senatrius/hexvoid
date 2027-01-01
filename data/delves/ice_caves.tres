@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="DelveDef" format=3 uid="uid://d09jjmty6fh86"]
+
+[ext_resource type="Script" uid="uid://u45gry0sy27y" path="res://data/_definitions/delve_def.gd" id="1_delve_def"]
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="2_guard_def"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="3_region_def"]
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="4_treasure_d"]
+[ext_resource type="Resource" uid="uid://c2mq3ui4vcp2n" path="res://data/guards/ice_wolves.tres" id="5_ice_wolves"]
+[ext_resource type="Resource" uid="uid://b0ojl2vcyapbw" path="res://data/guards/pale_crawlers.tres" id="6_pale_crawl"]
+[ext_resource type="Resource" uid="uid://bhw8dycqy6xao" path="res://data/guards/frozen_hunters.tres" id="7_frozen_hun"]
+[ext_resource type="Resource" uid="uid://bkvbix4b2svxn" path="res://data/guards/woken_mammoth.tres" id="8_woken_mamm"]
+[ext_resource type="Resource" uid="uid://d0y3yekjdg272" path="res://data/guards/ice_mother.tres" id="9_ice_mother"]
+[ext_resource type="Resource" uid="uid://77tfpbwhbuox" path="res://data/resources/furs.tres" id="10_furs"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="11_resource_d"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="12_planks"]
+[ext_resource type="Resource" uid="uid://cnflvx31art52" path="res://data/resources/cloth.tres" id="13_cloth"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="14_coal"]
+[ext_resource type="Resource" uid="uid://crumq2ohlgd0l" path="res://data/treasures/frost_axe.tres" id="15_frost_axe"]
+[ext_resource type="Resource" uid="uid://d0k7rdq6y57rq" path="res://data/treasures/mammoth_horn.tres" id="16_mammoth_ho"]
+[ext_resource type="Resource" uid="uid://btevsipvuqro1" path="res://data/treasures/bone_hook.tres" id="17_bone_hook"]
+[ext_resource type="Resource" uid="uid://c2b39gvymb8ju" path="res://data/treasures/north_star.tres" id="18_north_star"]
+[ext_resource type="Resource" uid="uid://bdq2que5iiket" path="res://data/regions/frozen.tres" id="19_frozen"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="20_cold"]
+[ext_resource type="Resource" uid="uid://b6qrwp0at8303" path="res://data/resources/star_iron.tres" id="21_star_iron"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="22_silver_bar"]
+
+[resource]
+script = ExtResource("1_delve_def")
+look = 1
+minutes_per_floor = 5.0
+strength = 11.0
+guards = Array[ExtResource("2_guard_def")]([ExtResource("5_ice_wolves"), ExtResource("6_pale_crawl"), ExtResource("7_frozen_hun")])
+guardians = Array[ExtResource("2_guard_def")]([ExtResource("8_woken_mamm"), ExtResource("9_ice_mother")])
+supply = ExtResource("10_furs")
+supply_per_floor = 10.0
+camp_cost = Dictionary[ExtResource("11_resource_d"), float]({
+ExtResource("12_planks"): 50000.0,
+ExtResource("13_cloth"): 5000.0,
+ExtResource("14_coal"): 40000.0
+})
+treasures = Array[ExtResource("4_treasure_d")]([ExtResource("15_frost_axe"), ExtResource("16_mammoth_ho"), ExtResource("17_bone_hook"), ExtResource("18_north_star")])
+regions = Array[ExtResource("3_region_def")]([ExtResource("19_frozen"), ExtResource("20_cold")])
+count = 3
+min_distance = 7
+is_one_near = true
+goods = Dictionary[ExtResource("11_resource_d"), float]({
+ExtResource("21_star_iron"): 0.02,
+ExtResource("22_silver_bar"): 0.01,
+ExtResource("10_furs"): 0.01
+})
+id = &"ice_caves"
+display_name = "Ice caves"
+description = "Something is still moving under the ice"
+map_color = Color(0.7, 0.85, 0.95, 1)
+map_symbol = "IC"

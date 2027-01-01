@@ -1,7 +1,8 @@
 extends TestCase
 ## Models for the map, and layers that place them.
 
-var library := ModelLibrary.new(load("res://map/map_style.tres"))
+# Only with the shapes from code, whatever somebody has made already.
+var library := ModelLibrary.new(ModelFiles.new("res://tests/nothing"))
 
 
 func test_everything_in_the_game_has_a_model() -> void:
@@ -49,26 +50,17 @@ func test_models_fit_on_a_hex() -> void:
 func test_yards_fit_on_a_hex_and_differ() -> void:
 	for definition: BuildingDef in Catalog.load_all().buildings.values():
 		var looks: Dictionary[PackedVector3Array, bool] = {}
-		for variant in ModelLibrary.VARIANTS:
-			var yard := library.get_yard(definition, variant)
-			if yard == null:
-				continue
-			var points: PackedVector3Array = \
-					yard.parts[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for variant in ModelLibrary.LOOKS:
+			var points := PackedVector3Array()
+			for prop in library.get_yard(definition, variant):
+				points.append_array(prop.place * _get_points(library.get_plain(prop.make)))
 			looks[points] = true
 			for near in HexMath.NEIGHBOR_OFFSETS:
 				var way := MapLayer.get_center(near).normalized()
 				check(Array(points).all(func(point: Vector3) -> bool:
 					return point.dot(way) < LandModels.HEX_EDGE), "%s keeps within" % definition.id)
-		check(looks.size() != 1, "%s doesn't always look the same" % definition.id)
-
-
-func test_a_model_of_its_own_has_no_yard() -> void:
-	var definition := BuildingDef.new()
-	definition.id = &"hut"
-	check(library.get_yard(definition, 0) != null, "the simple shape has one")
-	definition.map_model = PackedScene.new()
-	check(library.get_yard(definition, 0) == null, "a model brings its own")
+		check(looks.size() > 1 or looks.keys()[0].is_empty(),
+				"%s doesn't always look the same" % definition.id)
 
 
 func test_models_can_be_moved_and_resized() -> void:
@@ -85,31 +77,6 @@ func test_faces_look_outwards() -> void:
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	for i in points.size():
 		check(normals[i].dot(points[i] - Vector3(0, 0.5, 0)) > 0.0, "corner %d" % i)
-
-
-func test_a_scene_replaces_the_shape_from_code() -> void:
-	var top := Node3D.new()
-	var holder := Node3D.new()
-	holder.position.y = 2.0
-	var body := MeshInstance3D.new()
-	body.mesh = BoxMesh.new()
-	body.position.x = 1.0
-	var paint := StandardMaterial3D.new()
-	body.set_surface_override_material(0, paint)
-	top.add_child(holder)
-	holder.add_child(body)
-	holder.owner = top
-	body.owner = top
-	var definition := BuildingDef.new()
-	definition.id = &"hut"
-	definition.map_model = PackedScene.new()
-	definition.map_model.pack(top)
-	top.free()
-	var model := library.get_building(definition)
-	check_equal(model.parts.size(), 1, "one mesh")
-	check_equal(model.parts[0].place.origin, Vector3(1, 2, 0), "where it is in the scene")
-	check(model.parts[0].mesh.surface_get_material(0) is StandardMaterial3D, "with its material")
-	check(library.get_building(definition) == model, "made only once")
 
 
 func test_buildings_show_once_they_are_built() -> void:
@@ -130,7 +97,7 @@ func test_buildings_show_once_they_are_built() -> void:
 func test_only_known_land_is_shown() -> void:
 	var game := TestWorld.new().start()
 	var layer: LandLayer = _show(LandLayer.new(), game)
-	var ground := library.get_ground()
+	var ground := library.get_plain(LandModels.ground)
 	var before := layer._copies[ground].places.size()
 	check_equal(before, game.settlement.map.revealed.size(), "what is known")
 	game.settlement.map.reveal_around(TestWorld.CAMP, 8)
@@ -266,12 +233,16 @@ func _check_model(model: MapModel, what: StringName) -> void:
 			"%s has one" % what)
 
 
+func _get_points(model: MapModel) -> PackedVector3Array:
+	return model.parts[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+
+
 # A little over the edge doesn't matter.
 func _check_stays_on(model: MapModel, hexes: Array[Vector2i], id: StringName) -> void:
 	var middle := Vector2.ZERO
 	for hex in hexes:
 		middle += HexMath.to_pixel(hex, 1.0) / hexes.size()
-	var points: PackedVector3Array = model.parts[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var points := _get_points(model)
 	var outside := Array(points).filter(func(point: Vector3) -> bool:
 		var inwards := Vector2(point.x, point.z).move_toward(middle, 0.25)
 		return not hexes.has(HexMath.from_pixel(inwards, 1.0)))

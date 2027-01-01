@@ -1,5 +1,5 @@
 class_name YardModels
-## What stands around the buildings of the town, put together from [PropModels]. The
+## What stands around the buildings of the town, picked from [PropModels]. The
 ## building itself is at the back of its hex, see [constant BUILDING], so there is
 ## room in front and on both sides.
 
@@ -17,26 +17,34 @@ const SPOTS: Dictionary[Vector3, float] = {
 ## Spots left empty in each yard, so there is somewhere for the eye to rest.
 const EMPTY_SPOTS := 1
 
+class Prop:
+	## The function in [PropModels] that makes its shape.
+	var make: Callable
+	var place: Transform3D
+
 
 static func has(building: StringName) -> bool:
-	return not _get_props(building).is_empty()
+	return not _get_shapes(building).is_empty()
 
 
 ## A yard for a building. The same [param variant] always gives the same one.
-static func build(building: StringName, variant: int) -> ArrayMesh:
+static func get_props(building: StringName, variant: int) -> Array[Prop]:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash(building) + variant
-	var props := _shuffled(_get_props(building), random)
+	var shapes := _shuffled(_get_shapes(building), random)
 	var spots := _shuffled(SPOTS.keys(), random)
-	var model := LowPoly.new()
-	for i in mini(spots.size() - EMPTY_SPOTS, props.size()):
-		var prop: Callable = props[i]
-		prop.call(model, spots[i], SPOTS[spots[i]] + random.randf_range(-0.2, 0.2))
-	return model.build()
+	var props: Array[Prop] = []
+	for i in mini(spots.size() - EMPTY_SPOTS, shapes.size()):
+		var prop := Prop.new()
+		prop.make = shapes[i]
+		prop.place = Transform3D(Basis(Vector3.UP,
+				SPOTS[spots[i]] + random.randf_range(-0.2, 0.2)), spots[i])
+		props.append(prop)
+	return props
 
 
 # What can be around a building, none for those that bring what belongs to them.
-static func _get_props(building: StringName) -> Array[Callable]:
+static func _get_shapes(building: StringName) -> Array[Callable]:
 	match building:
 		&"hut", &"house", &"manor", &"residence":
 			return [PropModels.vegetables, PropModels.washing_line, PropModels.tree,

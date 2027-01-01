@@ -31,10 +31,10 @@ func _add_land(hex: Vector2i) -> void:
 		if _map.is_ice(hex):
 			add(_library.get_plain(LandModels.ice), at(hex), _style.ice)
 		else:
-			add(_library.get_water(), at(hex),
+			add(_library.get_plain(LandModels.water), at(hex),
 					Color(_style.water * _get_look(hex).water, get_shore_mask(hex, _is_shore)))
 		return
-	add(_library.get_ground(), at(hex),
+	add(_library.get_plain(LandModels.ground), at(hex),
 			_style.ice if _map.is_ice(hex) else _style.get_ground_color(_map, hex))
 
 

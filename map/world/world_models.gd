@@ -2,6 +2,8 @@ class_name WorldModels
 ## Small scenery for the map of the world, where one hex is a whole region. Leaves
 ## room at the front for what the region holds.
 
+## Where models that replace these shapes are, see [ModelNames].
+const FOLDER := "world"
 const P := preload("res://map/models/map_palette.gd")
 const SPOTS: Array[Vector2] = [
 	Vector2(-0.5, -0.25), Vector2(-0.15, -0.5), Vector2(0.25, -0.35), Vector2(0.55, -0.1),
@@ -125,23 +127,6 @@ static func ruined_houses() -> ArrayMesh:
 		model.box(Vector3(wall[0], 0.02, wall[1]), Vector3(wall[2], wall[3], 0.06),
 				P.WALL.darkened(0.08), wall[4])
 	model.box(Vector3(0.04, 0.02, 0.0), Vector3(0.3, 0.05, 0.05), P.DARK_WOOD, 0.7)
-	return model.build()
-
-
-## A dark way down between timbers, with a cart on its rails.
-static func mine_entrance() -> ArrayMesh:
-	var model := LowPoly.new()
-	var random := RandomNumberGenerator.new()
-	random.seed = 5
-	model.crag(Vector3(0, 0, -0.16), 0.42, 0.62, P.DARK_STONE, P.STONE, random, 7)
-	model.box(Vector3(0, 0, 0.14), Vector3(0.28, 0.3, 0.1), P.DARK)
-	for x: float in [-0.17, 0.17]:
-		model.box(Vector3(x, 0, 0.2), Vector3(0.05, 0.34, 0.05), P.WOOD)
-	model.box(Vector3(0, 0.34, 0.2), Vector3(0.44, 0.05, 0.06), P.WOOD)
-	for x: float in [-0.06, 0.06]:
-		model.box(Vector3(x, 0, 0.4), Vector3(0.015, 0.02, 0.36), P.METAL)
-	model.box(Vector3(0, 0.05, 0.42), Vector3(0.18, 0.1, 0.16), P.DARK_WOOD)
-	model.prism(Vector3(0, 0.15, 0.42), 0.07, 0.0, 0.07, 5, Color("dcb24a"))
 	return model.build()
 
 

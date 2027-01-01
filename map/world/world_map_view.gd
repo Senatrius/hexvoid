@@ -23,7 +23,7 @@ var _connections := Connections.new()
 
 ## Takes over how [param map_view] looks at the land.
 func setup(map_view: MapView) -> void:
-	_setup_layers(ModelLibrary.new(map_view.style), map_view.style)
+	_setup_layers(ModelLibrary.new(), map_view.style)
 	camera.fov = map_view.camera.fov
 	camera.angle = map_view.camera.angle
 	camera.distance = START_DISTANCE

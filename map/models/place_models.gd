@@ -1,7 +1,9 @@
 class_name PlaceModels
 ## Placeholder shapes for what can be found on the map, and for those who walk on
-## it. Give a landmark its own [member DataDef.map_model] to replace the one here.
+## it. A file in [ModelFiles] replaces the one here.
 
+## Where models that replace these shapes are, see [ModelNames].
+const FOLDER := "places"
 const P := preload("res://map/models/map_palette.gd")
 ## A few large trees, for landmarks with something else to see between them.
 const TREE_SPOTS: Array[Vector2] = [

@@ -44,7 +44,7 @@ var _climate_light := ClimateLight.new()
 
 
 func _ready() -> void:
-	_setup_layers(ModelLibrary.new(style), style)
+	_setup_layers(ModelLibrary.new(), style)
 	add_child(_climate_light)
 	_climate_light.setup(style, _sun, _environment.environment)
 

@@ -2,6 +2,8 @@ class_name WallModels
 ## Walls around the town, built in code. Each is one side of a hex, the one towards
 ## the player. Walls that meet share the log or tower at the corner.
 
+## Where models that replace these shapes are, see [ModelNames].
+const FOLDER := "walls"
 const P := preload("res://map/models/map_palette.gd")
 const SIDE := LandModels.HEX_EDGE
 ## Walls reach below the ground, so none hangs in the air above a river.

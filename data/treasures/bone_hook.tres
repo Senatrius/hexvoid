@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TreasureDef" format=3 uid="uid://btevsipvuqro1"]
+
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="1_treasure_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier_d"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_modifier_d")
+stat = 23
+amount = 0.8
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2_modifier_d")
+stat = 9
+amount = 0.8
+
+[resource]
+script = ExtResource("1_treasure_d")
+fits_into = Array[StringName]([&"fishing_hut"])
+modifiers = Array[ExtResource("2_modifier_d")]([SubResource("Resource_0"), SubResource("Resource_1")])
+effect = "Catches {percent}% more, and its carrier takes as much more"
+id = &"bone_hook"
+display_name = "Bone hook"
+description = "The fish seem to like it"
+map_color = Color(0.9, 0.88, 0.82, 1)
+map_symbol = "BH"

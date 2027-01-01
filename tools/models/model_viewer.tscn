@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/models/model_viewer.gd" id="1_viewer"]
+[ext_resource type="PackedScene" path="res://map/map_view.tscn" id="2_map"]
+
+[node name="ModelViewer" type="Node3D"]
+script = ExtResource("1_viewer")
+
+[node name="MapView" parent="." instance=ExtResource("2_map")]
+
+[node name="Screen" type="CanvasLayer" parent="."]
+
+[node name="Panel" type="PanelContainer" parent="Screen"]
+custom_minimum_size = Vector2(270, 0)
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+
+[node name="Rows" type="VBoxContainer" parent="Screen/Panel"]
+layout_mode = 2
+
+[node name="Search" type="LineEdit" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "Search"
+clear_button_enabled = true
+
+[node name="List" type="ItemList" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="About" type="Label" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="SimpleButton" type="CheckButton" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Simple shape"
+
+[node name="ColorButton" type="ColorPickerButton" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+text = "Colour it gets"
+color = Color(1, 1, 1, 1)
+
+[node name="TurnLabel" type="Label" parent="Screen/Panel/Rows"]
+layout_mode = 2
+text = "Turn"
+
+[node name="Turn" type="HSlider" parent="Screen/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 360.0
+step = 15.0

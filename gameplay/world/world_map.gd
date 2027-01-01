@@ -269,9 +269,7 @@ static func from_save_data(data: Dictionary, catalog: Catalog) -> WorldMap:
 			WorldPlaces.post_guards(map, places_seed, catalog)
 		if not data.regions[0].has("wonder"):
 			WorldWonders.scatter(map, places_seed, catalog)
-		if not map.regions.values().any(func(region: WorldRegion) -> bool:
-				return region.get_delve() != null):
-			WorldPlaces.scatter_delves(map, places_seed, catalog)
+		WorldPlaces.scatter_delves(map, places_seed, catalog)
 	return map
 
 

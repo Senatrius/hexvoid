@@ -1,2 +1,7 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+# Models and textures.
+*.glb binary
+*.blend binary
+*.res binary
+*.png binary

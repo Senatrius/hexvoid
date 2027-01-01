@@ -2,6 +2,8 @@ class_name LandModels
 ## The land itself, built in code: hexes, water, mountains, trees and crops.
 ## White parts take the colour they get on the map.
 
+## Where models that replace these shapes are, see [ModelNames].
+const FOLDER := "land"
 ## Turns a six-sided shape so it fits the hex grid.
 const HEX_TURN := PI / 6.0
 const ROWS_OF_CROPS := 7
@@ -108,7 +110,7 @@ static func crops() -> ArrayMesh:
 	var model := LowPoly.new()
 	for i in ROWS_OF_CROPS:
 		var x := lerpf(-0.66, 0.66, float(i) / (ROWS_OF_CROPS - 1))
-		model.box(Vector3(x, 0, 0), Vector3(0.15, 1.0, 1.5 - absf(x) * 1.1), Color.WHITE)
+		model.box(Vector3(x, 0, 0), Vector3(0.15, 0.2, 1.5 - absf(x) * 1.1), Color.WHITE)
 	return model.build()
 
 

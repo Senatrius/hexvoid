@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://c2mq3ui4vcp2n"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_def"]
+
+[resource]
+script = ExtResource("1_guard_def")
+only_below = true
+strength = 0.9
+id = &"ice_wolves"
+display_name = "Ice wolves"
+description = "They have been hungry since the last thaw"
+map_color = Color(0.75, 0.85, 0.92, 1)

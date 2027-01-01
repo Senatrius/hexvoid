@@ -1,6 +1,6 @@
 class_name WonderModels
 ## Placeholder shapes for wonders, built in code. The hex their ruin is placed by is at
-## (0, 0, 0). Give a wonder its own [member DataDef.map_model] to replace the one here.
+## (0, 0, 0). A file in [ModelFiles] replaces the one here.
 
 const P := preload("res://map/models/map_palette.gd")
 const HEX_STEP := ProjectModels.HEX_STEP

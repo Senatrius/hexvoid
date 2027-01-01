@@ -113,6 +113,22 @@ func test_lamps_make_a_difference() -> void:
 	check_near(game.get_amount(&"meat"), 92.0, "like the food, but for the two trips")
 
 
+func test_armour_to_wear_out_comes_after_what_they_wear() -> void:
+	var armour := game.data.resource(&"coal")
+	armour.armour_strength = 1.0
+	delve.supply = armour
+	delve.supply_per_floor = 0.5
+	_start()
+	game.give({&"coal": 5})
+	check_near(delves.get_cost(2, _region(), game.settlement)[armour], 3.0, "the other three")
+	delves.send(2, _region(), game.world)
+	check_near(delves.arms[armour], 2.0, "one for each of them")
+	check_near(game.get_amount(&"coal"), 0.0, "none are left")
+	delves.go_home()
+	delves.tick(game.world, 10.0 * MINUTE)
+	check_near(game.get_amount(&"coal"), 5.0, "all back")
+
+
 func test_all_of_it_is_saved() -> void:
 	_start()
 	delves.send(3, _region(), game.world)

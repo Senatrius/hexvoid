@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="DelveDef" format=3 uid="uid://bbbu7vpg4tsvw"]
+
+[ext_resource type="Script" uid="uid://u45gry0sy27y" path="res://data/_definitions/delve_def.gd" id="1_delve_def"]
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="2_guard_def"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="3_region_def"]
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="4_treasure_d"]
+[ext_resource type="Resource" uid="uid://c9od1vjqnxdgr" path="res://data/guards/thorn_creepers.tres" id="5_thorn_cree"]
+[ext_resource type="Resource" uid="uid://de0kk378av5bq" path="res://data/guards/giant_ants.tres" id="6_giant_ants"]
+[ext_resource type="Resource" uid="uid://dnsrcyrpel2ko" path="res://data/guards/root_walkers.tres" id="7_root_walke"]
+[ext_resource type="Resource" uid="uid://cpxnfv2e4mc70" path="res://data/guards/moss_giant.tres" id="8_moss_giant"]
+[ext_resource type="Resource" uid="uid://bqxefdqn5v0qh" path="res://data/guards/old_boar.tres" id="9_old_boar"]
+[ext_resource type="Resource" uid="uid://y7bnvl4cffw1" path="res://data/resources/leather_armour.tres" id="10_leather_ar"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="11_resource_d"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="12_stone"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="13_tools"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="14_bread"]
+[ext_resource type="Resource" uid="uid://cwkndq8hk6i9c" path="res://data/treasures/bottomless_sack.tres" id="15_bottomless"]
+[ext_resource type="Resource" uid="uid://dwtx41d84uk1x" path="res://data/treasures/tireless_millstone.tres" id="16_tireless_m"]
+[ext_resource type="Resource" uid="uid://bjawucjppsd98" path="res://data/treasures/living_seed.tres" id="17_living_see"]
+[ext_resource type="Resource" uid="uid://d366bei6v49s2" path="res://data/treasures/silver_spindle.tres" id="18_silver_spi"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="19_temperate"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="20_hot"]
+[ext_resource type="Resource" uid="uid://bx3rxyqjh3c0e" path="res://data/resources/knowledge.tres" id="21_knowledge"]
+[ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="22_seeds"]
+
+[resource]
+script = ExtResource("1_delve_def")
+look = 3
+minutes_per_floor = 3.0
+strength = 9.0
+guards = Array[ExtResource("2_guard_def")]([ExtResource("5_thorn_cree"), ExtResource("6_giant_ants"), ExtResource("7_root_walke")])
+guardians = Array[ExtResource("2_guard_def")]([ExtResource("8_moss_giant"), ExtResource("9_old_boar")])
+supply = ExtResource("10_leather_ar")
+supply_per_floor = 0.1
+camp_cost = Dictionary[ExtResource("11_resource_d"), float]({
+ExtResource("12_stone"): 50000.0,
+ExtResource("13_tools"): 10000.0,
+ExtResource("14_bread"): 30000.0
+})
+treasures = Array[ExtResource("4_treasure_d")]([ExtResource("15_bottomless"), ExtResource("16_tireless_m"), ExtResource("17_living_see"), ExtResource("18_silver_spi")])
+regions = Array[ExtResource("3_region_def")]([ExtResource("19_temperate"), ExtResource("20_hot")])
+count = 3
+min_distance = 6
+is_one_near = true
+goods = Dictionary[ExtResource("11_resource_d"), float]({
+ExtResource("21_knowledge"): 0.004,
+ExtResource("22_seeds"): 0.02,
+ExtResource("13_tools"): 0.02
+})
+id = &"overgrown_ruins"
+display_name = "Overgrown ruins"
+description = "The forest has the upper floors, and the lower ones have something else"
+map_color = Color(0.45, 0.58, 0.35, 1)
+map_symbol = "OR"

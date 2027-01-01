@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://bhw8dycqy6xao"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_def"]
+
+[resource]
+script = ExtResource("1_guard_def")
+look = 1
+only_below = true
+strength = 1.1
+id = &"frozen_hunters"
+display_name = "Frozen hunters"
+description = "They went in after the same mammoth"
+map_color = Color(0.5, 0.62, 0.72, 1)

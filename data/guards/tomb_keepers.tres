@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://b0fslv2cx16s8"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_def"]
+
+[resource]
+script = ExtResource("1_guard_def")
+look = 1
+only_below = true
+strength = 1.15
+id = &"tomb_keepers"
+display_name = "Tomb keepers"
+description = "Nobody told them that the kingdom is gone"
+map_color = Color(0.5, 0.42, 0.3, 1)

@@ -110,8 +110,11 @@ func get_cost(people: int, region: WorldRegion, settlement: Settlement) \
 	var cost := _explorers.get_cost(people)
 	var supply := region.get_delve().supply
 	if supply != null:
-		var amount := minf(settlement.storage.get_amount(supply.id), get_wanted_supplies(
-				people, region, settlement.region))
+		var in_stock := settlement.storage.get_amount(supply.id)
+		# What wears out on the way down comes on top of what everyone has on.
+		if supply.is_gear():
+			in_stock -= people
+		var amount := minf(in_stock, get_wanted_supplies(people, region, settlement.region))
 		if amount >= 1.0:
 			cost[supply] = floorf(amount)
 	return cost
@@ -439,7 +442,7 @@ func _end_journey(world: World) -> void:
 	if rations > 0.0:
 		settlement.storage.add_all(Amounts.times(_rules.ration_cost, floorf(rations) * count))
 	if supplies > 0.0:
-		settlement.storage.add(_get_delve().supply.id, supplies)
+		settlement.storage.add(_get_delve().supply.id, floorf(supplies))
 	settlement.storage.add_all(arms)
 	settlement.storage.add_all(finds.goods)
 	for treasure in finds.treasures:

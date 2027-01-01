@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://c4ym73al2p6i3"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_def"]
+
+[resource]
+script = ExtResource("1_guard_def")
+only_below = true
+strength = 1.0
+id = &"sand_vipers"
+display_name = "Sand vipers"
+description = "One always lies where the next foot goes"
+map_color = Color(0.78, 0.64, 0.4, 1)

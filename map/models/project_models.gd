@@ -1,7 +1,7 @@
 class_name ProjectModels
 ## Placeholder shapes for great projects, and through [WonderModels] for wonders, built
-## in code. The hex the player picked is at (0, 0, 0). Give a project its own
-## [member DataDef.map_model] to replace the one here.
+## in code. The hex the player picked is at (0, 0, 0). A file in [ModelFiles]
+## replaces the one here.
 
 const P := preload("res://map/models/map_palette.gd")
 ## From the middle of a hex to the middle of the next one in its row.

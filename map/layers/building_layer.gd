@@ -28,7 +28,7 @@ func _watch() -> void:
 
 func _add_all() -> void:
 	for building in _settlement.buildings.get_all():
-		if building.definition.carries_water and building.definition.map_model == null:
+		if building.definition.carries_water:
 			_add_channel(building.position)
 			continue
 		_add_shade(building.position)
@@ -42,11 +42,12 @@ func _add_building(building: BuildingInstance) -> void:
 	var number := vary(building.position)
 	var place := at(building.position, _get_building_turn(building))
 	var yard := _library.get_yard(building.definition, number)
-	if yard != null:
+	if not yard.is_empty():
 		# Nobody builds perfectly straight.
 		place = place.rotated_local(Vector3.UP, (number / 11 % 5 - 2) * CROOKED)
-		add(yard, place)
-	add(_library.get_building(building.definition, _get_size(building)), place)
+	for i in yard.size():
+		add(_library.get_plain(yard[i].make, number + i), place * yard[i].place)
+	add(_library.get_building(building.definition, number, _get_size(building)), place)
 
 
 # Which of its looks a building has.
@@ -94,7 +95,7 @@ func _add_project(site: ProjectSite) -> void:
 		add(_library.get_plain(LandModels.paving), at(hexes[i]), _style.tilled)
 		var done := clampf(site.get_progress() * hexes.size() - i, 0.0, 1.0)
 		if done > 0.0:
-			add(_library.get_project_block(), at(hexes[i], 0.0, Vector3(1.0, done, 1.0)),
+			add(_library.get_plain(BuildingModels.project_block), at(hexes[i], 0.0, Vector3(1.0, done, 1.0)),
 					site.definition.map_color.lerp(MapPalette.STONE, 0.45))
 
 

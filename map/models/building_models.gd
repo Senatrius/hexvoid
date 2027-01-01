@@ -1,7 +1,9 @@
 class_name BuildingModels
-## Placeholder shapes for buildings and great projects, built in code. Give a
-## building its own [member DataDef.map_model] to replace the one here.
+## Placeholder shapes for buildings and great projects, built in code. A file in
+## [ModelFiles] replaces the one here.
 
+## Where models that replace these shapes are, see [ModelNames].
+const FOLDER := "buildings"
 const P := preload("res://map/models/map_palette.gd")
 ## The last size of a building that grows in place, counted from 0.
 const LARGEST := 3

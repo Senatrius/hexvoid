@@ -7,6 +7,8 @@ signal called_home
 signal camp_ordered(region: WorldRegion)
 signal hold_switched(holds: bool)
 
+const NOTHING_PICKED := "Pick a place to delve into on the map. Explorers and scouts find " \
+		+ "them: old mines, ice caves, desert tombs and overgrown ruins."
 const DOING_TEXTS: Dictionary[Delves.Doing, String] = {
 	Delves.Doing.TRAVELLING: "on their way there",
 	Delves.Doing.SEARCHING: "searching floor %d",
@@ -67,8 +69,7 @@ func refresh(world: World, region: WorldRegion) -> void:
 	_region = region
 	var delves := world.delves
 	var delve := region.get_delve() if region != null and region.is_scouted else null
-	_about.text = "Pick an old mine on the map to send people down. Explorers and scouts " \
-			+ "find them." if delve == null else _describe_delve(world, region)
+	_about.text = NOTHING_PICKED if delve == null else _describe_delve(world, region)
 	camp_button.visible = delve != null and delves.has_room_for_camp(region)
 	if camp_button.visible:
 		camp_button.text = "Set up a camp behind floor %d for %s" % [
@@ -97,6 +98,8 @@ func _describe_delve(world: World, region: WorldRegion) -> String:
 			else "The guardian of floor %d is beaten." % site.deepest)
 	if site.camps > 0:
 		lines.append("The camp behind floor %d is where people start." % delves.get_start_floor(region))
+	var found := delve.treasures.filter(world.treasures.has)
+	lines.append("Kinds of treasure found: %d of %d." % [found.size(), delve.treasures.size()])
 	var first := delves.get_start_floor(region) + 1
 	lines.append("Strength on floor %d: %d." % [first, roundi(delves.get_strength_on(region, first))])
 	var next := site.deepest + delve.guardian_every
@@ -113,8 +116,8 @@ func _refresh_plan(world: World, region: WorldRegion) -> void:
 	people_row.show_state("People, %d idle" % idle, _people > 0, _people < most, str(_people))
 	var people := maxi(_people, 1)
 	var floors := floori(delves.get_floor_rations(region, world.current.region))
-	send_button.text = "Send them for %s" % CostText.cost(
-			delves.get_cost(people, region, world.current))
+	var cost := delves.get_cost(people, region, world.current)
+	send_button.text = "Send them for %s" % CostText.cost(cost)
 	send_button.disabled = not delves.can_send(_people, region, world)
 	if floors < 1:
 		_party.text = "That is too far for their rations."
@@ -125,7 +128,7 @@ func _refresh_plan(world: World, region: WorldRegion) -> void:
 		lines.append("Strength %d, with %s." % [roundi(delves.get_strength(_people, arms)),
 				"bare hands" if arms.is_empty() else CostText.cost(arms)])
 	var delve := region.get_delve()
-	if delve.supply != null and world.current.storage.get_amount(delve.supply.id) \
+	if delve.supply != null and cost.get(delve.supply, 0.0) \
 			< delves.get_wanted_supplies(people, region, world.current.region):
 		lines.append("There isn't enough %s for all of it. Without it they are %s%% weaker." % [
 				CostText.resource_name(delve.supply),

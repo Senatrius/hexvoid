@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TreasureDef" format=3 uid="uid://b261xe6r1tgah"]
+
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="1_treasure_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier_d"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_modifier_d")
+stat = 23
+amount = 0.6
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2_modifier_d")
+stat = 9
+amount = 0.6
+
+[resource]
+script = ExtResource("1_treasure_d")
+fits_into = Array[StringName]([&"quarry", &"great_quarry", &"sand_pit", &"stonecutter", &"brickworks", &"kiln"])
+modifiers = Array[ExtResource("2_modifier_d")]([SubResource("Resource_0"), SubResource("Resource_1")])
+effect = "Brings {percent}% more, and its carrier takes as much more"
+id = &"builders_plumb"
+display_name = "Builder's plumb line"
+description = "The tombs still stand because of it"
+map_color = Color(0.6, 0.55, 0.5, 1)
+map_symbol = "BP"

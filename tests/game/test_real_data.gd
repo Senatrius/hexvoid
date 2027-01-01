@@ -147,6 +147,46 @@ func test_every_world_has_delves_and_one_is_near() -> void:
 		check(nearest <= 8, "one is %d steps away, seed %d" % [nearest, world_seed])
 
 
+func test_every_world_has_all_kinds_of_delves() -> void:
+	for world_seed in 10:
+		var kinds := {}
+		for region: WorldRegion in WorldMap.generate(world_seed, catalog).regions.values():
+			if region.get_delve() != null:
+				kinds[region.get_delve()] = kinds.get(region.get_delve(), 0) + 1
+		for place: PlaceDef in catalog.places.values():
+			if place is DelveDef:
+				check_equal(kinds.get(place, 0), place.count, "%s, seed %d" % [place.id, world_seed])
+
+
+func test_older_worlds_get_new_kinds_of_delves() -> void:
+	var map := WorldMap.generate(3, catalog)
+	var mines: Array[Vector2i] = []
+	for region: WorldRegion in map.regions.values():
+		if region.get_delve() == null:
+			continue
+		if region.place.id == &"old_mines":
+			mines.append(region.hex)
+		else:
+			region.place = null
+	var loaded := WorldMap.from_save_data(map.to_save_data(), catalog)
+	var delves := loaded.regions.values().filter(
+			func(region: WorldRegion) -> bool: return region.get_delve() != null)
+	check_equal(delves.size(), 13, "four mines and three of each other kind")
+	check(mines.all(func(hex: Vector2i) -> bool:
+		return loaded.regions[hex].place.id == &"old_mines"), "the mines are where they were")
+
+
+## Nobody should find the same thing in two kinds of places.
+func test_every_treasure_is_in_one_kind_of_delve() -> void:
+	var found: Array[TreasureDef] = []
+	for place: PlaceDef in catalog.places.values():
+		if place is DelveDef:
+			for treasure: TreasureDef in place.treasures:
+				check(not found.has(treasure), "%s is only in one" % treasure.id)
+				found.append(treasure)
+	check_equal(found.size(), catalog.treasures.size(), "all of them")
+
+
 func test_every_treasure_says_what_it_does() -> void:
 	for treasure: TreasureDef in catalog.treasures.values():
 		check(not treasure.describe(1).contains("{"), "%s has a number" % treasure.id)
@@ -159,7 +199,9 @@ func test_treasures_that_make_more_also_carry_more() -> void:
 	for treasure: TreasureDef in catalog.treasures.values():
 		var stats := treasure.modifiers.map(
 				func(modifier: ModifierDef) -> ModifierDef.Stat: return modifier.stat)
-		if stats.has(ModifierDef.Stat.OUTPUT) and not treasure.fits_into.has(&"learning"):
+		var makes_more := stats.has(ModifierDef.Stat.OUTPUT) \
+				or stats.has(ModifierDef.Stat.WORK_SPEED)
+		if makes_more and not treasure.fits_into.has(&"learning"):
 			check(stats.has(ModifierDef.Stat.CARRIER_LOAD), String(treasure.id))
 
 

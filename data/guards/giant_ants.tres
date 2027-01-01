@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://de0kk378av5bq"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_def"]
+
+[resource]
+script = ExtResource("1_guard_def")
+only_below = true
+strength = 1.0
+id = &"giant_ants"
+display_name = "Giant ants"
+description = "The only ones who kept the place tidy"
+map_color = Color(0.35, 0.2, 0.15, 1)

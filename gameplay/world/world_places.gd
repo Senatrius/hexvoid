@@ -22,17 +22,20 @@ static func scatter(map: WorldMap, places_seed: int, catalog: Catalog) -> void:
 	places._put_all(kinds)
 
 
-## Delves come after everything else, so worlds without any can get them later. Nothing is
-## taken away from there, so explorers leave them alone.
+## Puts all kinds of delves on the map that it doesn't have yet. They come after everything
+## else, so older worlds can get new kinds. Nothing is taken away from there, so explorers
+## leave them alone.
 static func scatter_delves(map: WorldMap, places_seed: int, catalog: Catalog) -> void:
 	var places := WorldPlaces.new()
 	places._map = map
 	places._random.seed = places_seed + 3
+	var there: Array[PlaceDef] = []
 	for region: WorldRegion in map.regions.values():
 		if region.place != null or region.wonder != null:
 			places._taken.append(region.hex)
-	places._put_all(catalog.places.values().filter(
-			func(kind: PlaceDef) -> bool: return kind is DelveDef))
+			there.append(region.place)
+	places._put_all(catalog.places.values().filter(func(kind: PlaceDef) -> bool:
+		return kind is DelveDef and not there.has(kind)))
 	for region: WorldRegion in map.regions.values():
 		if region.get_delve() != null:
 			region.place_left = 0.0
@@ -65,9 +68,12 @@ static func post_guards(map: WorldMap, guards_seed: int, catalog: Catalog) -> vo
 
 
 func _put_all(kinds: Array) -> void:
-	for kind: PlaceDef in kinds:
-		if kind.is_one_near:
-			_put_near(kind)
+	var near := kinds.filter(func(kind: PlaceDef) -> bool: return kind.is_one_near)
+	# Those that may be closest first, or others could push them away from home.
+	near.sort_custom(func(a: PlaceDef, b: PlaceDef) -> bool:
+		return a.min_distance < b.min_distance)
+	for kind: PlaceDef in near:
+		_put_near(kind)
 	for kind: PlaceDef in kinds:
 		_put(kind, kind.count - (1 if kind.is_one_near else 0))
 

@@ -52,12 +52,12 @@ func _add_all() -> void:
 
 
 func _add_growth(tile: TileDef, hex: Vector2i) -> void:
-	if tile.origin == TileDef.Origin.PLANTED and tile.map_model == null:
+	if tile.origin == TileDef.Origin.PLANTED:
 		add(_library.get_plain(LandModels.paving), at(hex), _style.tilled)
 	elif tile.origin in [TileDef.Origin.ROCKS, TileDef.Origin.SANDS] \
 			and _settlement.land.get_gatherers(tile, hex).is_empty():
 		if vary(hex) % 100 < LOOSE_STONES * 100.0:
-			add(_library.get_heaps(vary(hex)), at(hex, some_turn(hex), Vector3.ONE * 0.7),
+			add(_library.get_tile(tile, vary(hex), false), at(hex, some_turn(hex), Vector3.ONE * 0.7),
 					_get_heap_color(tile))
 		return
 	if tile.origin == TileDef.Origin.FORESTS:
@@ -77,8 +77,7 @@ func _get_place(growth: Growth) -> Transform3D:
 	match growth.tile.origin:
 		TileDef.Origin.PLANTED:
 			# Crops stand in rows, all in the same direction.
-			return at(growth.hex, 0.0, Vector3(1.0, lerpf(0.03, 0.2, amount)
-					if growth.tile.map_model == null else lerpf(0.15, 1.0, amount), 1.0))
+			return at(growth.hex, 0.0, Vector3(1.0, lerpf(0.15, 1.0, amount), 1.0))
 		TileDef.Origin.FORESTS:
 			var width := lerpf(0.85, 1.0, amount)
 			return at(growth.hex, some_turn(growth.hex), Vector3(width, lerpf(0.25, 1.0, amount), width))

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TreasureDef" format=3 uid="uid://cwkndq8hk6i9c"]
+
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="1_treasure_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier_d"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_modifier_d")
+stat = 9
+amount = 1.5
+
+[resource]
+script = ExtResource("1_treasure_d")
+fits_into = Array[StringName]([&"gathering"])
+modifiers = Array[ExtResource("2_modifier_d")]([SubResource("Resource_0")])
+effect = "Its carrier takes {percent}% more"
+id = &"bottomless_sack"
+display_name = "Bottomless sack"
+description = "Something else is in there too"
+map_color = Color(0.6, 0.48, 0.34, 1)
+map_symbol = "BS"

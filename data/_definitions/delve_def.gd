@@ -2,6 +2,11 @@ class_name DelveDef extends PlaceDef
 ## A place that goes down floor by floor, without an end. Every floor has somebody on
 ## it. Goods are what one floor holds.
 
+## Saved in data files as numbers, so only add new ones at the end.
+enum Look { MINE, ICE, TOMB, RUINS }
+
+@export var look := Look.MINE
+
 @export_group("Floors")
 @export_range(0.1, 100.0, 0.1) var minutes_per_floor := 4.0
 ## Strength on the first floor, in unarmed explorers, and how many times stronger

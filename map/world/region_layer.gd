@@ -43,10 +43,11 @@ func _add_all() -> void:
 			add(_library.get_plain(LandModels.earth), at(region.hex).translated(
 					Vector3(0, -0.2, 0) if region.kind.is_sea() else Vector3.ZERO))
 		if region.kind.is_sea():
-			add(_library.get_water(), at(region.hex),
+			add(_library.get_plain(LandModels.water), at(region.hex),
 					Color(region.kind.map_color, get_shore_mask(region.hex, _is_shore)))
 			continue
-		add(_library.get_ground(), at(region.hex), region.kind.map_color if region.is_scouted
+		add(_library.get_plain(LandModels.ground), at(region.hex),
+				region.kind.map_color if region.is_scouted
 				else region.kind.map_color.lerp(_style.fog, FOG_STRENGTH))
 		if _world.get_settlement(region.hex) != null:
 			_add_settlement(region)
@@ -202,11 +203,22 @@ static func _get_outpost_model(look: OutpostDef.Look) -> Callable:
 	return WorldModels.outpost
 
 
+static func _get_entrance(look: DelveDef.Look) -> Callable:
+	match look:
+		DelveDef.Look.ICE:
+			return DelveModels.ice_cave
+		DelveDef.Look.TOMB:
+			return DelveModels.tomb
+		DelveDef.Look.RUINS:
+			return DelveModels.overgrown_ruins
+	return DelveModels.mine
+
+
 # In front of what grows there. Relics shine until somebody takes them.
 func _add_place(region: WorldRegion) -> void:
 	var place := at(region.hex).translated_local(Vector3(-0.1, 0, 0.3))
 	if region.get_delve() != null:
-		add(_library.get_plain(WorldModels.mine_entrance), place)
+		add(_library.get_plain(_get_entrance(region.get_delve().look)), place)
 	elif region.place.is_relic():
 		add(_library.get_plain(WorldModels.shrine), place)
 		if region.has_finds():

@@ -72,6 +72,20 @@ func test_its_carrier_can_take_more() -> void:
 	check_equal(stores.get_carrier_load(MINE), 10.0, "others take the same")
 
 
+func test_income_without_workers_can_grow_in_one_building() -> void:
+	_start()
+	var knowledge := game.data.resource(&"knowledge")
+	game.data.building(&"hut").income = game.data.amounts({&"knowledge": 3})
+	game.put(&"hut", Vector2i(1, 0))
+	game.put(&"hut", Vector2i(0, 1))
+	for_farms.fits_into = [&"hut"]
+	for_farms.modifiers = [TestData.modifier(ModifierDef.Stat.STEADY_INCOME, 1.0)]
+	treasures.add(for_farms, game.world)
+	check_near(game.settlement.steady_income.get_per_minute()[knowledge], 6.0, "two huts")
+	treasures.put(for_farms, game.settlement, Vector2i(1, 0), game.world)
+	check_near(game.settlement.steady_income.get_per_minute()[knowledge], 9.0, "one gives twice")
+
+
 func test_it_is_saved_where_it_is() -> void:
 	_start()
 	game.put(&"farm", FARM)
