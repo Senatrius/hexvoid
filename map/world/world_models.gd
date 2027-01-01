@@ -128,6 +128,23 @@ static func ruined_houses() -> ArrayMesh:
 	return model.build()
 
 
+## A dark way down between timbers, with a cart on its rails.
+static func mine_entrance() -> ArrayMesh:
+	var model := LowPoly.new()
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
+	model.crag(Vector3(0, 0, -0.16), 0.42, 0.62, P.DARK_STONE, P.STONE, random, 7)
+	model.box(Vector3(0, 0, 0.14), Vector3(0.28, 0.3, 0.1), P.DARK)
+	for x: float in [-0.17, 0.17]:
+		model.box(Vector3(x, 0, 0.2), Vector3(0.05, 0.34, 0.05), P.WOOD)
+	model.box(Vector3(0, 0.34, 0.2), Vector3(0.44, 0.05, 0.06), P.WOOD)
+	for x: float in [-0.06, 0.06]:
+		model.box(Vector3(x, 0, 0.4), Vector3(0.015, 0.02, 0.36), P.METAL)
+	model.box(Vector3(0, 0.05, 0.42), Vector3(0.18, 0.1, 0.16), P.DARK_WOOD)
+	model.prism(Vector3(0, 0.15, 0.42), 0.07, 0.0, 0.07, 5, Color("dcb24a"))
+	return model.build()
+
+
 ## Steps and two pillars, with room for something in the middle.
 static func shrine() -> ArrayMesh:
 	var model := LowPoly.new()

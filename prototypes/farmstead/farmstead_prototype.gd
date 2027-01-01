@@ -187,7 +187,19 @@ func _connect_world_map() -> void:
 	_world_screen.explorers_called_home.connect(func() -> void:
 		_world.explorers.go_home()
 		_refresh())
-	_world_screen.attack_ordered.connect(func() -> void: _world.explorers.attack())
+	_world_screen.attack_ordered.connect(func(party: Party) -> void: party.attack())
+	_world_screen.retreat_ordered.connect(func(party: Party) -> void:
+		party.go_home()
+		_refresh())
+	_world_screen.delvers_sent.connect(func(people: int, region: WorldRegion) -> void:
+		_after(_world.delves.send(people, region, _world)))
+	_world_screen.delvers_called_home.connect(func() -> void:
+		_world.delves.go_home()
+		_refresh())
+	_world_screen.delve_camp_ordered.connect(func(region: WorldRegion) -> void:
+		_after(_world.delves.build_camp(region, _world)))
+	_world_screen.delve_hold_switched.connect(func(holds: bool) -> void:
+		_world.delves.holds = holds)
 	_world_screen.outpost_built.connect(func(region: WorldRegion) -> void:
 		_after(_world.outposts.build(region, _world)))
 	_world_screen.outpost_improved.connect(func(outpost: Outpost) -> void:
@@ -254,6 +266,12 @@ func _connect_right_panel() -> void:
 		_after(_world.visits.accept(visit, _world)))
 	_building_section.traveller_sent_away.connect(func(visit: Visit) -> void:
 		_world.visits.send_away(visit)
+		_refresh())
+	_building_section.treasure_picked.connect(func(treasure: TreasureDef) -> void:
+		if treasure == null:
+			_world.treasures.take_out(_settlement.region, _selected_hex, _world)
+		else:
+			_world.treasures.put(treasure, _settlement, _selected_hex, _world)
 		_refresh())
 	_building_section.calling_picked.connect(func(calling: CallingDef) -> void:
 		_after(_world.callings.take_up(calling, _settlement)))
@@ -367,6 +385,10 @@ func _show_world(world: World) -> void:
 		_notice_box.show_text("Your explorers stand before %s who guard something. They wait "
 				% region.guard.display_name.to_lower() + "for you. Open the world."))
 	world.explorers.fight_ended.connect(_on_fight_ended)
+	world.delves.returned.connect(_on_delvers_returned)
+	world.delves.waiting_began.connect(func(guardian: GuardDef) -> void:
+		_notice_box.show_text("Your people stand before %s. It will be close, so they wait "
+				% guardian.display_name.to_lower() + "for you. Open the world."))
 	world.megaprojects.finished.connect(_on_megaproject_finished)
 	_world_screen.show_world(world)
 	_world_screen.clear_plan()
@@ -410,6 +432,16 @@ func _on_explorers_returned(finds: Explorers.Finds) -> void:
 		lines.append("They brought a relic! %s: %s." % [relic.display_name, relic.description])
 	if not finds.goods.is_empty():
 		lines.append("They brought %s." % CostText.cost(finds.goods))
+	_notice_box.show_text("\n".join(lines))
+
+
+func _on_delvers_returned(finds: Delves.Finds) -> void:
+	var lines := PackedStringArray(["Your people are back from below."])
+	for treasure in finds.treasures:
+		lines.append("They found: %s. %s." % [treasure.display_name,
+				treasure.describe(_world.treasures.get_level(treasure))])
+	if not finds.treasures.is_empty():
+		lines.append("Click a building to put a treasure in.")
 	_notice_box.show_text("\n".join(lines))
 
 
@@ -728,7 +760,8 @@ func _refresh_right_panel() -> void:
 			else "Discoveries (%d ready)" % discoverable
 	_overview_button.visible = _world.work_manager.is_known(_world)
 	_world_button.visible = _world.scouting.is_map_known()
-	_world_button.text = "World (!)" if _world.explorers.is_waiting else "World"
+	var is_waiting := _world.explorers.is_waiting or _world.delves.is_waiting
+	_world_button.text = "World (!)" if is_waiting else "World"
 	_settlement_picker.refresh(_world)
 
 

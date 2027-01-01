@@ -17,6 +17,7 @@ signal kept_changed(resource: ResourceDef, share: float)
 signal offer_accepted(visit: Visit)
 signal traveller_sent_away(visit: Visit)
 signal calling_picked(calling: CallingDef)
+signal treasure_picked(treasure: TreasureDef)
 signal project_delivered(share: float)
 signal project_given_up
 
@@ -24,6 +25,7 @@ var _description := Label.new()
 var _project := ProjectSection.new()
 var _market := MarketSection.new()
 var _calling := CallingSection.new()
+var _treasure := TreasureSection.new()
 var _staff_row := StepperRow.new()
 var _work_list := WorkList.new()
 var _keep_list := KeepList.new()
@@ -49,6 +51,9 @@ func setup(all_research: Array[ResearchDef], on_bought: Callable) -> void:
 	add_child(_market)
 	_calling.picked.connect(calling_picked.emit)
 	add_child(_calling)
+
+	_treasure.picked.connect(treasure_picked.emit)
+	add_child(_treasure)
 
 	_staff_row.added.connect(worker_added.emit)
 	_staff_row.removed.connect(worker_removed.emit)
@@ -102,6 +107,7 @@ func refresh(world: World, text: HexText, hex: Vector2i, amount: BuyAmount) -> v
 			and not world.callings.get_choices(settlement.region).is_empty()
 	if _calling.visible:
 		_calling.refresh(world)
+	_treasure.refresh(world, building)
 	_refresh_workers(settlement, building)
 	_work_list.refresh(settlement, building)
 	_keep_list.refresh(settlement, building)

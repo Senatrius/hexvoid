@@ -41,6 +41,7 @@ enum Stat {
 	FERTILE, ## Above zero, everything can be planted on any land, and land never slows it.
 	WAGON_SPEED, ## Share added to how fast wagons are.
 	STEADY_INCOME, ## Share added to what comes in without workers.
+	STALLS, ## More travellers who can stay there at the same time.
 }
 
 ## Those where less is better.

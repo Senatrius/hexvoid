@@ -98,6 +98,38 @@ func add_wonder() -> WonderDef:
 	return wonder
 
 
+## A delve with a guardian on every second floor and two treasures: one for farms, one
+## for mines.
+func add_delve() -> DelveDef:
+	var delve := DelveDef.new()
+	delve.id = &"pit"
+	# Put down by hand.
+	delve.min_distance = 40
+	delve.minutes_per_floor = 1.0
+	delve.strength = 1.0
+	delve.strength_growth = 2.0
+	delve.guardian_every = 2
+	delve.goods = amounts({&"ore": 0.1})
+	delve.camp_cost = amounts({&"wood": 10})
+	delve.find_share = 0.0
+	delve.find_share_growth = 0.0
+	for id: StringName in [&"rats", &"giant"]:
+		var guard := GuardDef.new()
+		guard.id = id
+		guard.only_below = true
+		(delve.guards if id == &"rats" else delve.guardians).append(guard)
+	for id: StringName in [&"farm", &"mine"]:
+		var treasure := TreasureDef.new()
+		treasure.id = StringName("%s_charm" % id)
+		treasure.fits_into = [id]
+		treasure.modifiers = [modifier(ModifierDef.Stat.OUTPUT, 0.4)]
+		treasure.effect = "{percent}% more"
+		catalog.add(treasure)
+		delve.treasures.append(treasure)
+	catalog.add(delve)
+	return delve
+
+
 ## A megaproject over two regions. One part takes 10 wood, the other 20 grain.
 func add_megaproject() -> MegaprojectDef:
 	var megaproject := MegaprojectDef.new()

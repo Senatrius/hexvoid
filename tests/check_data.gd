@@ -13,7 +13,8 @@ const GROUPS: Array[StringName] = [&"home", &"gathering", &"production", &"craft
 ## Kinds that players meet in lists, so each has to say what it is for.
 const DESCRIBED: Array[StringName] = [&"ResourceDef", &"BuildingDef", &"DiscoveryDef",
 		&"ResearchDef", &"ProjectDef", &"WonderDef", &"RegionDef", &"SpecialityDef", &"OutpostDef",
-		&"CallingDef", &"PlaceDef", &"LandmarkDef", &"MegaprojectDef"]
+		&"CallingDef", &"PlaceDef", &"LandmarkDef", &"MegaprojectDef",
+		&"DelveDef", &"TreasureDef", &"GuardDef"]
 
 var _problems := 0
 # By kind and id, the file that has it.
@@ -58,6 +59,8 @@ func _check_file(path: String) -> void:
 	# Rules have no id: each kind exists only once.
 	if &"id" in resource:
 		_check_names(path, resource)
+	if &"fits_into" in resource:
+		_targets[path] = resource.get(&"fits_into")
 	if &"modifiers" in resource:
 		_check_modifiers(path, resource)
 	if _get_kind(resource) in DESCRIBED:

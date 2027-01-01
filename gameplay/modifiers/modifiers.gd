@@ -17,6 +17,8 @@ var _speciality: SpecialityDef
 var _calling: CallingDef
 # What those of other settlements are good at, once that counts here too.
 var _shared: Array[ModifierDef] = []
+# By the hex of the building each one is in.
+var _treasures: Dictionary[Vector2i, Bonuses.Entry] = {}
 # Results by stat, then definition, then hex. Forgotten whenever anything changes.
 var _factors: Dictionary[ModifierDef.Stat, Dictionary] = {}
 var _sums: Dictionary[ModifierDef.Stat, Dictionary] = {}
@@ -34,6 +36,14 @@ func _init(bonuses: Bonuses, map: RegionMap = null, speciality: SpecialityDef = 
 ## What the settlement there lives from, see [Callings].
 func set_calling(calling: CallingDef) -> void:
 	_calling = calling
+	_forget()
+
+
+## What treasures do for single buildings, see [Treasures].
+func set_treasures(by_hex: Dictionary[Vector2i, Bonuses.Entry]) -> void:
+	if by_hex.is_empty() and _treasures.is_empty():
+		return
+	_treasures = by_hex
 	_forget()
 
 
@@ -108,6 +118,10 @@ func _get_sums_by_source(stat: ModifierDef.Stat, def: DataDef, hex: Vector2i) ->
 				+ (0.0 if _calling == null else _add_up(_calling.modifiers, stat, def, hex)))
 	if hex != RegionMap.NOWHERE:
 		sums.append(_get_strongest_landmark(stat, def, hex))
+	# Fields and forests next to it have other hexes, so only the building gets anything.
+	if _treasures.has(hex):
+		var treasure := _treasures[hex]
+		sums.append(treasure.times * _add_up(treasure.modifiers, stat, def, hex))
 	return sums
 
 

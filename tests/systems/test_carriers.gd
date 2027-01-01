@@ -97,7 +97,7 @@ func test_research_makes_loads_bigger() -> void:
 			[TestData.modifier(ModifierDef.Stat.CARRIER_LOAD, 0.5),
 			TestData.modifier(ModifierDef.Stat.CARRIER_SPEED, 1.0)])
 	game.put(&"mine", MINE)
-	check_equal(stores.get_carrier_load(), 15.0, "10 x 1.5")
+	check_equal(stores.get_carrier_load(MINE), 15.0, "10 x 1.5")
 	check_near(game.settlement.ways.get_way_to_camp(MINE).seconds, 2.75,
 			"twice as fast: 4 steps, one through a field, one into the paved camp", 0.3)
 

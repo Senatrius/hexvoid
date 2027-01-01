@@ -24,6 +24,7 @@ var guards: Dictionary[StringName, GuardDef] = {}
 var outposts: Dictionary[StringName, OutpostDef] = {}
 var callings: Dictionary[StringName, CallingDef] = {}
 var megaprojects: Dictionary[StringName, MegaprojectDef] = {}
+var treasures: Dictionary[StringName, TreasureDef] = {}
 
 
 static func load_all() -> Catalog:
@@ -84,7 +85,7 @@ func add(def: DataDef) -> void:
 			[RegionDef, regions],
 			[SpecialityDef, specialities], [PlaceDef, places],
 			[GuardDef, guards], [OutpostDef, outposts], [CallingDef, callings],
-			[MegaprojectDef, megaprojects]]:
+			[MegaprojectDef, megaprojects], [TreasureDef, treasures]]:
 		if is_instance_of(def, kind[0]):
 			kind[1][def.id] = def
 			# A wonder is a project too, but not one that can be started anywhere.

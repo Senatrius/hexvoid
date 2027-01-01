@@ -9,7 +9,7 @@ enum Source { RESEARCH, DISCOVERY, BLESSING, SKY, PROJECT, LAND, RELIC, WONDER,
 
 class Entry:
 	var modifiers: Array[ModifierDef] = []
-	var times := 1
+	var times := 1.0
 
 # By source, then by the id of whatever gives them.
 var _entries: Dictionary[Source, Dictionary] = {}

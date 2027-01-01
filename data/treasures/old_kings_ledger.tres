@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TreasureDef" format=3 uid="uid://bhj8788r9j78g"]
+
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="1_treasure_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier_d"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_modifier_d")
+stat = 36
+amount = 2.0
+
+[resource]
+script = ExtResource("1_treasure_d")
+fits_into = Array[StringName]([&"market", &"inn"])
+modifiers = Array[ExtResource("2_modifier_d")]([SubResource("Resource_0")])
+level_share = 0.5
+effect = "Room for {count} more travellers"
+id = &"old_kings_ledger"
+display_name = "Old king's ledger"
+description = "Every traveller wants to be in it"
+map_color = Color(0.5, 0.4, 0.65, 1)
+map_symbol = "KL"

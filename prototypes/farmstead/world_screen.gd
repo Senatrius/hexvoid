@@ -12,7 +12,12 @@ signal route_closed(route: TradeRoute)
 signal explorers_sent(count: int, region: WorldRegion)
 signal explorers_redirected(region: WorldRegion)
 signal explorers_called_home
-signal attack_ordered
+signal delvers_sent(people: int, region: WorldRegion)
+signal delvers_called_home
+signal delve_camp_ordered(region: WorldRegion)
+signal delve_hold_switched(holds: bool)
+signal attack_ordered(party: Party)
+signal retreat_ordered(party: Party)
 signal outpost_built(region: WorldRegion)
 signal outpost_improved(outpost: Outpost)
 signal outpost_redirected(outpost: Outpost)
@@ -31,6 +36,7 @@ const EXPEDITION_TAB := 1
 const EXPLORER_TAB := 2
 const OUTPOST_TAB := 3
 const MEGAPROJECT_TAB := 4
+const DELVE_TAB := 5
 
 var _world: World
 var _view: WorldMapView
@@ -45,6 +51,7 @@ var _trade_box := TradeBox.new()
 var _explorer_box := ExplorerBox.new()
 var _outpost_box := OutpostBox.new()
 var _megaproject_box := MegaprojectBox.new()
+var _delve_box := DelveBox.new()
 var _fight_box := FightBox.new()
 var _tabs := TabContainer.new()
 var _back_button := Button.new()
@@ -92,7 +99,11 @@ func setup(view: WorldMapView) -> void:
 	_megaproject_box.wagon_removed.connect(supply_wagon_removed.emit)
 	_megaproject_box.share_picked.connect(supply_share_picked.emit)
 	_fight_box.attack_pressed.connect(attack_ordered.emit)
-	_fight_box.home_pressed.connect(explorers_called_home.emit)
+	_fight_box.home_pressed.connect(retreat_ordered.emit)
+	_delve_box.sent.connect(delvers_sent.emit)
+	_delve_box.called_home.connect(delvers_called_home.emit)
+	_delve_box.camp_ordered.connect(delve_camp_ordered.emit)
+	_delve_box.hold_switched.connect(delve_hold_switched.emit)
 	_fight_box.mouse_entered.connect(_view.clear_hover)
 	_fight_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_fight_box.offset_left = -(FightBox.WIDTH + PANEL_WIDTH) * 0.5
@@ -114,11 +125,13 @@ func setup(view: WorldMapView) -> void:
 	_tabs.add_child(_explorer_box)
 	_tabs.add_child(_outpost_box)
 	_tabs.add_child(_megaproject_box)
+	_tabs.add_child(_delve_box)
 	_tabs.set_tab_title(TRADE_TAB, "Trade")
 	_tabs.set_tab_title(EXPEDITION_TAB, "Settle")
 	_tabs.set_tab_title(EXPLORER_TAB, "Explore")
 	_tabs.set_tab_title(OUTPOST_TAB, "Outpost")
 	_tabs.set_tab_title(MEGAPROJECT_TAB, "Build")
+	_tabs.set_tab_title(DELVE_TAB, "Delve")
 	_send_button.pressed.connect(func() -> void: scouts_sent.emit(_selected))
 	for label: Label in [_details_label, _status_label]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -154,6 +167,9 @@ func show_world(world: World) -> void:
 
 func select(region: WorldRegion) -> void:
 	_selected = region
+	if region.is_scouted and region.get_delve() != null \
+			and _world.delves.is_known(_world.discoveries):
+		_tabs.current_tab = DELVE_TAB
 	_view.selected_hex = region.hex
 	refresh(_world)
 
@@ -222,12 +238,14 @@ func _refresh_tabs() -> void:
 	var has_outposts := _world.outposts.is_known() and (_selected == null
 			or _world.get_settlement(_selected.hex) == null)
 	var can_build := _world.megaprojects.is_known()
+	var can_delve := _world.delves.is_known(_world.discoveries)
 	_tabs.visible = can_trade or can_go or can_explore or has_outposts or can_build
 	_tabs.set_tab_hidden(TRADE_TAB, not can_trade)
 	_tabs.set_tab_hidden(EXPEDITION_TAB, not can_go)
 	_tabs.set_tab_hidden(EXPLORER_TAB, not can_explore)
 	_tabs.set_tab_hidden(OUTPOST_TAB, not has_outposts)
 	_tabs.set_tab_hidden(MEGAPROJECT_TAB, not can_build)
+	_tabs.set_tab_hidden(DELVE_TAB, not can_delve)
 	# None is chosen after both were hidden.
 	if _tabs.visible and _tabs.current_tab == -1:
 		_tabs.current_tab = EXPLORER_TAB if can_explore \
@@ -242,6 +260,8 @@ func _refresh_tabs() -> void:
 		_outpost_box.refresh(_world, _selected)
 	if can_build:
 		_megaproject_box.refresh(_world, _selected)
+	if can_delve:
+		_delve_box.refresh(_world, _selected)
 
 
 # What to say when no scouts can be sent. [param has_target] means they could leave for

@@ -205,7 +205,9 @@ static func _get_outpost_model(look: OutpostDef.Look) -> Callable:
 # In front of what grows there. Relics shine until somebody takes them.
 func _add_place(region: WorldRegion) -> void:
 	var place := at(region.hex).translated_local(Vector3(-0.1, 0, 0.3))
-	if region.place.is_relic():
+	if region.get_delve() != null:
+		add(_library.get_plain(WorldModels.mine_entrance), place)
+	elif region.place.is_relic():
 		add(_library.get_plain(WorldModels.shrine), place)
 		if region.has_finds():
 			add(_library.get_plain(PlaceModels.star_piece),

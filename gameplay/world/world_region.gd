@@ -33,6 +33,11 @@ func get_title() -> String:
 	return kind.display_name if display_name.is_empty() else display_name
 
 
+## A place that goes down floor by floor, or null.
+func get_delve() -> DelveDef:
+	return place as DelveDef
+
+
 func has_finds() -> bool:
 	return place != null and place_left > 0.0
 

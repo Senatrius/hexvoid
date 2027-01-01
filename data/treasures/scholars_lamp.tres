@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TreasureDef" format=3 uid="uid://b7ae9q0uop9xu"]
+
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="1_treasure_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier_d"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_modifier_d")
+stat = 23
+amount = 0.5
+
+[resource]
+script = ExtResource("1_treasure_d")
+fits_into = Array[StringName]([&"learning"])
+modifiers = Array[ExtResource("2_modifier_d")]([SubResource("Resource_0")])
+level_share = 0.25
+effect = "Teaches {percent}% more"
+id = &"scholars_lamp"
+display_name = "Scholar's lamp"
+description = "It burns brighter the later it gets"
+map_color = Color(0.95, 0.85, 0.55, 1)
+map_symbol = "SL"

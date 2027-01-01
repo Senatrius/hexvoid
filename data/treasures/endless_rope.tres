@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TreasureDef" format=3 uid="uid://cdxr08caub4oj"]
+
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="1_treasure_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier_d"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_modifier_d")
+stat = 4
+amount = 1.0
+
+[resource]
+script = ExtResource("1_treasure_d")
+fits_into = Array[StringName]([&"lumber_yard", &"foresters_lodge", &"hunting_cabin", &"ranch", &"stables", &"quarry", &"great_quarry", &"sand_pit"])
+modifiers = Array[ExtResource("2_modifier_d")]([SubResource("Resource_0")])
+level_share = 0.5
+effect = "Workers go further out. More hexes of reach: {count}"
+id = &"endless_rope"
+display_name = "Endless rope"
+description = "Nobody has found its other end"
+map_color = Color(0.75, 0.65, 0.45, 1)
+map_symbol = "ER"

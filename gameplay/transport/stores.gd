@@ -14,13 +14,14 @@ func _init(buildings: Buildings, modifiers: Modifiers, rules: TransportRules) ->
 	buildings.removed.connect(_on_building_removed)
 
 
-## Most that one carrier takes. Stores hold a few loads.
-func get_carrier_load() -> float:
-	return roundf(_rules.carrier_load * _modifiers.get_factor(ModifierDef.Stat.CARRIER_LOAD))
+## Most that the carrier of the building there takes. Stores hold a few loads.
+func get_carrier_load(hex: Vector2i) -> float:
+	return roundf(_rules.carrier_load
+			* _modifiers.get_factor(ModifierDef.Stat.CARRIER_LOAD, null, hex))
 
 
-func get_capacity() -> float:
-	return get_carrier_load() * _rules.store_loads
+func get_capacity(hex: Vector2i) -> float:
+	return get_carrier_load(hex) * _rules.store_loads
 
 
 ## Everything on a hex. Changing it changes the store.
@@ -40,7 +41,7 @@ func get_total(hex: Vector2i) -> float:
 
 ## Whether workers can go on. The last batch may go a little over.
 func has_room(hex: Vector2i) -> bool:
-	return get_total(hex) < get_capacity()
+	return get_total(hex) < get_capacity(hex)
 
 
 func add(hex: Vector2i, amounts: Dictionary[ResourceDef, float]) -> void:

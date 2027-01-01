@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://dy84864yyh53s"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_def"]
+
+[resource]
+script = ExtResource("1_guard_def")
+look = 1
+only_below = true
+strength = 1.1
+id = &"blind_diggers"
+display_name = "Blind diggers"
+description = "They never stopped digging, and forgot what for"
+map_color = Color(0.6, 0.55, 0.5, 1)

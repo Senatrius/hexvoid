@@ -135,6 +135,34 @@ func test_every_wonder_lies_somewhere_in_every_world() -> void:
 		check(nearest <= WorldWonders.NEAR, "one is close to home")
 
 
+func test_every_world_has_delves_and_one_is_near() -> void:
+	for world_seed in 10:
+		var map := WorldMap.generate(world_seed, catalog)
+		var way_home := map.get_land_distances(World.HOME)
+		var nearest := 1000
+		for region: WorldRegion in map.regions.values():
+			if region.get_delve() != null:
+				nearest = mini(nearest, way_home.get(region.hex, 1000))
+				check(region.wonder == null and not region.has_finds(), "nothing else there")
+		check(nearest <= 8, "one is %d steps away, seed %d" % [nearest, world_seed])
+
+
+func test_every_treasure_says_what_it_does() -> void:
+	for treasure: TreasureDef in catalog.treasures.values():
+		check(not treasure.describe(1).contains("{"), "%s has a number" % treasure.id)
+		check(treasure.describe(6) != treasure.describe(1), "%s grows" % treasure.id)
+		check(catalog.buildings.values().any(treasure.fits), "%s fits somewhere" % treasure.id)
+
+
+## Otherwise a carrier that is busy already would leave all of it lying there.
+func test_treasures_that_make_more_also_carry_more() -> void:
+	for treasure: TreasureDef in catalog.treasures.values():
+		var stats := treasure.modifiers.map(
+				func(modifier: ModifierDef) -> ModifierDef.Stat: return modifier.stat)
+		if stats.has(ModifierDef.Stat.OUTPUT) and not treasure.fits_into.has(&"learning"):
+			check(stats.has(ModifierDef.Stat.CARRIER_LOAD), String(treasure.id))
+
+
 ## Two kinds in one region would hide one of them. What home can make needs no outpost.
 func test_every_region_has_at_most_one_kind_of_outpost() -> void:
 	var taken: Array[RegionDef] = []

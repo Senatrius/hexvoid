@@ -1,4 +1,4 @@
-class_name Explorers extends RefCounted
+class_name Explorers extends Party
 ## A party that travels into the unknown and brings home what it finds. It goes from
 ## region to region, sees what lies around, looks into every place it passes and uses
 ## up its rations, faster where the land is harsh. It always keeps enough to get home,
@@ -31,8 +31,6 @@ class Finds:
 	func is_empty() -> bool:
 		return goods.is_empty() and relics.is_empty()
 
-## How many are out. 0 while nobody is.
-var count := 0
 var home: Vector2i
 var position: Vector2i
 ## The regions still ahead, the next one first.
@@ -47,13 +45,6 @@ var looks_around := true
 ## How much they can still carry, in shares of a whole place.
 var room := 0.0
 var finds := Finds.new()
-## Weapons they carry and armour they wear.
-var arms: Dictionary[ResourceDef, float] = {}
-## From 1.0 down. Hurt explorers are weaker.
-var health := 1.0
-## Null unless they are in one.
-var fight: Fight
-var is_waiting := false
 ## Rations they were given at outposts. Those aren't theirs to take home.
 var given_rations := 0.0
 
@@ -64,9 +55,6 @@ var _discoveries: Discoveries
 var _scouting: Scouting
 var _outposts: Outposts
 var _bonuses: Bonuses
-var _modifiers: Modifiers
-# Weapons, then armour. Everyone takes one of each, the best first.
-var _gear: Array[Array] = []
 
 
 func _init(map: WorldMap, rules: ExplorerRules, world_rules: WorldRules,
@@ -88,10 +76,6 @@ func is_known() -> bool:
 			and _scouting.is_gate_open()
 
 
-func is_out() -> bool:
-	return count > 0
-
-
 # --- Planning ---
 
 ## How many rations everyone has when they leave.
@@ -102,33 +86,6 @@ func get_full_rations() -> float:
 func get_cost(explorers: int) -> Dictionary[ResourceDef, float]:
 	return Amounts.rounded_up(
 			Amounts.times(_rules.ration_cost, get_full_rations() * explorers))
-
-
-## The best weapons and armour there are for so many people. They bring them back.
-func pick_arms(explorers: int, storage: CampStorage) -> Dictionary[ResourceDef, float]:
-	var picked: Dictionary[ResourceDef, float] = {}
-	for kind: Array[ResourceDef] in _gear:
-		var without := float(explorers)
-		for item in kind:
-			var taken := minf(without, floorf(storage.get_amount(item.id)))
-			if taken > 0.0:
-				picked[item] = taken
-				without -= taken
-	return picked
-
-
-## Compared to one unarmed explorer.
-func get_strength(explorers: int, with_arms: Dictionary[ResourceDef, float]) -> float:
-	var strength := float(explorers)
-	for item in with_arms:
-		var gain := item.armour_strength if item.is_armour() else item.arms_strength - 1.0
-		strength += with_arms[item] * gain
-	return strength * _modifiers.get_factor(ModifierDef.Stat.STRENGTH)
-
-
-## Of those who are out, as they are now.
-func get_party_strength() -> float:
-	return get_strength(count, arms) * health
 
 
 ## Rations it takes to go somewhere and on from there to where they are safe, at home
@@ -198,10 +155,17 @@ func go_home() -> void:
 	_set_way(_get_way_home())
 
 
-## Fights the guards they are waiting for, however it may end.
 func attack() -> void:
 	if is_waiting:
 		_begin_fight(_map.get_region(position))
+
+
+func get_opponent() -> GuardDef:
+	return _map.get_region(position).guard if is_out() else null
+
+
+func get_opponent_strength() -> float:
+	return _map.get_region(position).guard_strength
 
 
 # --- On the way ---

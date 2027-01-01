@@ -14,15 +14,28 @@ static func scatter(map: WorldMap, places_seed: int, catalog: Catalog) -> void:
 	var places := WorldPlaces.new()
 	places._map = map
 	places._random.seed = places_seed
-	var kinds := catalog.places.values()
+	var kinds := catalog.places.values().filter(
+			func(kind: PlaceDef) -> bool: return not kind is DelveDef)
 	# The pickiest first, or the others could take up the few spots they have.
 	kinds.sort_custom(func(a: PlaceDef, b: PlaceDef) -> bool:
 		return a.is_relic() and not b.is_relic())
-	for kind: PlaceDef in kinds:
-		if kind.is_one_near:
-			places._put_near(kind)
-	for kind: PlaceDef in kinds:
-		places._put(kind, kind.count - (1 if kind.is_one_near else 0))
+	places._put_all(kinds)
+
+
+## Delves come after everything else, so worlds without any can get them later. Nothing is
+## taken away from there, so explorers leave them alone.
+static func scatter_delves(map: WorldMap, places_seed: int, catalog: Catalog) -> void:
+	var places := WorldPlaces.new()
+	places._map = map
+	places._random.seed = places_seed + 3
+	for region: WorldRegion in map.regions.values():
+		if region.place != null or region.wonder != null:
+			places._taken.append(region.hex)
+	places._put_all(catalog.places.values().filter(
+			func(kind: PlaceDef) -> bool: return kind is DelveDef))
+	for region: WorldRegion in map.regions.values():
+		if region.get_delve() != null:
+			region.place_left = 0.0
 
 
 ## Decides which places are guarded, and by whom. The further from home, the stronger
@@ -42,13 +55,21 @@ static func post_guards(map: WorldMap, guards_seed: int, catalog: Catalog) -> vo
 				or (region.place.is_one_near and way_home.get(region.hex, -1) == nearest):
 			continue
 		var kinds := catalog.guards.values().filter(func(guard: GuardDef) -> bool:
-			return guard.guards_relics == region.place.is_relic() \
+			return not guard.only_below and guard.guards_relics == region.place.is_relic() \
 					and (guard.regions.is_empty() or guard.regions.has(region.kind)))
 		if kinds.is_empty():
 			continue
 		region.guard = kinds[random.randi_range(0, kinds.size() - 1)]
 		region.guard_strength = roundf(rules.guard_strength * region.guard.strength
 				* pow(rules.guard_growth, HexMath.distance(region.hex, World.HOME)))
+
+
+func _put_all(kinds: Array) -> void:
+	for kind: PlaceDef in kinds:
+		if kind.is_one_near:
+			_put_near(kind)
+	for kind: PlaceDef in kinds:
+		_put(kind, kind.count - (1 if kind.is_one_near else 0))
 
 
 func _put(kind: PlaceDef, count: int) -> void:

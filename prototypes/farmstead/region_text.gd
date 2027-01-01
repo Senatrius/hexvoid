@@ -21,7 +21,7 @@ static func describe(region: WorldRegion, is_settled := false, is_restored := fa
 		lines.append(region.kind.description + ".")
 	if region.kind.is_sea():
 		return "\n".join(lines)
-	if region.has_finds() and not region.is_scouted:
+	if (region.has_finds() or region.get_delve() != null) and not region.is_scouted:
 		lines.append("Something is there. Explorers could find out what it is.")
 	if region.wonder != null and not region.is_scouted:
 		lines.append("Something great stands there. Scouts could find out what it is.")
@@ -62,6 +62,8 @@ static func describe_callings(world: World, region: WorldRegion) -> String:
 
 
 static func _describe_place(region: WorldRegion) -> String:
+	if region.get_delve() != null:
+		return "%s: %s" % [region.place.display_name, region.place.description]
 	if not region.has_finds():
 		return region.place.display_name + ". Nothing is left there."
 	var text := "%s: %s" % [region.place.display_name, region.place.description]

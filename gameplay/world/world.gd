@@ -32,6 +32,8 @@ var union := WorldUnion.new()
 var callings: Callings
 var outposts: Outposts
 var explorers: Explorers
+var delves: Delves
+var treasures := Treasures.new()
 ## Those that have been brought home.
 var relics: Array[PlaceDef] = []
 var settlements: Array[Settlement] = []
@@ -69,6 +71,7 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 			callings, catalog.outposts.values())
 	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
 			scouting, outposts, bonuses, modifiers, [catalog.get_weapons(), catalog.get_armour()])
+	delves = Delves.new(map, explorers, scouting, modifiers, catalog)
 
 
 ## [param world_seed] decides what lies beyond the first settlement.
@@ -129,6 +132,8 @@ func tick(delta: float) -> void:
 	union.update(self)
 	outposts.tick(self, delta)
 	explorers.tick(self, delta)
+	delves.tick(self, delta)
+	treasures.check_buildings(self)
 	for settlement in settlements:
 		settlement.tick(delta)
 	work_manager.tick(self, delta)
@@ -156,6 +161,7 @@ func pass_time(seconds: float) -> void:
 		union.update(self)
 		outposts.tick(self, seconds / pieces)
 		explorers.tick(self, seconds / pieces)
+		delves.tick(self, seconds / pieces)
 
 
 func to_save_data() -> Dictionary:
@@ -175,6 +181,8 @@ func to_save_data() -> Dictionary:
 		"callings": callings.to_save_data(),
 		"outposts": outposts.to_save_data(),
 		"explorers": explorers.to_save_data(),
+		"delves": delves.to_save_data(),
+		"treasures": treasures.to_save_data(),
 		"relics": relics.map(func(relic: PlaceDef) -> String: return String(relic.id)),
 		"current": current.region,
 		"settlements": settlements.map(func(settlement: Settlement) -> Dictionary:
@@ -200,6 +208,7 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 	world.megaprojects.load_save_data(data.get("megaprojects", {}), all_data)
 	world.outposts.load_save_data(data.get("outposts", {}), all_data)
 	world.explorers.load_save_data(data.get("explorers", {}), all_data)
+	world.delves.load_save_data(data.get("delves", {}))
 	for id: String in data.get("relics", []):
 		if all_data.places.has(StringName(id)):
 			world.relics.append(all_data.places[StringName(id)])
@@ -210,6 +219,7 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 				.load_save_data(saved, all_data)
 	world.callings.load_save_data(data.get("callings", {}), world.settlements, all_data)
 	world.union.update(world)
+	world.treasures.load_save_data(data.get("treasures", {}), world)
 	var looked_at := world.get_settlement(data.get("current", HOME))
 	if looked_at != null:
 		world.current = looked_at

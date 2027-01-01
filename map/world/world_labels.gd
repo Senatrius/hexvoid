@@ -41,12 +41,18 @@ func _draw_all() -> void:
 			_draw_label(outpost.hex, outpost.definition.display_name,
 					outpost.journey.get_progress())
 	for region: WorldRegion in _world.map.regions.values():
-		if region.is_seen and region.has_finds() and _world.get_settlement(region.hex) == null \
-				and _world.outposts.get_at(region.hex) == null:
+		if region.is_seen and region.has_finds() and _is_free(region):
 			_draw_label(region.hex, _name_place(region))
+		elif region.is_seen and region.get_delve() != null and _is_free(region):
+			_draw_label(region.hex, region.place.display_name if region.is_scouted else "?")
 		elif region.is_seen and region.wonder != null \
 				and _world.get_settlement(region.hex) == null:
 			_draw_label(region.hex, region.wonder.display_name if region.is_scouted else "?")
+
+
+# Settlements and outposts have a label already.
+func _is_free(region: WorldRegion) -> bool:
+	return _world.get_settlement(region.hex) == null and _world.outposts.get_at(region.hex) == null
 
 
 func _name_place(region: WorldRegion) -> String:

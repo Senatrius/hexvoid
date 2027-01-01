@@ -9,5 +9,7 @@ enum Look { BEASTS, PEOPLE }
 @export var regions: Array[RegionDef] = []
 ## Only at relics, and nobody else is there.
 @export var guards_relics := false
+## Never on the map of the world, only on the floors of a [DelveDef].
+@export var only_below := false
 ## Compared to others at the same distance from home.
 @export_range(0.1, 10.0, 0.05) var strength := 1.0

@@ -70,7 +70,7 @@ func _get_traffic() -> Traffic:
 			continue
 		var hexes := _settlement.ways.get_way_to_camp(building.position).hexes
 		var trips := minf(_get_made_per_second(building), _get_carried_per_second(building)) \
-				/ _settlement.stores.get_carrier_load()
+				/ _settlement.stores.get_carrier_load(building.position)
 		traffic.add_way(hexes, _settlement.buildings, 2.0 * trips)
 	return traffic
 

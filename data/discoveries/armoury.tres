@@ -17,5 +17,5 @@ ExtResource("5_iron_bar"): 45000.0
 })
 id = &"armoury"
 display_name = "Armoury"
-description = "Weapons for explorers, to win places that others keep to themselves"
+description = "Weapons for explorers, to win places that others keep to themselves, and to go down into old mines for treasures"
 discovery_req = Array[ExtResource("1_discover")]([ExtResource("6_wayfarin")])

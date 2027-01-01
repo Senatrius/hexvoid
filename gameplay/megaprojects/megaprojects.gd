@@ -106,7 +106,7 @@ func get_obstacle(definition: MegaprojectDef, at: Vector2i, world: World) -> Obs
 		# What is there would be gone for good.
 		if _map.built_over.has(hex) or world.get_settlement(hex) != null \
 				or world.outposts.get_at(hex) != null or world.expeditions.is_heading_for(hex) \
-				or region.has_finds() or region.wonder != null:
+				or region.has_finds() or region.wonder != null or region.get_delve() != null:
 			return Obstacle.TAKEN
 	if definition.only_by_sea and not definition.get_regions(at).any(_map.is_by_sea):
 		return Obstacle.INLAND
@@ -268,6 +268,9 @@ func _begin(site: MegaprojectSite) -> void:
 func _cover(definition: MegaprojectDef, at: Vector2i) -> void:
 	for hex in definition.get_regions(at):
 		_map.built_over[hex] = true
+		# In worlds that got delves after this was built.
+		if _map.get_region(hex) != null and _map.get_region(hex).get_delve() != null:
+			_map.get_region(hex).place = null
 
 
 # What the site still needs, without what is in yards or on the way already.

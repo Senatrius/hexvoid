@@ -80,7 +80,9 @@ func tick(world: World, delta: float) -> void:
 static func get_stall_count(world: World) -> int:
 	var count := 0
 	for building in world.current.buildings.get_all():
-		count += building.definition.stalls
+		if building.definition.stalls > 0:
+			count += building.definition.stalls + roundi(world.current.modifiers.get_sum(
+					ModifierDef.Stat.STALLS, building.definition, building.position))
 	for site in world.projects.get_sites_in(world.current.region):
 		if has_stalls(site):
 			count += (site.definition as WonderDef).stalls

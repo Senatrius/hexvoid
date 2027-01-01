@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://brn3121hn14su"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_def"]
+
+[resource]
+script = ExtResource("1_guard_def")
+only_below = true
+strength = 0.9
+id = &"giant_bats"
+display_name = "Giant bats"
+description = "Thousands of them, all at once"
+map_color = Color(0.3, 0.26, 0.34, 1)

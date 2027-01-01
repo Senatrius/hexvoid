@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TreasureDef" format=3 uid="uid://dpysirooyeesi"]
+
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="1_treasure_d"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier_d"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_modifier_d")
+stat = 25
+amount = 0.15
+
+[resource]
+script = ExtResource("1_treasure_d")
+fits_into = Array[StringName]([&"mines", &"deep_mine"])
+modifiers = Array[ExtResource("2_modifier_d")]([SubResource("Resource_0")])
+level_share = 0.25
+effect = "{percent}% of what it digs comes with gold or silver ore on top"
+id = &"lucky_coin"
+display_name = "Miner's lucky coin"
+description = "Always lands on its edge"
+map_color = Color(0.85, 0.72, 0.3, 1)
+map_symbol = "LC"

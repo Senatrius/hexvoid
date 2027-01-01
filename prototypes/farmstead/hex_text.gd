@@ -225,7 +225,7 @@ func _describe_carrier(hex: Vector2i) -> String:
 	var text := "Carrier: %.1f s to the camp, up to %s per minute\nWaiting: %s of %s" % [
 			way.seconds, CostText.amount(carried),
 			CostText.amount(_settlement.stores.get_total(hex)),
-			CostText.amount(_settlement.stores.get_capacity())]
+			CostText.amount(_settlement.stores.get_capacity(hex))]
 	var made := Amounts.total(
 			_settlement.goods.get_output_per_minute(_settlement.buildings.get_at(hex)))
 	if made > carried:

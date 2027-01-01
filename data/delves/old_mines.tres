@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="DelveDef" format=3 uid="uid://btvuadbdsesde"]
+
+[ext_resource type="Script" uid="uid://u45gry0sy27y" path="res://data/_definitions/delve_def.gd" id="1_delve_def"]
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="2_guard_def"]
+[ext_resource type="Script" uid="uid://dnnjc1bsf6nia" path="res://data/_definitions/region_def.gd" id="3_region_def"]
+[ext_resource type="Script" uid="uid://tauuq7tnsnb1" path="res://data/_definitions/treasure_def.gd" id="4_treasure_d"]
+[ext_resource type="Resource" uid="uid://brn3121hn14su" path="res://data/guards/giant_bats.tres" id="5_giant_bats"]
+[ext_resource type="Resource" uid="uid://d7kfjbgqycb6f" path="res://data/guards/cave_spiders.tres" id="6_cave_spide"]
+[ext_resource type="Resource" uid="uid://dy84864yyh53s" path="res://data/guards/blind_diggers.tres" id="7_blind_digg"]
+[ext_resource type="Resource" uid="uid://bfb19wcn5f090" path="res://data/guards/ore_giant.tres" id="8_ore_giant"]
+[ext_resource type="Resource" uid="uid://bv0wu13sr62x0" path="res://data/guards/deep_worm.tres" id="9_deep_worm"]
+[ext_resource type="Resource" uid="uid://bq58yyfpg8p8o" path="res://data/resources/lamp.tres" id="10_lamp"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="11_resource_d"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="12_planks"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="13_iron_bar"]
+[ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="14_bread"]
+[ext_resource type="Resource" uid="uid://byyfrqmbs7mil" path="res://data/treasures/golden_sickle.tres" id="15_golden_sic"]
+[ext_resource type="Resource" uid="uid://bdfbli5wyw6du" path="res://data/treasures/singing_pick.tres" id="16_singing_pi"]
+[ext_resource type="Resource" uid="uid://b1s1tix2byjw2" path="res://data/treasures/ember_heart.tres" id="17_ember_hear"]
+[ext_resource type="Resource" uid="uid://byhpcn5xaow09" path="res://data/treasures/masters_hammer.tres" id="18_masters_ha"]
+[ext_resource type="Resource" uid="uid://cdxr08caub4oj" path="res://data/treasures/endless_rope.tres" id="19_endless_ro"]
+[ext_resource type="Resource" uid="uid://dac20gcg5uh86" path="res://data/treasures/everwarm_stone.tres" id="20_everwarm_s"]
+[ext_resource type="Resource" uid="uid://bhj8788r9j78g" path="res://data/treasures/old_kings_ledger.tres" id="21_old_kings_"]
+[ext_resource type="Resource" uid="uid://b7ae9q0uop9xu" path="res://data/treasures/scholars_lamp.tres" id="22_scholars_l"]
+[ext_resource type="Resource" uid="uid://dpysirooyeesi" path="res://data/treasures/lucky_coin.tres" id="23_lucky_coin"]
+[ext_resource type="Resource" uid="uid://bpso7hyl040fa" path="res://data/regions/mountains.tres" id="24_mountains"]
+[ext_resource type="Resource" uid="uid://lmsc6yosdjif" path="res://data/regions/cold.tres" id="25_cold"]
+[ext_resource type="Resource" uid="uid://b7dkrqmp4fram" path="res://data/regions/temperate.tres" id="26_temperate"]
+[ext_resource type="Resource" uid="uid://k8cd7iyfhw02" path="res://data/regions/hot.tres" id="27_hot"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="28_gold_bar"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="29_silver_bar"]
+[ext_resource type="Resource" uid="uid://b6qrwp0at8303" path="res://data/resources/star_iron.tres" id="30_star_iron"]
+[ext_resource type="Resource" uid="uid://ckykissnynnle" path="res://data/resources/coal.tres" id="31_coal"]
+
+[resource]
+script = ExtResource("1_delve_def")
+guards = Array[ExtResource("2_guard_def")]([ExtResource("5_giant_bats"), ExtResource("6_cave_spide"), ExtResource("7_blind_digg")])
+guardians = Array[ExtResource("2_guard_def")]([ExtResource("8_ore_giant"), ExtResource("9_deep_worm")])
+supply = ExtResource("10_lamp")
+supply_per_floor = 10.0
+camp_cost = Dictionary[ExtResource("11_resource_d"), float]({
+ExtResource("12_planks"): 40000.0,
+ExtResource("13_iron_bar"): 15000.0,
+ExtResource("14_bread"): 20000.0
+})
+treasures = Array[ExtResource("4_treasure_d")]([ExtResource("15_golden_sic"), ExtResource("16_singing_pi"), ExtResource("17_ember_hear"), ExtResource("18_masters_ha"), ExtResource("19_endless_ro"), ExtResource("20_everwarm_s"), ExtResource("21_old_kings_"), ExtResource("22_scholars_l"), ExtResource("23_lucky_coin")])
+regions = Array[ExtResource("3_region_def")]([ExtResource("24_mountains"), ExtResource("25_cold"), ExtResource("26_temperate"), ExtResource("27_hot")])
+count = 4
+is_one_near = true
+goods = Dictionary[ExtResource("11_resource_d"), float]({
+ExtResource("28_gold_bar"): 0.01,
+ExtResource("29_silver_bar"): 0.01,
+ExtResource("30_star_iron"): 0.01,
+ExtResource("31_coal"): 0.02
+})
+id = &"old_mines"
+display_name = "Old mines"
+description = "They go down further than anyone has ever been"
+map_color = Color(0.45, 0.4, 0.38, 1)
+map_symbol = "OM"

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GuardDef" format=3 uid="uid://bfb19wcn5f090"]
+
+[ext_resource type="Script" uid="uid://bppsbneqst7rw" path="res://data/_definitions/guard_def.gd" id="1_guard_def"]
+
+[resource]
+script = ExtResource("1_guard_def")
+look = 1
+only_below = true
+strength = 1.3
+id = &"ore_giant"
+display_name = "The ore giant"
+description = "What the old miners dug for dug itself out"
+map_color = Color(0.55, 0.45, 0.35, 1)

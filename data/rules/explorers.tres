@@ -5,10 +5,12 @@
 [ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource"]
 [ext_resource type="Resource" uid="uid://c2embg70om57p" path="res://data/resources/bread.tres" id="4_bread"]
 [ext_resource type="Resource" uid="uid://4jnmi4mr2vgx" path="res://data/resources/meat.tres" id="5_meat"]
+[ext_resource type="Resource" uid="uid://nrmgsm25vuc" path="res://data/discoveries/armoury.tres" id="armoury"]
 
 [resource]
 script = ExtResource("1_explorer")
 discovery = ExtResource("2_wayfarin")
+delving_discovery = ExtResource("armoury")
 ration_cost = Dictionary[ExtResource("3_resource"), float]({
 ExtResource("4_bread"): 60.0,
 ExtResource("5_meat"): 30.0

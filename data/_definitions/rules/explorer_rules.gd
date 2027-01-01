@@ -2,6 +2,8 @@ class_name ExplorerRules extends Resource
 ## Those who travel into the unknown.
 
 @export var discovery: DiscoveryDef
+## Lets them go below the ground, see [Delves].
+@export var delving_discovery: DiscoveryDef
 @export_range(1, 50) var most_explorers := 10
 ## Days of food each of them carries. Harsh regions use up more than one.
 @export_range(1, 500) var rations := 30

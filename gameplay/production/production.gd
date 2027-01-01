@@ -132,7 +132,8 @@ func has_room_for(building: BuildingInstance, recipe: RecipeDef) -> bool:
 		# A full camp has no use for what is made out of town either.
 		var room := _storage.get_room(resource)
 		if not building.is_in_town and room >= batch[resource]:
-			room = _stores.get_capacity() - _stores.get_amount(building.position, resource)
+			room = _stores.get_capacity(building.position) \
+					- _stores.get_amount(building.position, resource)
 		if room < batch[resource]:
 			return false
 	return true

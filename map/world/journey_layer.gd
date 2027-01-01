@@ -5,6 +5,7 @@ class_name JourneyLayer extends MapLayer
 const SCOUT := Color("e2b75f")
 const SETTLER := Color("e9dcc0")
 const EXPLORER := Color("c25b4a")
+const DELVER := Color("6d6aa8")
 const PERSON_SIZE := 1.15
 ## Big enough to be seen between trees.
 const WAGON_SIZE := 1.6
@@ -31,6 +32,7 @@ func _add_all() -> void:
 			if not _is_at_sea(place.origin):
 				_add_person(place.translated_local(offset + Vector3(0, 0, 0.26)).origin, SETTLER)
 	_add_explorers()
+	_add_delvers()
 	for route in _world.trade.routes:
 		if route.journey != null:
 			_add_load(route.journey, route.cargo, route.resource)
@@ -54,6 +56,18 @@ func _add_explorers() -> void:
 		return
 	for i in mini(explorers.count, 5):
 		_add_person(place.origin + Vector3(-0.24 + 0.12 * i, 0, 0.34 + 0.1 * (i % 2)), EXPLORER)
+
+
+func _add_delvers() -> void:
+	var delves := _world.delves
+	if delves.journey == null:
+		return
+	var place := _get_place(delves.journey.way, delves.journey.get_progress())
+	if _is_at_sea(place.origin):
+		_add_wagon(place)
+		return
+	for i in mini(delves.count, 5):
+		_add_person(place.origin + Vector3(-0.24 + 0.12 * i, 0, 0.16 + 0.1 * (i % 2)), DELVER)
 
 
 # A wagon and what is on it.

@@ -48,7 +48,7 @@ func get_carrier(hex: Vector2i) -> Carrier:
 ## The most a carrier can take to the camp per minute.
 func get_carried_per_minute(hex: Vector2i) -> float:
 	var way := _ways.get_way_to_camp(hex)
-	return _stores.get_carrier_load() * 60.0 / maxf(2.0 * way.seconds, 0.001) \
+	return _stores.get_carrier_load(hex) * 60.0 / maxf(2.0 * way.seconds, 0.001) \
 			if way.exists() else 0.0
 
 
@@ -178,15 +178,15 @@ func _start_trip(building: BuildingInstance, carrier: Carrier) -> bool:
 		var unused_amount := 0.0
 		for resource in unused:
 			unused_amount += goods[resource]
-		if unused_amount < _stores.get_carrier_load():
-			carrier.load = _take_load_for(goods, user)
+		if unused_amount < _stores.get_carrier_load(hex):
+			carrier.load = _take_load_for(goods, user, _stores.get_carrier_load(hex))
 			if not carrier.load.is_empty():
 				carrier.is_to_target = true
 				return true
 	# What the other building can't take now goes to the camp.
 	if not _ways.get_way_to_camp(hex).exists():
 		return false
-	carrier.load = _take_load(goods, unused)
+	carrier.load = _take_load(goods, unused, _stores.get_carrier_load(hex))
 	return true
 
 
@@ -198,7 +198,7 @@ func _start_production_trip(building: BuildingInstance, carrier: Carrier) -> boo
 			or (products.is_empty() and not _lacks_supplies(building)):
 		return false
 	carrier.load = {}
-	var room := _stores.get_carrier_load()
+	var room := _stores.get_carrier_load(building.position)
 	for resource: ResourceDef in products:
 		var taken := Amounts.take(goods, resource, room)
 		if taken > 0.0:
@@ -218,15 +218,14 @@ func _arrive(building: BuildingInstance, carrier: Carrier) -> void:
 		carrier.load = _take_supplies(building)
 
 
-# Takes a full load, the resources in [param first] before the rest.
+# Takes as much as there is room for, the resources in [param first] before the rest.
 func _take_load(goods: Dictionary[ResourceDef, float],
-		first: Array[ResourceDef]) -> Dictionary[ResourceDef, float]:
+		first: Array[ResourceDef], room: float) -> Dictionary[ResourceDef, float]:
 	var order := first.duplicate()
 	for resource in goods:
 		if not order.has(resource):
 			order.append(resource)
 	var load: Dictionary[ResourceDef, float] = {}
-	var room := _stores.get_carrier_load()
 	for resource in order:
 		var taken := Amounts.take(goods, resource, room)
 		if taken > 0.0:
@@ -235,11 +234,10 @@ func _take_load(goods: Dictionary[ResourceDef, float],
 	return load
 
 
-# Takes what [param user] uses and has room for.
+# Takes what [param user] uses and has room for, at most [param room].
 func _take_load_for(goods: Dictionary[ResourceDef, float],
-		user: BuildingInstance) -> Dictionary[ResourceDef, float]:
+		user: BuildingInstance, room: float) -> Dictionary[ResourceDef, float]:
 	var load: Dictionary[ResourceDef, float] = {}
-	var room := _stores.get_carrier_load()
 	for resource in _production.get_ingredients(user):
 		var taken := Amounts.take(goods, resource,
 				minf(room, get_input_room(user.position, resource)))
@@ -252,7 +250,7 @@ func _take_load_for(goods: Dictionary[ResourceDef, float],
 ## How much more of an ingredient a building takes in, counting what carriers are
 ## already bringing.
 func get_input_room(hex: Vector2i, resource: ResourceDef) -> float:
-	var room := _stores.get_capacity() - _stores.get_amount(hex, resource)
+	var room := _stores.get_capacity(hex) - _stores.get_amount(hex, resource)
 	for from in _carriers:
 		if _carriers[from].is_to_target and _carriers[from].phase == Phase.GOING \
 				and _ways.get_target(from) == hex:
@@ -262,7 +260,8 @@ func get_input_room(hex: Vector2i, resource: ResourceDef) -> float:
 
 # What a building out of town is short of, compared to a full store.
 func _get_wanted(building: BuildingInstance, resource: ResourceDef) -> float:
-	return maxf(_stores.get_capacity() - _stores.get_amount(building.position, resource), 0.0)
+	return maxf(_stores.get_capacity(building.position)
+			- _stores.get_amount(building.position, resource), 0.0)
 
 
 # Only worth a trip when it can't make one more batch anyway and the camp has some.
@@ -281,7 +280,8 @@ func _take_supplies(building: BuildingInstance) -> Dictionary[ResourceDef, float
 	var reserve := _reserves.get_all()
 	var supplies: Dictionary[ResourceDef, float] = {}
 	for resource in input:
-		var share := _stores.get_carrier_load() * input[resource] / Amounts.total(input)
+		var share := _stores.get_carrier_load(building.position) * input[resource] \
+				/ Amounts.total(input)
 		var amount := minf(minf(_get_wanted(building, resource), share),
 				_storage.get_amount(resource.id) - reserve.get(resource, 0.0))
 		if amount > 0.0:
