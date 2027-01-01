@@ -252,10 +252,10 @@ func _describe_land(hex: Vector2i, placing: DataDef) -> String:
 	lines.append("%s, %s%s%s" % [CLIMATE_NAMES[_settlement.map.get_climate(hex)],
 			SOIL_NAMES[_settlement.map.get_soil(hex)], _describe_ground(hex), _describe_water(hex)])
 	for tile in land.tiles:
-		if tile.origin == TileDef.Origin.PLANTED:
-			lines.append("%s: %s" % [tile.display_name, _describe_prospect(tile, hex)])
-		elif land.has(tile, hex):
+		if land.has(tile, hex):
 			lines.append(_describe_wild(tile, hex))
+		elif tile.can_be_planted(_settlement.map.is_fertile):
+			lines.append("%s: %s" % [tile.display_name, _describe_prospect(tile, hex)])
 	if _settlement.map.is_protected_forest(hex):
 		lines.append("Kept by the ancient grove: can't be cleared")
 	var discount := 1.0 - _settlement.modifiers.get_factor(ModifierDef.Stat.BUILD_PRICE, null, hex)

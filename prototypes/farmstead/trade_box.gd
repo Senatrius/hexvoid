@@ -5,11 +5,14 @@ class_name TradeBox extends VBoxContainer
 signal wagon_built
 signal route_opened(from: Vector2i, to: Vector2i, resource: ResourceDef)
 signal route_closed(route: TradeRoute)
+signal road_trade_switched(is_on: bool)
 
 var build_button := Button.new()
 var direction_choice := OptionButton.new()
 var goods_choice := OptionButton.new()
 var open_button := Button.new()
+
+var road_tick := TickBox.new()
 
 var _wagons_label := Label.new()
 var _new_route := VBoxContainer.new()
@@ -29,6 +32,10 @@ func _init() -> void:
 	add_child(_wagons_label)
 	build_button.pressed.connect(wagon_built.emit)
 	add_child(build_button)
+	road_tick.text = "Free wagons trade by themselves between settlements with a road"
+	road_tick.add_theme_font_size_override("font_size", 14)
+	road_tick.toggled.connect(road_trade_switched.emit)
+	add_child(road_tick)
 	open_button.text = "Open a trade route"
 	open_button.pressed.connect(func() -> void:
 		route_opened.emit(_get_from(), _get_to(), _goods[goods_choice.selected]))
@@ -58,12 +65,16 @@ func refresh(world: World, region: WorldRegion) -> void:
 	_trade = world.trade
 	_wagons_label.text = "Wagons: %d, %d of them free" % [world.wagons.count,
 			_trade.get_free_wagons()]
+	if _trade.count_automatic() > 0:
+		_wagons_label.text += ", %d on the road by themselves" % _trade.count_automatic()
+	road_tick.visible = world.road_trade.is_possible(world)
+	road_tick.set_pressed_no_signal(world.road_trade.is_on)
 	build_button.text = "Build a wagon (%s)" % CostText.cost(world.wagons.get_cost())
 	build_button.disabled = not world.current.storage.can_pay(world.wagons.get_cost())
 	_new_route.visible = region != null and region.hex != world.current.region
 	if _new_route.visible:
 		_refresh_new_route(world, region)
-	var routes := _trade.routes if region == null else _trade.get_routes_of(region.hex)
+	var routes := _trade.get_set_up() if region == null else _trade.get_routes_of(region.hex)
 	_empty_label.visible = routes.is_empty()
 	_empty_label.text = "No trade routes yet. Pick another settlement to open one." \
 			if not _new_route.visible else "No trade routes here yet."
@@ -96,7 +107,7 @@ func _refresh_rows(world: World, shown: Array[TradeRoute]) -> void:
 		if not world.trade.routes.has(route):
 			_rows[route].queue_free()
 			_rows.erase(route)
-	for route in world.trade.routes:
+	for route in world.trade.get_set_up():
 		if not _rows.has(route):
 			_rows[route] = _make_row(route)
 		_rows[route].visible = shown.has(route)

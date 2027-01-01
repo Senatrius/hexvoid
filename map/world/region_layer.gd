@@ -8,6 +8,11 @@ const SCENERY_SIZE := 0.9
 const GUARD_SIZE := 1.25
 const RELIC := Color("ffe08a")
 const WONDER_SIZE := 0.3
+## The World road, compared to where wagons just go again and again.
+const ROAD_WIDTH := 1.7
+const ROAD_HEIGHT := 2.5
+## Of a megaproject that was only just begun.
+const LEAST_HEIGHT := 0.08
 const WONDER_SPOT := Vector3(0.1, 0.0, -0.15)
 
 
@@ -16,6 +21,7 @@ func _watch() -> void:
 			func(_region: WorldRegion, _count: int) -> void: forget())
 	_connections.add(_world.projects.changed, forget)
 	_connections.add(_world.trade.changed, forget)
+	_connections.add(_world.megaprojects.changed, forget)
 	_connections.add(_world.outposts.changed, forget)
 	_connections.add(_world.explorers.moved, forget)
 	_connections.add(_world.explorers.fight_ended,
@@ -44,11 +50,13 @@ func _add_all() -> void:
 				else region.kind.map_color.lerp(_style.fog, FOG_STRENGTH))
 		if _world.get_settlement(region.hex) != null:
 			_add_settlement(region)
-		else:
+		elif not _world.map.built_over.has(region.hex):
 			_add_scenery(region)
 	for hex in fog_hexes:
 		add(_library.get_plain(LandModels.fog), at(hex), _style.fog)
 	_add_roads()
+	_add_world_road()
+	_add_megaprojects()
 
 
 func _is_shore(hex: Vector2i) -> bool:
@@ -62,7 +70,7 @@ func _is_seen(hex: Vector2i) -> bool:
 # Where wagons go again and again, except over the sea.
 func _add_roads() -> void:
 	var drawn: Dictionary[Array, bool] = {}
-	for route in _world.trade.routes:
+	for route in _world.trade.get_set_up():
 		var way := _world.map.get_way(route.from, route.to, _world.scouting.has_boats())
 		for i in way.size() - 1:
 			for step: Array in [[way[i], way[i + 1]], [way[i + 1], way[i]]]:
@@ -71,6 +79,51 @@ func _add_roads() -> void:
 				drawn[step] = true
 				add(_library.get_plain(LandModels.road),
 						at(step[0], get_turn(step[0], step[1])), _style.road)
+
+
+# Where it is planned, only its bed can be seen.
+func _add_world_road() -> void:
+	var paved := _world.map.paved
+	for hex in paved:
+		_add_shade(hex)
+		_add_road_pieces(hex, func(near: Vector2i) -> bool: return paved.has(near),
+				_style.world_road, 1.0)
+	for site in _world.megaprojects.sites:
+		if site.definition.kind != MegaprojectDef.Kind.ROAD:
+			continue
+		var planned: Dictionary[Vector2i, bool] = {site.position: true, site.end: true}
+		for part in site.parts:
+			planned[part.region] = true
+		for hex in planned:
+			_add_road_pieces(hex, func(near: Vector2i) -> bool:
+				return planned.has(near) and not (paved.has(hex) and paved.has(near)),
+				_style.road, 0.6)
+
+
+func _add_road_pieces(hex: Vector2i, leads_to: Callable, color: Color, width: float) -> void:
+	for near in HexMath.neighbors(hex):
+		if leads_to.call(near):
+			add(_library.get_plain(LandModels.road), at(hex, get_turn(hex, near),
+					Vector3(ROAD_WIDTH * width, ROAD_HEIGHT, 1.0)), color)
+
+
+func _add_megaprojects() -> void:
+	var finished := _world.megaprojects.get_finished()
+	for definition in finished:
+		_add_megaproject(definition, finished[definition], 1.0)
+	for site in _world.megaprojects.sites:
+		_add_megaproject(site.definition, site.position, site.get_progress())
+
+
+# Rises as it is built, a little from the start.
+func _add_megaproject(definition: MegaprojectDef, hex: Vector2i, done: float) -> void:
+	var model := _library.get_megaproject(definition)
+	if model == null or definition.kind == MegaprojectDef.Kind.ROAD:
+		return
+	for region in definition.get_regions(hex):
+		_add_shade(region)
+	add(model, at(hex, 0.0, Vector3(1.0, maxf(done, LEAST_HEIGHT), 1.0)),
+			BuildingLayer.RUIN.lerp(Color.WHITE, done))
 
 
 func _add_settlement(region: WorldRegion) -> void:

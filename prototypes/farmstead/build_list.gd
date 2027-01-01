@@ -10,7 +10,8 @@ var _buttons: Dictionary[DataDef, Button] = {}
 func setup(catalog: Catalog) -> void:
 	add_theme_constant_override("separation", 2)
 	for tile: TileDef in catalog.tiles.values():
-		if tile.origin == TileDef.Origin.PLANTED:
+		# Forests too, which can be planted once all land is fertile.
+		if tile.can_be_planted(true):
 			_add_button(tile)
 	for building: BuildingDef in catalog.buildings.values():
 		# Production has its own list, mines are built by clicking a cave, and better

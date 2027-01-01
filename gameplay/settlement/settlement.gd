@@ -52,8 +52,8 @@ func _init(in_region: Vector2i, terrain: TerrainMap, layout: StartingLayout, bon
 	map = RegionMap.new(terrain, layout)
 	map.landmark_found.connect(_on_landmark_found)
 	modifiers = Modifiers.new(bonuses, map, speciality)
-	bonuses.changed.connect(_thaw)
-	_thaw()
+	bonuses.changed.connect(_change_land)
+	_change_land()
 	exploration = Exploration.new(map, rules.exploration, discoveries)
 	buildings = Buildings.new(layout.settlement_hex)
 	buildings.build(rules.camp, layout.settlement_hex)
@@ -194,8 +194,9 @@ func load_save_data(data: Dictionary, catalog: Catalog) -> void:
 	upgrades.load_save_data(data.get("upgrades", {}))
 
 
-func _thaw() -> void:
+func _change_land() -> void:
 	map.set_thawed(modifiers.get_sum(ModifierDef.Stat.THAW) > 0.0)
+	map.set_fertile(modifiers.get_sum(ModifierDef.Stat.FERTILE) > 0.0)
 
 
 func _on_landmark_found(hex: Vector2i) -> void:

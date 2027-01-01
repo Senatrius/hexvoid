@@ -35,6 +35,8 @@ var _watered: Dictionary[Vector2i, bool] = {}
 var _warmed: Dictionary[Vector2i, bool] = {}
 # Whether a relic took the worst cold away everywhere.
 var _is_thawed := false
+## Whether everything can be planted on any land and grows at least at normal speed.
+var is_fertile := false
 # Seconds the land has been looked after, by which land gets better.
 var _clock := 0.0
 # How many steps each soil-improving landmark has made the land better.
@@ -112,8 +114,22 @@ func get_soil(hex: Vector2i) -> TerrainMap.Soil:
 func get_obstacle(tile: TileDef, hex: Vector2i) -> TileDef.Obstacle:
 	if not terrain.soil.has(hex):
 		return TileDef.Obstacle.SOIL
+	if is_fertile:
+		return TileDef.Obstacle.NONE
 	return tile.get_obstacle(
 			get_ground(hex), get_soil(hex), get_climate(hex), is_watered(hex))
+
+
+## How fast the land lets something grow, compared to the normal speed.
+func get_land_growth(tile: TileDef, hex: Vector2i) -> float:
+	var growth := tile.get_land_growth(get_soil(hex), get_climate(hex))
+	return maxf(growth, 1.0) if is_fertile else growth
+
+
+func set_fertile(is_on: bool) -> void:
+	if is_on != is_fertile:
+		is_fertile = is_on
+		land_changed.emit()
 
 
 ## Sets whether freezing land is only cold and frozen soil can be farmed.

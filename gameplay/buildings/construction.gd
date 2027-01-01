@@ -138,7 +138,7 @@ func _is_told_about(definition: BuildingDef) -> bool:
 
 ## Planted tiles become known with the first building that gathers them.
 func is_tile_known(tile: TileDef) -> bool:
-	return tile.origin == TileDef.Origin.PLANTED and _discoveries.allow(tile) \
+	return tile.can_be_planted(_map.is_fertile) and _discoveries.allow(tile) \
 			and not _land.get_gatherers_of(tile).is_empty()
 
 
@@ -150,16 +150,6 @@ func plant(tile: TileDef, hex: Vector2i) -> bool:
 	if not can_afford_tile(tile, hex) or not sites.can_plant(tile, hex):
 		return false
 	_pay(hex, prices.get_tile_cost(tile, hex))
-	_storage.store_all(_land.clear(hex))
-	_land.plant(tile, hex)
-	_sight.look_from_tile(hex)
-	return true
-
-
-## For free, like [method put_up]. Returns false if nothing can be planted there.
-func put_up_tile(tile: TileDef, hex: Vector2i) -> bool:
-	if not sites.can_plant(tile, hex):
-		return false
 	_storage.store_all(_land.clear(hex))
 	_land.plant(tile, hex)
 	_sight.look_from_tile(hex)

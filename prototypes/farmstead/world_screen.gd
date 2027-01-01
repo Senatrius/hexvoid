@@ -16,6 +16,12 @@ signal attack_ordered
 signal outpost_built(region: WorldRegion)
 signal outpost_improved(outpost: Outpost)
 signal outpost_redirected(outpost: Outpost)
+signal megaproject_started(definition: MegaprojectDef, region: WorldRegion)
+signal megaproject_picked(site: MegaprojectSite)
+signal supply_wagon_added
+signal supply_wagon_removed
+signal supply_share_picked(share: float)
+signal road_trade_switched(is_on: bool)
 signal closed
 
 const PANEL_WIDTH := 320.0
@@ -24,6 +30,7 @@ const TRADE_TAB := 0
 const EXPEDITION_TAB := 1
 const EXPLORER_TAB := 2
 const OUTPOST_TAB := 3
+const MEGAPROJECT_TAB := 4
 
 var _world: World
 var _view: WorldMapView
@@ -37,6 +44,7 @@ var _expedition_box := ExpeditionBox.new()
 var _trade_box := TradeBox.new()
 var _explorer_box := ExplorerBox.new()
 var _outpost_box := OutpostBox.new()
+var _megaproject_box := MegaprojectBox.new()
 var _fight_box := FightBox.new()
 var _tabs := TabContainer.new()
 var _back_button := Button.new()
@@ -77,6 +85,12 @@ func setup(view: WorldMapView) -> void:
 	_trade_box.wagon_built.connect(wagon_built.emit)
 	_trade_box.route_opened.connect(route_opened.emit)
 	_trade_box.route_closed.connect(route_closed.emit)
+	_trade_box.road_trade_switched.connect(road_trade_switched.emit)
+	_megaproject_box.started.connect(megaproject_started.emit)
+	_megaproject_box.work_picked.connect(megaproject_picked.emit)
+	_megaproject_box.wagon_added.connect(supply_wagon_added.emit)
+	_megaproject_box.wagon_removed.connect(supply_wagon_removed.emit)
+	_megaproject_box.share_picked.connect(supply_share_picked.emit)
 	_fight_box.attack_pressed.connect(attack_ordered.emit)
 	_fight_box.home_pressed.connect(explorers_called_home.emit)
 	_fight_box.mouse_entered.connect(_view.clear_hover)
@@ -99,10 +113,12 @@ func setup(view: WorldMapView) -> void:
 	_tabs.add_child(_expedition_box)
 	_tabs.add_child(_explorer_box)
 	_tabs.add_child(_outpost_box)
+	_tabs.add_child(_megaproject_box)
 	_tabs.set_tab_title(TRADE_TAB, "Trade")
 	_tabs.set_tab_title(EXPEDITION_TAB, "Settle")
 	_tabs.set_tab_title(EXPLORER_TAB, "Explore")
 	_tabs.set_tab_title(OUTPOST_TAB, "Outpost")
+	_tabs.set_tab_title(MEGAPROJECT_TAB, "Build")
 	_send_button.pressed.connect(func() -> void: scouts_sent.emit(_selected))
 	for label: Label in [_details_label, _status_label]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -205,11 +221,13 @@ func _refresh_tabs() -> void:
 	var can_explore := _world.explorers.is_known()
 	var has_outposts := _world.outposts.is_known() and (_selected == null
 			or _world.get_settlement(_selected.hex) == null)
-	_tabs.visible = can_trade or can_go or can_explore or has_outposts
+	var can_build := _world.megaprojects.is_known()
+	_tabs.visible = can_trade or can_go or can_explore or has_outposts or can_build
 	_tabs.set_tab_hidden(TRADE_TAB, not can_trade)
 	_tabs.set_tab_hidden(EXPEDITION_TAB, not can_go)
 	_tabs.set_tab_hidden(EXPLORER_TAB, not can_explore)
 	_tabs.set_tab_hidden(OUTPOST_TAB, not has_outposts)
+	_tabs.set_tab_hidden(MEGAPROJECT_TAB, not can_build)
 	# None is chosen after both were hidden.
 	if _tabs.visible and _tabs.current_tab == -1:
 		_tabs.current_tab = EXPLORER_TAB if can_explore \
@@ -222,6 +240,8 @@ func _refresh_tabs() -> void:
 		_explorer_box.refresh(_world, _selected)
 	if has_outposts:
 		_outpost_box.refresh(_world, _selected)
+	if can_build:
+		_megaproject_box.refresh(_world, _selected)
 
 
 # What to say when no scouts can be sent. [param has_target] means they could leave for

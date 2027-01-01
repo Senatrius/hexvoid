@@ -43,7 +43,8 @@ func is_heading_for(hex: Vector2i) -> bool:
 
 ## The way from one region to another that people can live in, or none.
 func get_way(from: Vector2i, region: WorldRegion) -> Array[Vector2i]:
-	if region.hex == from or not region.is_scouted or region.kind.is_sea():
+	if region.hex == from or not region.is_scouted or region.kind.is_sea() \
+			or _map.built_over.has(region.hex):
 		return []
 	return _map.get_way(from, region.hex, _scouting.has_boats())
 

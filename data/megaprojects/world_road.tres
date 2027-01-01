@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="MegaprojectDef" format=3 uid="uid://dwy8v1805hc2x"]
+
+[ext_resource type="Script" uid="uid://cxkrm7rv5txst" path="res://data/_definitions/megaproject_def.gd" id="1_megaprojec"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="2_modifier_d"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="3_resource_d"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="4_stone"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="5_brick"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="6_iron_bar"]
+[ext_resource type="Resource" uid="uid://dj08l1yditlr1" path="res://data/resources/tools.tres" id="7_tools"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2_modifier_d")
+stat = 18
+amount = 4.0
+
+[resource]
+script = ExtResource("1_megaprojec")
+kind = 1
+modifiers = Array[ExtResource("2_modifier_d")]([SubResource("Resource_1")])
+region_cost = Dictionary[ExtResource("3_resource_d"), float]({
+ExtResource("4_stone"): 100000.0,
+ExtResource("5_brick"): 80000.0,
+ExtResource("6_iron_bar"): 20000.0,
+ExtResource("7_tools"): 10000.0
+})
+id = &"world_road"
+display_name = "World road"
+description = "Wagons are three times as fast on it, and free ones trade by themselves between settlements it joins. Once it joins 4 settlements, every wagon everywhere carries 5 times as much"
+map_color = Color(0.72, 0.68, 0.6, 1)
+map_symbol = "WR"

@@ -1,6 +1,6 @@
 class_name JourneyLayer extends MapLayer
 ## Everyone who travels through the world: scouts, settlers, explorers and the wagons
-## of trade routes and outposts. At sea, wagons go by boat. Drawn every frame.
+## of trade routes, megaprojects and outposts. At sea, wagons go by boat. Drawn every frame.
 
 const SCOUT := Color("e2b75f")
 const SETTLER := Color("e9dcc0")
@@ -34,6 +34,10 @@ func _add_all() -> void:
 	for route in _world.trade.routes:
 		if route.journey != null:
 			_add_load(route.journey, route.cargo, route.resource)
+	for line: SupplyLine in _world.megaprojects.lines.values():
+		if line.journey != null:
+			_add_load(line.journey, Amounts.total(line.cargo),
+					null if line.cargo.is_empty() else line.cargo.keys()[0])
 	for outpost in _world.outposts.all:
 		if outpost.journey != null:
 			_add_load(outpost.journey, outpost.cargo, outpost.definition.gathers)

@@ -4,7 +4,8 @@ class_name Modifiers extends RefCounted
 ## from, and those of the landmarks on its map. Every system only asks for the result.
 ##
 ## Bonuses from the same kind of source add up. Different kinds multiply, so each
-## of them stays worth having. Landmarks don't stack: the strongest counts.
+## of them stays worth having. Each megaproject multiplies by itself. Landmarks don't
+## stack: the strongest counts.
 
 signal changed
 
@@ -80,7 +81,11 @@ func _get_sums_by_source(stat: ModifierDef.Stat, def: DataDef, hex: Vector2i) ->
 	for source in _bonuses.get_sources():
 		var sum := 0.0
 		for entry in _bonuses.get_entries(source):
-			sum += entry.times * _add_up(entry.modifiers, stat, def, hex)
+			var part := entry.times * _add_up(entry.modifiers, stat, def, hex)
+			if source == Bonuses.Source.MEGAPROJECT:
+				sums.append(part)
+			else:
+				sum += part
 		sums.append(sum)
 	if _speciality != null:
 		sums.append(_add_up(_speciality.modifiers, stat, def, hex))

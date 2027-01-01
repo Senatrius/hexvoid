@@ -4,10 +4,15 @@
 [ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="2_xcirv"]
 [ext_resource type="Script" uid="uid://cd17nwy288k42" path="res://data/_definitions/discovery_def.gd" id="3_3e2d2"]
 [ext_resource type="Script" uid="uid://65g2858r8djy" path="res://data/_definitions/tile_def.gd" id="4_ra0ya"]
+[ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="seeds"]
 
 [resource]
 script = ExtResource("4_ra0ya")
 origin = 1
+cost = Dictionary[ExtResource("1_tiuca"), float]({
+ExtResource("seeds"): 400.0
+})
+cost_growth = 1.0
 grow_seconds = 30.0
 clicks = 20
 yields = Dictionary[ExtResource("1_tiuca"), float]({

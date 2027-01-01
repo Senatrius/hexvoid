@@ -8,6 +8,8 @@ var resource: ResourceDef
 var fill_share := 0.5
 ## How many the player gave it. Those on the way may still be more or fewer.
 var wagons := 0
+## Whether it is a single trip that [RoadTrade] sent, and not the player.
+var is_automatic := false
 
 ## The trip its wagons are on, or null while they wait at home.
 var journey: Journey
@@ -30,7 +32,8 @@ func touches(region: Vector2i) -> bool:
 func to_save_data() -> Dictionary:
 	return {"from": from, "to": to, "resource": String(resource.id), "fill_share": fill_share,
 			"wagons": wagons, "journey": {} if journey == null else journey.to_save_data(),
-			"is_returning": is_returning, "wagons_out": wagons_out, "cargo": cargo}
+			"is_returning": is_returning, "wagons_out": wagons_out, "cargo": cargo,
+			"is_automatic": is_automatic}
 
 
 ## Null if its goods no longer exist in the game.
@@ -41,6 +44,7 @@ static func from_save_data(data: Dictionary, map: WorldMap, catalog: Catalog) ->
 	var route := TradeRoute.new(data.from, data.to, goods)
 	route.fill_share = data.fill_share
 	route.wagons = int(data.wagons)
+	route.is_automatic = data.get("is_automatic", false)
 	if not data.journey.is_empty():
 		route.journey = Journey.from_save_data(data.journey, map)
 	if route.journey != null:

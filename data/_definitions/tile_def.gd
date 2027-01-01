@@ -66,6 +66,13 @@ func get_obstacle(ground: TerrainMap.Ground, soil: TerrainMap.Soil,
 	return Obstacle.NONE
 
 
+## Whether the player can plant it. Forests can only be planted once all land is
+## fertile, and only if they have a price.
+func can_be_planted(is_land_fertile: bool) -> bool:
+	return origin == Origin.PLANTED \
+			or (is_land_fertile and origin == Origin.FORESTS and not cost.is_empty())
+
+
 ## Whether it grows on untouched land. For what has changed since, ask [RegionMap].
 func fits(terrain: TerrainMap, hex: Vector2i) -> bool:
 	return terrain.soil.has(hex) and get_obstacle(terrain.ground.get(hex, TerrainMap.Ground.SOIL),

@@ -19,19 +19,19 @@ var routes: Array[TradeRoute] = []
 var _map: WorldMap
 var _rules: TradeRules
 var _discoveries: Discoveries
-var _scouting: Scouting
 var _wagons: Wagons
 var _callings: Callings
+var _ways: WagonWays
 
 
-func _init(map: WorldMap, rules: TradeRules, discoveries: Discoveries, scouting: Scouting,
-		wagons: Wagons, callings: Callings) -> void:
+func _init(map: WorldMap, rules: TradeRules, discoveries: Discoveries,
+		wagons: Wagons, callings: Callings, ways: WagonWays) -> void:
 	_map = map
 	_rules = rules
 	_discoveries = discoveries
-	_scouting = scouting
 	_wagons = wagons
 	_callings = callings
+	_ways = ways
 
 
 func is_known() -> bool:
@@ -39,7 +39,13 @@ func is_known() -> bool:
 
 
 func get_routes_of(region: Vector2i) -> Array[TradeRoute]:
-	return routes.filter(func(route: TradeRoute) -> bool: return route.touches(region))
+	return get_set_up().filter(
+			func(route: TradeRoute) -> bool: return route.touches(region))
+
+
+## Those of the player, without single trips along the road.
+func get_set_up() -> Array[TradeRoute]:
+	return routes.filter(func(route: TradeRoute) -> bool: return not route.is_automatic)
 
 
 ## Whether anything goes back and forth.
@@ -53,7 +59,7 @@ func is_running() -> bool:
 ## The same goods never go both ways, or wagons would only carry them around.
 func can_open(from: Vector2i, to: Vector2i, resource: ResourceDef) -> bool:
 	return is_known() and from != to and resource != null and _has_way(from, to) \
-			and not routes.any(func(route: TradeRoute) -> bool:
+			and not get_set_up().any(func(route: TradeRoute) -> bool:
 				return route.resource == resource and route.touches(from) and route.touches(to))
 
 
@@ -77,12 +83,39 @@ func close(route: TradeRoute, world: World) -> void:
 	changed.emit()
 
 
-## A wagon that was taken off a route is only free once it is back.
+## A wagon that was taken off a route is only free once it is back. Those that trade
+## along the road by themselves count as free: the player can have them at any time.
 func get_free_wagons() -> int:
-	var free := _wagons.count
-	for route in routes:
+	var free := _wagons.count - _wagons.supplying
+	for route in get_set_up():
 		free -= maxi(route.wagons, route.wagons_out)
 	return free
+
+
+## Free ones that aren't out by themselves.
+func get_idle_wagons() -> int:
+	return get_free_wagons() - count_automatic()
+
+
+func count_automatic() -> int:
+	var count := 0
+	for route in routes:
+		if route.is_automatic:
+			count += route.wagons_out
+	return count
+
+
+## One trip along the road with idle wagons, if it is worth it.
+func send_once(from: Vector2i, to: Vector2i, resource: ResourceDef, world: World) -> bool:
+	var route := TradeRoute.new(from, to, resource)
+	route.is_automatic = true
+	route.wagons = 1
+	var amount := minf(_get_missing(route, world), _get_spare(route, world))
+	route.wagons = clampi(ceili(amount / _get_whole_load(route)), 0, get_idle_wagons())
+	if not _leave(route, world):
+		return false
+	routes.append(route)
+	return true
 
 
 func add_wagon(route: TradeRoute) -> bool:
@@ -104,8 +137,7 @@ func remove_wagon(route: TradeRoute) -> bool:
 
 ## One way.
 func get_seconds(route: TradeRoute) -> float:
-	return (_get_way(route.from, route.to).size() - 1) * _rules.minutes_per_region * 60.0 \
-			/ _scouting.get_speed()
+	return _ways.get_seconds(_get_way(route.from, route.to), _rules.minutes_per_region)
 
 
 ## The most its wagons can bring.
@@ -127,8 +159,10 @@ func get_status(route: TradeRoute, world: World) -> Status:
 
 ## Also for time away.
 func tick(world: World, delta: float) -> void:
-	for route in routes:
+	for route in routes.duplicate():
 		_tick_route(world, route, delta)
+		if route.is_automatic and route.journey == null:
+			routes.erase(route)
 
 
 func to_save_data() -> Dictionary:
@@ -184,6 +218,8 @@ func _arrive(route: TradeRoute, world: World) -> void:
 		route.is_returning = false
 		route.wagons_out = 0
 		route.cargo = 0.0
+		if route.is_automatic:
+			route.wagons = 0
 		return
 	var way := route.journey.way.duplicate()
 	way.reverse()
@@ -192,7 +228,7 @@ func _arrive(route: TradeRoute, world: World) -> void:
 
 
 func _get_way(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	return _map.get_way(from, to, _scouting.has_boats())
+	return _ways.get_way(from, to)
 
 
 func _has_way(from: Vector2i, to: Vector2i) -> bool:

@@ -98,6 +98,33 @@ func add_wonder() -> WonderDef:
 	return wonder
 
 
+## A megaproject over two regions. One part takes 10 wood, the other 20 grain.
+func add_megaproject() -> MegaprojectDef:
+	var megaproject := MegaprojectDef.new()
+	megaproject.id = &"tower"
+	for cost: Dictionary in [{&"wood": 10}, {&"grain": 20}]:
+		var part := MegaprojectPart.new()
+		part.offset = Vector2i(megaproject.parts.size(), 0)
+		part.cost = amounts(cost)
+		part.modifiers = [modifier(ModifierDef.Stat.WORK_SPEED, 0.5)]
+		megaproject.parts.append(part)
+	megaproject.modifiers = [modifier(ModifierDef.Stat.WORK_SPEED, 2.0)]
+	catalog.add(megaproject)
+	return megaproject
+
+
+## A road that takes 10 ore for every region and has to join two settlements.
+func add_world_road() -> MegaprojectDef:
+	var road := MegaprojectDef.new()
+	road.id = &"road"
+	road.kind = MegaprojectDef.Kind.ROAD
+	road.region_cost = amounts({&"ore": 10})
+	road.settlements_to_join = 2
+	road.modifiers = [modifier(ModifierDef.Stat.WAGON_LOAD, 4.0)]
+	catalog.add(road)
+	return road
+
+
 ## A world two regions wide around home, all of it land. The sea is a kind too, but
 ## only comes with a share of it.
 func add_regions() -> void:

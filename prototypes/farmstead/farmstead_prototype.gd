@@ -144,6 +144,31 @@ func _connect_map() -> void:
 		button.toggled.connect(func(_is_folded: bool) -> void: _refresh_panels())
 
 
+func _connect_megaprojects() -> void:
+	_world_screen.megaproject_started.connect(
+			func(definition: MegaprojectDef, region: WorldRegion) -> void:
+				if definition.kind == MegaprojectDef.Kind.ROAD:
+					_after(_world.megaprojects.start_road(
+							definition, _settlement.region, region.hex, _world))
+				else:
+					_after(_world.megaprojects.start(definition, region.hex, _world)))
+	_world_screen.megaproject_picked.connect(func(site: MegaprojectSite) -> void:
+		_world.megaprojects.work_on(site)
+		_refresh())
+	_world_screen.supply_wagon_added.connect(func() -> void:
+		_after(_world.megaprojects.add_wagon(_get_supply_line())))
+	_world_screen.supply_wagon_removed.connect(func() -> void:
+		_after(_world.megaprojects.remove_wagon(_get_supply_line())))
+	_world_screen.supply_share_picked.connect(func(share: float) -> void:
+		_get_supply_line().kept_share = share)
+	_world_screen.road_trade_switched.connect(func(is_on: bool) -> void:
+		_world.road_trade.is_on = is_on)
+
+
+func _get_supply_line() -> SupplyLine:
+	return _world.megaprojects.get_line(_settlement.region)
+
+
 func _connect_world_map() -> void:
 	_world_map_view.setup(_map_view)
 	_world_screen.setup(_world_map_view)
@@ -169,6 +194,7 @@ func _connect_world_map() -> void:
 		_after(_world.outposts.improve(outpost, _settlement.storage)))
 	_world_screen.outpost_redirected.connect(func(outpost: Outpost) -> void:
 		_after(_world.outposts.redirect(outpost, _settlement.region)))
+	_connect_megaprojects()
 	_world_screen.wagon_built.connect(func() -> void:
 		_after(_world.wagons.build(_settlement.storage)))
 	_world_screen.route_opened.connect(
@@ -341,10 +367,16 @@ func _show_world(world: World) -> void:
 		_notice_box.show_text("Your explorers stand before %s who guard something. They wait "
 				% region.guard.display_name.to_lower() + "for you. Open the world."))
 	world.explorers.fight_ended.connect(_on_fight_ended)
+	world.megaprojects.finished.connect(_on_megaproject_finished)
 	_world_screen.show_world(world)
 	_world_screen.clear_plan()
 	_sky_view.show_world(world)
 	_look_at(world.current)
+
+
+func _on_megaproject_finished(definition: MegaprojectDef) -> void:
+	_notice_box.show_text("The %s is finished! %s."
+			% [definition.display_name, definition.description])
 
 
 ## Shows another settlement. The others go on working.

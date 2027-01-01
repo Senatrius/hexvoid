@@ -76,7 +76,8 @@ func get_cost(definition: OutpostDef) -> Dictionary[ResourceDef, float]:
 func get_obstacle(region: WorldRegion, world: World) -> Obstacle:
 	if not region.is_scouted:
 		return Obstacle.UNKNOWN_LAND
-	if get_at(region.hex) != null or world.get_settlement(region.hex) != null \
+	if _map.built_over.has(region.hex) or get_at(region.hex) != null \
+			or world.get_settlement(region.hex) != null \
 			or world.expeditions.is_heading_for(region.hex):
 		return Obstacle.TAKEN
 	if get_kind(region) == null:

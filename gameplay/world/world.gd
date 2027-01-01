@@ -26,6 +26,8 @@ var scouting: Scouting
 var expeditions: Expeditions
 var wagons: Wagons
 var trade: TradeRoutes
+var road_trade: RoadTrade
+var megaprojects: Megaprojects
 var callings: Callings
 var outposts: Outposts
 var explorers: Explorers
@@ -57,7 +59,11 @@ func _init(all_data: Catalog, world_map: WorldMap) -> void:
 	expeditions = Expeditions.new(map, catalog.rules.world, discoveries, scouting,
 			wagons)
 	callings = Callings.new(map, catalog.rules.world, discoveries, catalog.callings.values())
-	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, scouting, wagons, callings)
+	var ways := WagonWays.new(map, catalog.rules.trade, scouting)
+	trade = TradeRoutes.new(map, catalog.rules.trade, discoveries, wagons, callings, ways)
+	road_trade = RoadTrade.new(map, trade, catalog.get_wares())
+	megaprojects = Megaprojects.new(map, catalog.rules.trade, trade, wagons, ways, scouting,
+			bonuses, catalog.megaprojects.values())
 	outposts = Outposts.new(map, catalog.rules.outposts, discoveries, scouting, modifiers,
 			callings, catalog.outposts.values())
 	explorers = Explorers.new(map, catalog.rules.explorers, catalog.rules.world, discoveries,
@@ -117,6 +123,8 @@ func tick(delta: float) -> void:
 	scouting.tick(self, delta)
 	expeditions.tick(self, delta)
 	trade.tick(self, delta)
+	road_trade.tick(self, delta)
+	megaprojects.tick(self, delta)
 	outposts.tick(self, delta)
 	explorers.tick(self, delta)
 	for settlement in settlements:
@@ -141,6 +149,8 @@ func pass_time(seconds: float) -> void:
 		scouting.tick(self, seconds / pieces)
 		expeditions.tick(self, seconds / pieces)
 		trade.tick(self, seconds / pieces)
+		road_trade.tick(self, seconds / pieces)
+		megaprojects.tick(self, seconds / pieces)
 		outposts.tick(self, seconds / pieces)
 		explorers.tick(self, seconds / pieces)
 
@@ -157,6 +167,8 @@ func to_save_data() -> Dictionary:
 		"expeditions": expeditions.to_save_data(),
 		"wagons": wagons.to_save_data(),
 		"trade": trade.to_save_data(),
+		"road_trade": road_trade.to_save_data(),
+		"megaprojects": megaprojects.to_save_data(),
 		"callings": callings.to_save_data(),
 		"outposts": outposts.to_save_data(),
 		"explorers": explorers.to_save_data(),
@@ -181,6 +193,8 @@ static func from_save_data(data: Dictionary, all_data: Catalog) -> World:
 	world.expeditions.load_save_data(data.get("expeditions", {}), all_data)
 	world.wagons.load_save_data(data.get("wagons", {}))
 	world.trade.load_save_data(data.get("trade", {}), all_data)
+	world.road_trade.load_save_data(data.get("road_trade", {}))
+	world.megaprojects.load_save_data(data.get("megaprojects", {}), all_data)
 	world.outposts.load_save_data(data.get("outposts", {}), all_data)
 	world.explorers.load_save_data(data.get("explorers", {}), all_data)
 	for id: String in data.get("relics", []):
@@ -214,6 +228,7 @@ func _add_settlement(region: Vector2i, terrain: TerrainMap,
 	var place := map.get_region(region)
 	var settlement := Settlement.new(region, terrain, layout, bonuses, discoveries, projects,
 			catalog, null if place == null else place.speciality)
+	settlement.storage.supplies = megaprojects.get_line(region)
 	settlements.append(settlement)
 	projects.count_settlements(settlements.size())
 	if current == null:
@@ -235,7 +250,8 @@ func _uncover_wonder(settlement: Settlement) -> void:
 
 # INF while nobody depends on anybody else, nor changes their work.
 func _get_away_piece_seconds() -> float:
-	if trade.is_running() or expeditions.journey != null or callings.is_sending_knowledge() \
+	if trade.is_running() or megaprojects.is_running() or road_trade.is_possible(self) \
+			or expeditions.journey != null or callings.is_sending_knowledge() \
 			or settlements.any(func(settlement: Settlement) -> bool:
 				return work_manager.is_managing(self, settlement)):
 		return AWAY_PIECE_SECONDS

@@ -4,6 +4,8 @@ class_name Wagons extends RefCounted
 
 ## Those built for trade. Expeditions bring their own.
 var count := 0
+## How many of them [Megaprojects] need.
+var supplying := 0
 
 var _rules: TradeRules
 var _modifiers: Modifiers

@@ -75,9 +75,15 @@ func refresh(world: World, region: WorldRegion) -> void:
 	_cost_label.text = _describe_trip(world, steps, is_founding)
 
 
+## Whether the player has to say what a new settlement is for.
+func is_choosing_purpose() -> bool:
+	return _calling_choice.visible
+
+
 func _refresh_callings(world: World, is_founding: bool) -> void:
-	var choices := world.callings.get_choices(_region.hex) if is_founding \
-			else [] as Array[CallingDef]
+	var choices: Array[CallingDef] = []
+	if is_founding:
+		choices = world.callings.get_choices(_region.hex)
 	_calling_choice.visible = not choices.is_empty()
 	_calling_label.visible = _calling_choice.visible
 	# Another region may not suit what was chosen for the last one.

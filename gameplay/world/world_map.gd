@@ -20,6 +20,10 @@ const HOMELAND_SHARE := 0.25
 const MAX_TRIES := 50
 
 var regions: Dictionary[Vector2i, WorldRegion] = {}
+## Regions with a finished piece of the World road, and the settlements it joins.
+var paved: Dictionary[Vector2i, bool] = {}
+## Regions that megaprojects stand on. Nothing else can be there.
+var built_over: Dictionary[Vector2i, bool] = {}
 
 
 ## The same seed always gives the same world.
@@ -118,6 +122,77 @@ func get_cheapest_way(from: Vector2i, to: Vector2i, has_boats: bool) -> Array[Ve
 			if costs.get(near, -1) == before:
 				way.push_front(near)
 				break
+	return way
+
+
+# --- Roads ---
+
+func is_road_between(a: Vector2i, b: Vector2i) -> bool:
+	return paved.has(a) and paved.has(b)
+
+
+## All regions that a road joins with this one, itself included.
+func get_joined(from: Vector2i) -> Dictionary[Vector2i, bool]:
+	var joined: Dictionary[Vector2i, bool] = {from: true}
+	var open: Array[Vector2i] = [from]
+	while paved.has(from) and not open.is_empty():
+		for near in HexMath.neighbors(open.pop_back()):
+			if paved.has(near) and not joined.has(near):
+				joined[near] = true
+				open.append(near)
+	return joined
+
+
+## How many times the usual price a road costs there.
+func get_road_price(hex: Vector2i, sea_factor: int) -> int:
+	return sea_factor if regions[hex].kind.is_sea() else regions[hex].kind.travel_cost
+
+
+## The fastest way for wagons, both ends included, or none. On a road they are
+## [param road_speed] times as fast.
+func get_wagon_way(from: Vector2i, to: Vector2i, has_boats: bool,
+		road_speed: int) -> Array[Vector2i]:
+	return _find_way(from, to, has_boats, func(a: Vector2i, b: Vector2i) -> int:
+		return 1 if is_road_between(a, b) else road_speed)
+
+
+## The cheapest way to build a road along, both ends included, or none. Goes along
+## the road there is where that saves anything.
+func get_road_way(from: Vector2i, to: Vector2i, has_boats: bool,
+		sea_factor: int) -> Array[Vector2i]:
+	return _find_way(from, to, has_boats, func(_a: Vector2i, b: Vector2i) -> int:
+		return 1 if paved.has(b) else 10 * get_road_price(b, sea_factor))
+
+
+# Regions are looked at in the order of what it costs to get there. Costs are small
+# whole numbers, so a list for each of them is enough.
+func _find_way(from: Vector2i, to: Vector2i, has_boats: bool,
+		get_cost: Callable) -> Array[Vector2i]:
+	var came_from: Dictionary[Vector2i, Vector2i] = {}
+	# Pairs of a region and the one before it.
+	var open: Array[Array] = [[[from, from]]]
+	var cost := 0
+	while cost < open.size() and not came_from.has(to):
+		for step: Array in open[cost]:
+			var hex: Vector2i = step[0]
+			if came_from.has(hex):
+				continue
+			came_from[hex] = step[1]
+			if hex != from and not _can_pass(regions[hex], has_boats, false):
+				continue
+			for near in HexMath.neighbors(hex):
+				if came_from.has(near) or not regions.has(near):
+					continue
+				var next: int = cost + get_cost.call(hex, near)
+				while open.size() <= next:
+					open.append([])
+				open[next].append([near, hex])
+		cost += 1
+	var way: Array[Vector2i] = []
+	if came_from.has(to) and regions[to].is_seen:
+		way = [to]
+		while way[0] != from:
+			way.push_front(came_from[way[0]])
 	return way
 
 

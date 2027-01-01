@@ -43,6 +43,13 @@ func get_project(definition: ProjectDef) -> MapModel:
 	return _find(definition, definition.map_model, ProjectModels.build.bind(definition.id))
 
 
+## The same for something on the map of the world.
+func get_megaproject(definition: MegaprojectDef) -> MapModel:
+	if definition.map_model == null and not MegaprojectModels.has(definition.id):
+		return null
+	return _find(definition, definition.map_model, MegaprojectModels.build.bind(definition.id))
+
+
 ## One hex of a great project that has nothing of its own.
 func get_project_block() -> MapModel:
 	return _find(&"project_block", null, BuildingModels.project_block)

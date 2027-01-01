@@ -13,7 +13,7 @@ const GROUPS: Array[StringName] = [&"home", &"gathering", &"production", &"craft
 ## Kinds that players meet in lists, so each has to say what it is for.
 const DESCRIBED: Array[StringName] = [&"ResourceDef", &"BuildingDef", &"DiscoveryDef",
 		&"ResearchDef", &"ProjectDef", &"WonderDef", &"RegionDef", &"SpecialityDef", &"OutpostDef",
-		&"CallingDef", &"PlaceDef", &"LandmarkDef"]
+		&"CallingDef", &"PlaceDef", &"LandmarkDef", &"MegaprojectDef"]
 
 var _problems := 0
 # By kind and id, the file that has it.

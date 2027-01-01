@@ -1,6 +1,7 @@
 class_name CampStorage extends Stockpile
 ## What a settlement has. Holds only so much of each resource; what comes in
-## beyond that goes to the great project that is being built, or is lost.
+## beyond that goes to the great project that is being built, then to a megaproject, or
+## is lost.
 
 ## Of the settlement it belongs to.
 var region: Vector2i
@@ -15,6 +16,9 @@ var left_out: Dictionary[StringName, float] = {}
 var came: Dictionary[StringName, float] = {}
 ## What homes and workshops used up. Not saved, see [StockHistory].
 var used: Dictionary[StringName, float] = {}
+
+## Where the rest goes while the settlement supplies a megaproject, or null.
+var supplies: SupplyLine
 
 var _buildings: Buildings
 var _projects: Projects
@@ -72,7 +76,8 @@ func get_growth(building: BuildingInstance, levels: int) -> float:
 ## How much more of it has a use: in the camp or for whatever great is being built.
 func get_room(resource: ResourceDef) -> float:
 	return _get_free_space(resource) \
-			+ _projects.get_missing_in(region, resource)
+			+ _projects.get_missing_in(region, resource) \
+			+ (0.0 if supplies == null else supplies.get_room(resource))
 
 
 ## Adds what fits, passes the rest on and returns how much of it had a use. A stock
@@ -83,6 +88,8 @@ func store(resource: ResourceDef, amount: float) -> float:
 		add(resource.id, added)
 	if added < amount and _projects.get_missing_in(region, resource) > 0.0:
 		added += _projects.deliver_in(region, resource, amount - added)
+	if added < amount and supplies != null:
+		added += supplies.take(resource, amount - added)
 	return added
 
 

@@ -1,0 +1,150 @@
+[gd_resource type="Resource" script_class="MegaprojectDef" format=3 uid="uid://dc6nhon9bbplb"]
+
+[ext_resource type="Script" uid="uid://cxkrm7rv5txst" path="res://data/_definitions/megaproject_def.gd" id="1_megaprojec"]
+[ext_resource type="Resource" uid="uid://dwy8v1805hc2x" path="res://data/megaprojects/world_road.tres" id="2_world_road"]
+[ext_resource type="Script" uid="uid://bj4aeph1ioo1y" path="res://data/_definitions/modifier_def.gd" id="3_modifier_d"]
+[ext_resource type="Script" uid="uid://m5v8cr3ienb5" path="res://data/_definitions/megaproject_part.gd" id="4_megaprojec"]
+[ext_resource type="Script" uid="uid://byabai1exl6mu" path="res://data/_definitions/resource_def.gd" id="5_resource_d"]
+[ext_resource type="Resource" uid="uid://bvsfes760m0fq" path="res://data/resources/grain.tres" id="6_grain"]
+[ext_resource type="Resource" uid="uid://cxukxnijuukx6" path="res://data/resources/seeds.tres" id="7_seeds"]
+[ext_resource type="Resource" uid="uid://dy06d7qjum5cg" path="res://data/resources/wood.tres" id="8_wood"]
+[ext_resource type="Resource" uid="uid://c3d8bj7wwx3u1" path="res://data/resources/planks.tres" id="9_planks"]
+[ext_resource type="Resource" uid="uid://cwcvpga2jo8hd" path="res://data/resources/stone.tres" id="10_stone"]
+[ext_resource type="Resource" uid="uid://db7iryciwx4y1" path="res://data/resources/brick.tres" id="11_brick"]
+[ext_resource type="Resource" uid="uid://ccq66igmxlh2l" path="res://data/resources/bronze_bar.tres" id="12_bronze_bar"]
+[ext_resource type="Resource" uid="uid://c7u7s0uuwctq3" path="res://data/resources/iron_bar.tres" id="13_iron_bar"]
+[ext_resource type="Resource" uid="uid://ddquuoxtej6ng" path="res://data/resources/glass.tres" id="14_glass"]
+[ext_resource type="Resource" uid="uid://cnflvx31art52" path="res://data/resources/cloth.tres" id="15_cloth"]
+[ext_resource type="Resource" uid="uid://di0saun6po040" path="res://data/resources/leather.tres" id="16_leather"]
+[ext_resource type="Resource" uid="uid://5fmu5i6mrohf" path="res://data/resources/gold_bar.tres" id="17_gold_bar"]
+[ext_resource type="Resource" uid="uid://d3nngscx8xby6" path="res://data/resources/silver_bar.tres" id="18_silver_bar"]
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("3_modifier_d")
+stat = 1
+amount = 4.0
+targets = Array[StringName]([&"grain_field", &"forest", &"game", &"fish"])
+
+[sub_resource type="Resource" id="Resource_2"]
+script = ExtResource("3_modifier_d")
+stat = 9
+amount = 4.0
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("3_modifier_d")
+stat = 33
+amount = 1.0
+
+[sub_resource type="Resource" id="Resource_4"]
+script = ExtResource("3_modifier_d")
+amount = 0.15
+targets = Array[StringName]([&"grain_field", &"forest", &"game", &"fish"])
+
+[sub_resource type="Resource" id="Resource_5"]
+script = ExtResource("4_megaprojec")
+display_name = "Roots"
+cost = Dictionary[ExtResource("5_resource_d"), float]({
+ExtResource("6_grain"): 20000000.0,
+ExtResource("7_seeds"): 500000.0
+})
+modifiers = Array[ExtResource("3_modifier_d")]([SubResource("Resource_4")])
+
+[sub_resource type="Resource" id="Resource_6"]
+script = ExtResource("3_modifier_d")
+amount = 0.15
+targets = Array[StringName]([&"grain_field", &"forest", &"game", &"fish"])
+
+[sub_resource type="Resource" id="Resource_7"]
+script = ExtResource("4_megaprojec")
+display_name = "Trunk"
+offset = Vector2i(1, 0)
+cost = Dictionary[ExtResource("5_resource_d"), float]({
+ExtResource("8_wood"): 3000000.0,
+ExtResource("9_planks"): 3000000.0
+})
+modifiers = Array[ExtResource("3_modifier_d")]([SubResource("Resource_6")])
+
+[sub_resource type="Resource" id="Resource_8"]
+script = ExtResource("3_modifier_d")
+amount = 0.15
+targets = Array[StringName]([&"grain_field", &"forest", &"game", &"fish"])
+
+[sub_resource type="Resource" id="Resource_9"]
+script = ExtResource("4_megaprojec")
+display_name = "Springs"
+offset = Vector2i(0, 1)
+cost = Dictionary[ExtResource("5_resource_d"), float]({
+ExtResource("10_stone"): 3000000.0,
+ExtResource("11_brick"): 5000000.0
+})
+modifiers = Array[ExtResource("3_modifier_d")]([SubResource("Resource_8")])
+
+[sub_resource type="Resource" id="Resource_10"]
+script = ExtResource("3_modifier_d")
+amount = 0.15
+targets = Array[StringName]([&"grain_field", &"forest", &"game", &"fish"])
+
+[sub_resource type="Resource" id="Resource_11"]
+script = ExtResource("4_megaprojec")
+display_name = "Bronze rings"
+offset = Vector2i(-1, 1)
+cost = Dictionary[ExtResource("5_resource_d"), float]({
+ExtResource("12_bronze_bar"): 3000000.0,
+ExtResource("13_iron_bar"): 1000000.0
+})
+modifiers = Array[ExtResource("3_modifier_d")]([SubResource("Resource_10")])
+
+[sub_resource type="Resource" id="Resource_12"]
+script = ExtResource("3_modifier_d")
+amount = 0.15
+targets = Array[StringName]([&"grain_field", &"forest", &"game", &"fish"])
+
+[sub_resource type="Resource" id="Resource_13"]
+script = ExtResource("4_megaprojec")
+display_name = "Glass canopy"
+offset = Vector2i(-1, 0)
+cost = Dictionary[ExtResource("5_resource_d"), float]({
+ExtResource("14_glass"): 3000000.0
+})
+modifiers = Array[ExtResource("3_modifier_d")]([SubResource("Resource_12")])
+
+[sub_resource type="Resource" id="Resource_14"]
+script = ExtResource("3_modifier_d")
+amount = 0.15
+targets = Array[StringName]([&"grain_field", &"forest", &"game", &"fish"])
+
+[sub_resource type="Resource" id="Resource_15"]
+script = ExtResource("4_megaprojec")
+display_name = "Veil against frost"
+offset = Vector2i(0, -1)
+cost = Dictionary[ExtResource("5_resource_d"), float]({
+ExtResource("15_cloth"): 1000000.0,
+ExtResource("16_leather"): 300000.0
+})
+modifiers = Array[ExtResource("3_modifier_d")]([SubResource("Resource_14")])
+
+[sub_resource type="Resource" id="Resource_16"]
+script = ExtResource("3_modifier_d")
+amount = 0.15
+targets = Array[StringName]([&"grain_field", &"forest", &"game", &"fish"])
+
+[sub_resource type="Resource" id="Resource_17"]
+script = ExtResource("4_megaprojec")
+display_name = "Golden crown"
+offset = Vector2i(1, -1)
+cost = Dictionary[ExtResource("5_resource_d"), float]({
+ExtResource("17_gold_bar"): 500000.0,
+ExtResource("18_silver_bar"): 1000000.0
+})
+modifiers = Array[ExtResource("3_modifier_d")]([SubResource("Resource_16")])
+
+[resource]
+script = ExtResource("1_megaprojec")
+needs = ExtResource("2_world_road")
+modifiers = Array[ExtResource("3_modifier_d")]([SubResource("Resource_1"), SubResource("Resource_2"), SubResource("Resource_3")])
+parts = Array[ExtResource("4_megaprojec")]([SubResource("Resource_5"), SubResource("Resource_7"), SubResource("Resource_9"), SubResource("Resource_11"), SubResource("Resource_13"), SubResource("Resource_15"), SubResource("Resource_17")])
+id = &"world_tree"
+display_name = "World tree"
+description = "Everything that grows, in all settlements, gives 5 times as much, and carriers carry 5 times as much. Fields and forests can be planted on any land, even ice and sand"
+map_color = Color(0.35, 0.62, 0.36, 1)
+map_symbol = "WT"

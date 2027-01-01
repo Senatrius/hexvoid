@@ -175,13 +175,14 @@ static func _tree(model: LowPoly) -> void:
 	model.prism(Vector3.ZERO, 0.62, 0.4, 2.0, 8, P.TRUNK)
 	for i in 6:
 		var angle := i * TAU / 6.0 + 0.3
-		_add_leaves(model, Vector3(cos(angle) * 1.0, 1.65 + 0.2 * (i % 2), sin(angle) * 0.9),
+		add_leaves(model, Vector3(cos(angle) * 1.0, 1.65 + 0.2 * (i % 2), sin(angle) * 0.9),
 				0.85, P.LEAVES.darkened(0.06 * (i % 3)))
-	_add_leaves(model, Vector3(0, 2.2, 0), 1.25, P.LEAVES.lightened(0.08))
-	_add_leaves(model, Vector3(0.1, 3.0, 0), 0.8, P.LEAVES.lightened(0.16))
+	add_leaves(model, Vector3(0, 2.2, 0), 1.25, P.LEAVES.lightened(0.08))
+	add_leaves(model, Vector3(0.1, 3.0, 0), 0.8, P.LEAVES.lightened(0.16))
 
 
-static func _add_leaves(model: LowPoly, at: Vector3, radius: float, color: Color) -> void:
+## A rounded part of the crown of a large tree.
+static func add_leaves(model: LowPoly, at: Vector3, radius: float, color: Color) -> void:
 	model.prism(at, radius * 0.6, radius, radius * 0.4, 7, color.darkened(0.08))
 	model.prism(at + Vector3(0, radius * 0.4, 0), radius, radius * 0.55, radius * 0.5, 7, color)
 	model.prism(at + Vector3(0, radius * 0.9, 0), radius * 0.55, 0.0, radius * 0.22, 7, color)

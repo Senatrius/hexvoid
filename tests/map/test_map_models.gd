@@ -37,6 +37,15 @@ func test_wonders_have_a_shape_that_stays_on_their_hexes() -> void:
 				wonder.id, outside.size(), points.size()])
 
 
+func test_megaprojects_have_a_shape() -> void:
+	for megaproject: MegaprojectDef in Catalog.load_all().megaprojects.values():
+		if megaproject.kind == MegaprojectDef.Kind.PLACE:
+			var model := library.get_megaproject(megaproject)
+			check(model != null, "%s has a shape" % megaproject.id)
+			if model != null:
+				_check_model(model, megaproject.id)
+
+
 func test_models_fit_on_a_hex() -> void:
 	for definition: BuildingDef in Catalog.load_all().buildings.values():
 		var box := library.get_building(definition).parts[0].mesh.get_aabb()

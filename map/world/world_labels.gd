@@ -24,6 +24,13 @@ func _draw_all() -> void:
 		if hex != null and _world.get_settlement(hex) == null \
 				and _world.outposts.get_at(hex) == null:
 			_draw_label(hex, _world.map.get_region(hex).get_title())
+	var site := _world.megaprojects.get_current()
+	if site != null:
+		_draw_label(site.get_target(), site.definition.display_name, site.get_progress())
+	var finished := _world.megaprojects.get_finished()
+	for definition in finished:
+		if definition.kind == MegaprojectDef.Kind.PLACE:
+			_draw_label(finished[definition], definition.display_name)
 	for settlement in _world.settlements:
 		_draw_label(settlement.region, "%s  %d" % [
 				_world.get_settlement_name(settlement), settlement.workforce.count])

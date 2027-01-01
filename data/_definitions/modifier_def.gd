@@ -38,6 +38,7 @@ enum Stat {
 	SKY_EVENTS, ## Share more often that something happens in the sky.
 	SKY_POWER, ## Share added to what that is worth.
 	START_LEVEL, ## The level every building has at least.
+	FERTILE, ## Above zero, everything can be planted on any land, and land never slows it.
 }
 
 @export var stat := Stat.GROWTH_SPEED
